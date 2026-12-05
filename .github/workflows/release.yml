@@ -152,3 +152,25 @@ jobs:
           gh release create "$RELEASE_TAG" apks/*.apk \
             --title "Amier Singbox $RELEASE_TAG" \
             --generate-notes
+      - name: Kirim ke Telegram
+        continue-on-error: true
+        env:
+          TG_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TG_CHAT: ${{ secrets.TELEGRAM_CHAT_ID }}
+          RELEASE_TAG: ${{ github.event.inputs.tag }}
+          REPO: ${{ github.repository }}
+        run: |
+          if [ -z "$TG_TOKEN" ] || [ -z "$TG_CHAT" ]; then echo "Secret Telegram belum diisi: dilewati."; exit 0; fi
+          export RELEASE_URL="https://github.com/$REPO/releases/tag/$RELEASE_TAG"
+          export DL_BASE="https://github.com/$REPO/releases/download/$RELEASE_TAG"
+          export LINK="$RELEASE_URL"
+          PREV=$(git tag --sort=-creatordate | grep -E '^v[0-9]' | grep -vx "$RELEASE_TAG" | head -1 || true)
+          if [ -n "$PREV" ]; then
+            BODY=$(git log --no-merges --format='• %s' "$PREV..HEAD" | head -10)
+          else
+            BODY="• Rilis pertama Amier Singbox"
+          fi
+          export BODY
+          export TITLE="<b>Amier Singbox ${RELEASE_TAG}</b>"
+          export TAGS="#AmierSingbox"
+          bash .github/telegram-send.sh apks/*.apk
