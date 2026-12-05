@@ -1,0 +1,108 @@
+package io.nekohasekai.sagernet.amier.proxy
+
+import android.content.Context
+import android.os.SystemClock
+import io.nekohasekai.sagernet.R
+import io.nekohasekai.sagernet.bg.proto.TestInstance
+import io.nekohasekai.sagernet.database.DataStore
+import io.nekohasekai.sagernet.database.ProxyEntity
+import io.nekohasekai.sagernet.database.SagerDatabase
+import io.nekohasekai.sagernet.ktx.readableMessage
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
+import java.net.Inet6Address
+import java.net.InetAddress
+import java.net.InetSocketAddress
+import java.net.Socket
+
+/** Jenis tes koneksi, sama dengan layar profil MeowBox. */
+enum class ProfileTestMode { ICMP, TCP, URL }
+
+/**
+ * Tes semua akun dengan cara yang sama seperti MeowBox (konkurensi, batas waktu dan
+ * URL dari setelan), simpan hasilnya ke database, laporkan tiap akun lewat [onEach].
+ */
+suspend fun testProfiles(
+    context: Context,
+    entities: List<ProxyEntity>,
+    mode: ProfileTestMode,
+    onEach: suspend (ProxyEntity) -> Unit,
+) {
+    val sem = Semaphore(DataStore.connectionTestConcurrent.coerceIn(1, 64))
+    val timeoutMs = DataStore.connectionTestTimeout.coerceIn(500, 30000)
+    val testUrl = DataStore.connectionTestURL.trim().ifBlank { "http://www.gstatic.com/generate_204" }
+    coroutineScope {
+        entities.map { entity ->
+            async {
+                sem.withPermit {
+                    val updated = testOne(context, entity, mode, timeoutMs, testUrl)
+                    SagerDatabase.proxyDao.updateProxy(updated)
+                    onEach(updated)
+                }
+            }
+        }.awaitAll()
+    }
+}
+
+private suspend fun testOne(context: Context, entity: ProxyEntity, mode: ProfileTestMode, timeoutMs: Int, testUrl: String): ProxyEntity {
+    val bean = entity.requireBean()
+    val noServer = bean.serverAddress.isBlank() ||
+        entity.type == ProxyEntity.TYPE_CHAIN ||
+        entity.type == ProxyEntity.TYPE_PROXY_SET ||
+        entity.type == ProxyEntity.TYPE_CONFIG
+    var errMsg: String? = null
+    val rtt = when (mode) {
+        ProfileTestMode.ICMP -> if (noServer) {
+            errMsg = context.getString(R.string.connection_test_icmp_ping_unavailable)
+            -1
+        } else {
+            runCatching {
+                val addr = InetAddress.getByName(bean.serverAddress)
+                val pingBin = if (addr is Inet6Address) "ping6" else "ping"
+                val timeoutSec = ((timeoutMs + 999) / 1000).coerceAtLeast(1)
+                val proc = ProcessBuilder(pingBin, "-c", "1", "-W", timeoutSec.toString(), addr.hostAddress ?: bean.serverAddress)
+                    .redirectErrorStream(true)
+                    .start()
+                val out = proc.inputStream.bufferedReader().use { it.readText() }
+                if (proc.waitFor() == 0) {
+                    Regex("time=([0-9.]+)").find(out)?.groupValues?.getOrNull(1)?.toDoubleOrNull()?.toInt()?.coerceAtLeast(1) ?: 1
+                } else {
+                    errMsg = context.getString(R.string.connection_test_icmp_ping_unavailable)
+                    -1
+                }
+            }.getOrElse {
+                errMsg = it.readableMessage
+                -1
+            }
+        }
+
+        ProfileTestMode.TCP -> if (noServer || bean.serverPort <= 0) {
+            errMsg = context.getString(R.string.connection_test_tcp_ping_unavailable)
+            -1
+        } else {
+            runCatching {
+                val start = SystemClock.elapsedRealtime()
+                Socket().use { it.connect(InetSocketAddress(bean.serverAddress, bean.serverPort), timeoutMs) }
+                (SystemClock.elapsedRealtime() - start).toInt().coerceAtLeast(1)
+            }.getOrElse {
+                errMsg = it.readableMessage
+                -1
+            }
+        }
+
+        ProfileTestMode.URL -> runCatching {
+            TestInstance(entity, testUrl, timeoutMs).doTest().coerceAtLeast(1)
+        }.getOrElse {
+            errMsg = it.readableMessage
+            -1
+        }
+    }
+    return if (rtt >= 0) {
+        entity.copy(status = 1, ping = rtt, error = null)
+    } else {
+        entity.copy(status = 2, ping = 0, error = errMsg ?: "timeout")
+    }
+}

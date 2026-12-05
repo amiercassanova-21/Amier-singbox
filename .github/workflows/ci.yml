@@ -75,7 +75,7 @@ jobs:
           export LOCAL_PROPERTIES="${{ secrets.LOCAL_PROPERTIES }}"
           bash run init action gradle
           chmod +x gradlew
-          ./gradlew app:assembleOssDebug
+          ./gradlew app:testOssDebugUnitTest app:assembleOssDebug
           VERSION_NAME=$(grep -E '^VERSION_NAME=' nb4a.properties | cut -d'=' -f2- | tr -d '\r')
           ARTIFACT_VERSION="v${VERSION_NAME#v}"
           mkdir -p upload_apks

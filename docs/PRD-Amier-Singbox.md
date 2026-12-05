@@ -35,7 +35,7 @@ Amier Singbox adalah aplikasi VPN Android yang memakai **mesin sing-box lengkap*
 - Tema gelap & terang; bahasa Indonesia & Inggris.
 
 **Sasaran (Tahap 2)**
-- Mode **Load Balance** (perlu tambalan core sing-box).
+- Penyempurnaan **Load Balance** (dasar sudah ada di Fase 1 memakai balancer bawaan MeowBox; lihat §8.2).
 - Fitur **Config terkunci** (ditunda dari Tahap 1).
 
 **Non-sasaran**
@@ -113,12 +113,13 @@ Diakses dari ikon gerigi di Beranda. Berisi: Tampilan (tema gelap/terang/ikuti s
   - Skor = rata-rata ping + penalti untuk jitter (lonjakan) + penalti untuk paket hilang.
   - Pilih skor terbaik; **pindah akun hanya bila kandidat baru jelas lebih baik** (ambang bawaan: selisih skor > 15%) agar tidak bolak-balik berganti.
   - Semua angka ambang bisa diubah di Mode Lanjutan.
-- **Load Balance (Tahap 2):** membagi koneksi ke beberapa akun. Tidak ada di sing-box resmi dan belum ditambal MeowBox, jadi butuh tambalan core Go — dikerjakan setelah dasar stabil.
+- **Load Balance (dasar di Fase 1):** membagi koneksi bergiliran ke beberapa akun. Ternyata MeowBox **sudah punya** balancer bawaan (round-robin, `libcore/plugin/balancer`), jadi Fase 1 memakainya lewat grup internal "Amier Otomatis". Penyempurnaan (bobot, strategi lain) tetap di Tahap 2 bila diperlukan. *(Keputusan K7, Fase 1.)*
 
 ### 8.3 Kuota tersimpan (fitur khas)
 - Trafik dicatat ke basis data per tanggal tiap beberapa detik, sehingga **kuota harian & bulanan tetap tersimpan** meski aplikasi ditutup atau HP restart (berbeda dengan penghitung yang mulai dari nol tiap sambung).
 - **Reset harian** (tiap tengah malam) dan **reset bulanan** (tanggal bisa diatur, mis. tanggal 1 atau mengikuti tanggal paket).
 - **Peringatan batas kuota** (mis. notifikasi saat mencapai 80%).
+- **Pembagian fase (K2):** pencatatan permanen & tampilan Hari ini / Bulan ini sudah ada di **Fase 1**; batas, reset yang bisa diatur, dan peringatan di **Fase 2**. Kuota = trafik yang lewat VPN (proxy + langsung) *(K6)*.
 
 ### 8.4 Batas kuota (opsional)
 - Batas kuota (mis. 50 GB) **ditetapkan pengguna sendiri** di Pengaturan → Kuota, bukan dari aplikasi.
@@ -140,7 +141,7 @@ Diakses dari ikon gerigi di Beranda. Berisi: Tampilan (tema gelap/terang/ikuti s
 - Tempel link (vless/vmess/trojan/hysteria2), Pindai QR, URL langganan (perbarui otomatis), Impor file `.json`. Converter web **tidak** dimasukkan.
 
 ### 8.9 Pintasan Beranda
-- **Kill switch:** blokir internet bila VPN putus.
+- **Kill switch:** blokir internet bila VPN putus. Android tidak mengizinkan aplikasi menyalakannya sendiri, jadi pintasan ini menjelaskan singkat lalu **membuka Setelan VPN sistem** (`Settings.ACTION_VPN_SETTINGS`) tempat pengguna mengaktifkan "VPN selalu aktif" + "Blokir koneksi tanpa VPN" *(K3)*.
 - **Aplikasi lewat VPN (split tunnel):** pilih aplikasi mana yang lewat VPN / langsung.
 - **Lanjutan:** buka Mode Lanjutan / Pengaturan.
 
@@ -169,7 +170,7 @@ Diakses dari ikon gerigi di Beranda. Berisi: Tampilan (tema gelap/terang/ikuti s
 Setiap kode/perintah diuji (cek error) sebelum dinyatakan selesai; perubahan dibuat sekecil mungkin dan tidak merusak fungsi lain.
 
 ## 12. Risiko & keputusan terbuka
-- **Load Balance & Config terkunci** butuh pekerjaan core yang lebih berisiko → Tahap 2.
+- **Config terkunci** butuh pekerjaan core yang lebih berisiko → Tahap 2. (Load Balance dasar sudah memakai balancer bawaan MeowBox di Fase 1.)
 - **Hotspot tanpa root** terbatas pada pola proxy + aplikasi pendamping; mode root (otomatis penuh) opsional menyusul.
 - Perlu dipastikan lisensi/kredit GPL-3.0 terpasang benar sejak commit awal.
 
@@ -178,9 +179,9 @@ Setiap kode/perintah diuji (cek error) sebelum dinyatakan selesai; perubahan dib
 Pengerjaan dibagi **5 fase**:
 
 - **Fase 0 — Fondasi.** Fork MeowBox ke repo, rebranding (nama, paket `com.amier.singbox`, logo stiker, lisensi/kredit GPL-3.0), kerangka GitHub Actions sampai APK (arm64-v8a) berhasil dibuat.
-- **Fase 1 — MVP inti.** UI baru (Beranda, Proxy, Alat) sesuai preview, sambung/putus dasar, impor akun (link/QR/langganan/file), mode **Manual & Best Ping**, dock, tema gelap/terang, bahasa id/en.
-- **Fase 2 — Fitur khas Amier.** Kuota tersimpan + batas opsional + reset, **Ping Stabil**, **Hotspot** pendamping, **Host to IP**, DNS preset, Kill switch, Aplikasi lewat VPN (split tunnel), Dashboard MetaCubeXD, Pengaturan lengkap.
-- **Fase 3 — Lanjutan.** **Load Balance** (tambalan core), **Config terkunci**, mode root hotspot, penyempurnaan.
+- **Fase 1 — MVP inti.** UI baru (Beranda, Proxy, Alat) sesuai preview, sambung/putus dasar, impor akun (link/QR/langganan/file), mode **Manual, Best Ping & Load Balance dasar**, dock, **kuota Hari ini / Bulan ini tersimpan (tampilan)**, pintasan Kill switch (buka setelan sistem) & Aplikasi lewat VPN, semua alat MeowBox tetap ada di tab Alat, tema gelap/terang, bahasa id/en.
+- **Fase 2 — Fitur khas Amier.** Batas kuota opsional + reset yang bisa diatur + peringatan, **Ping Stabil**, **Hotspot** pendamping, **Host to IP**, DNS preset, Pengaturan lengkap.
+- **Fase 3 — Lanjutan.** Penyempurnaan **Load Balance**, **Config terkunci**, mode root hotspot, penyempurnaan.
 - **Fase 4 — Rilis & pemeliharaan.** Cek pembaruan dalam aplikasi, rilis GitHub Releases, pengumuman channel, perbaikan bug.
 
 Garis besar: Fase 0–1 membuat aplikasi jalan & tersambung; Fase 2 menambahkan yang membuatnya "Amier"; Fase 3 fitur berat/berisiko; Fase 4 rilis rutin.

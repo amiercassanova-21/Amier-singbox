@@ -125,6 +125,29 @@ import io.nekohasekai.sagernet.ktx.launchCustomTab
 import io.nekohasekai.sagernet.ktx.onMainDispatcher
 import io.nekohasekai.sagernet.ktx.parseProxies
 import io.nekohasekai.sagernet.ktx.readableMessage
+import io.nekohasekai.sagernet.amier.ui.shell.AmierBottomBar
+import io.nekohasekai.sagernet.amier.ui.home.HomeScreen
+import io.nekohasekai.sagernet.amier.ui.proxy.ProxyScreen
+import io.nekohasekai.sagernet.amier.proxy.SelectMode
+import io.nekohasekai.sagernet.amier.ui.home.HomeUiState
+import io.nekohasekai.sagernet.amier.usage.dayKey
+import io.nekohasekai.sagernet.amier.usage.monthPrefix
+import io.nekohasekai.sagernet.ui.apps.AppManagerActivity
+import java.time.ZoneId
+import io.nekohasekai.sagernet.amier.ui.shell.AmierDock
+import io.nekohasekai.sagernet.amier.ui.tools.AmierToolsScreen
+import io.nekohasekai.sagernet.ui.WebDAVSettingsActivity
+import io.nekohasekai.sagernet.ui.tools.CellularNetworkActivity
+import io.nekohasekai.sagernet.ui.tools.NetworkInterfacesActivity
+import io.nekohasekai.sagernet.ui.tools.RuleSetMatchActivity
+import io.nekohasekai.sagernet.ui.tools.SpeedTestActivity
+import io.nekohasekai.sagernet.ui.tools.StunActivity
+import io.nekohasekai.sagernet.database.SagerDatabase
+import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.Language
+import androidx.compose.material.icons.rounded.Work
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import io.nekohasekai.sagernet.ktx.runOnDefaultDispatcher
 import io.nekohasekai.sagernet.ui.background.AnimatedBackground
 import io.nekohasekai.sagernet.ui.background.BackgroundType
@@ -183,10 +206,13 @@ enum class MainDestination(
     val icon: ImageVector,
     val inBottomBar: Boolean = false,
 ) {
-    CONFIGURATION(R.string.menu_configuration, Icons.Rounded.Router, inBottomBar = true),
-    GROUP(R.string.menu_group, Icons.Rounded.FolderCopy, inBottomBar = true),
-    ROUTE(R.string.menu_route, Icons.Rounded.AccountTree, inBottomBar = true),
-    SETTINGS(R.string.settings, Icons.Rounded.Settings, inBottomBar = true),
+    HOME(R.string.amier_tab_home, Icons.Rounded.Home, inBottomBar = true),
+    PROXY(R.string.amier_tab_proxy, Icons.Rounded.Language, inBottomBar = true),
+    AMIER_TOOLS(R.string.amier_tab_tools, Icons.Rounded.Work, inBottomBar = true),
+    CONFIGURATION(R.string.menu_configuration, Icons.Rounded.Router),
+    GROUP(R.string.menu_group, Icons.Rounded.FolderCopy),
+    ROUTE(R.string.menu_route, Icons.Rounded.AccountTree),
+    SETTINGS(R.string.settings, Icons.Rounded.Settings),
     TRAFFIC(R.string.menu_dashboard, Icons.Rounded.Dashboard),
     TOOLS(R.string.menu_tools, Icons.Rounded.Build),
     LOGCAT(R.string.menu_log, Icons.Rounded.Terminal),
@@ -200,11 +226,14 @@ class MainActivity :
 
     val connection = SagerConnection(SagerConnection.CONNECTION_ID_MAIN_ACTIVITY_FOREGROUND, true)
 
-    private val currentDestination = MutableStateFlow(MainDestination.CONFIGURATION)
+    private val currentDestination = MutableStateFlow(MainDestination.HOME)
     private val serviceStateFlow = MutableStateFlow(BaseService.State.Idle)
     private val txRateFlow = MutableStateFlow(0L)
     private val rxRateFlow = MutableStateFlow(0L)
-    private val connectionTestStatusFlow = MutableStateFlow<String?>(null)
+    private val selectedProxyFlow = MutableStateFlow(DataStore.selectedProxy)
+    private val rateHistoryFlow = MutableStateFlow<List<Pair<Long, Long>>>(emptyList())
+    private val amierPrefTick = MutableStateFlow(0)
+    private val toolsTabFlow = MutableStateFlow(0)
     private val detectedIpFlow = MutableStateFlow<String?>(null)
     private val enableClashApiFlow = MutableStateFlow(DataStore.enableClashAPI)
     private val profileRefreshSignal = MutableStateFlow(0)
@@ -291,16 +320,72 @@ class MainActivity :
         val pluginMissing by missingPluginDialog.collectAsState()
         val previewHint by showPreviewDialog.collectAsState()
 
-        val isSettingsSubScreen = destination == MainDestination.TOOLS ||
-            destination == MainDestination.ABOUT ||
-            destination == MainDestination.LOGCAT ||
-            destination == MainDestination.TRAFFIC
+        // Layar lama (bukan tab) kembali ke Alat; tab lain kembali ke Beranda.
+        val isSettingsSubScreen = !destination.inBottomBar
+        val showDock = destination == MainDestination.HOME || destination == MainDestination.PROXY
 
-        BackHandler(enabled = destination != MainDestination.CONFIGURATION) {
+        BackHandler(enabled = destination != MainDestination.HOME) {
             currentDestination.value = if (isSettingsSubScreen) {
-                MainDestination.SETTINGS
+                MainDestination.AMIER_TOOLS
             } else {
-                MainDestination.CONFIGURATION
+                MainDestination.HOME
+            }
+        }
+
+        val isConnected = serviceState == BaseService.State.Connected
+        val detectedIp by detectedIpFlow.collectAsState()
+        val selectedId by selectedProxyFlow.collectAsState()
+        var serverName by remember { mutableStateOf<String?>(null) }
+        var groupName by remember { mutableStateOf<String?>(null) }
+        val rateHistory by rateHistoryFlow.collectAsState()
+        val prefTick by amierPrefTick.collectAsState()
+        val usageZone = remember { ZoneId.systemDefault() }
+        val usageNow = System.currentTimeMillis()
+        val todayKey = dayKey(usageNow, usageZone)
+        val monthKey = monthPrefix(usageNow, usageZone)
+        val todayUsage by remember(todayKey) { SagerDatabase.dailyUsageDao.observeDay(todayKey) }
+            .collectAsState(initial = null)
+        val monthUsage by remember(monthKey) { SagerDatabase.dailyUsageDao.observeMonth(monthKey) }
+            .collectAsState(initial = 0L)
+        var dockTesting by remember { mutableStateOf(false) }
+        var dockPingMs by remember { mutableStateOf<Int?>(null) }
+        var connectedSince by remember { mutableStateOf<Long?>(null) }
+        var elapsedText by remember { mutableStateOf<String?>(null) }
+
+        LaunchedEffect(selectedId, refreshTick, prefTick) {
+            val names = withContext(Dispatchers.IO) {
+                runCatching {
+                    val entity = SagerDatabase.proxyDao.getById(selectedId)
+                    val filter = DataStore.amierProfileFilter
+                    entity?.displayName() to if (filter == -1L) null else SagerDatabase.groupDao.getById(filter)?.displayName()
+                }.getOrNull()
+            }
+            serverName = names?.first
+            groupName = names?.second
+        }
+        LaunchedEffect(isConnected) {
+            if (!isConnected) {
+                detectedIpFlow.value = null
+                rateHistoryFlow.value = emptyList()
+                dockPingMs = null
+                connectedSince = null
+                elapsedText = null
+            } else {
+                if (connectedSince == null) connectedSince = System.currentTimeMillis()
+                if (DataStore.autoDetectIP && detectedIpFlow.value.isNullOrBlank()) {
+                    delay(400)
+                    runOnDefaultDispatcher {
+                        val ip = detectOutboundIp()
+                        onMainDispatcher {
+                            if (ip != null) detectedIpFlow.value = ip
+                        }
+                    }
+                }
+                while (true) {
+                    val sec = (System.currentTimeMillis() - (connectedSince ?: 0L)) / 1000
+                    elapsedText = "%02d:%02d:%02d".format(sec / 3600, sec / 60 % 60, sec % 60)
+                    delay(1000)
+                }
             }
         }
 
@@ -318,23 +403,16 @@ class MainActivity :
                 }
             }
         }
-        var configSearchActive by remember { mutableStateOf(false) }
-        val bottomTabs = remember { MainDestination.entries.filter { it.inBottomBar } }
         val backdrop = rememberBlurBackdrop()
-        val isMaterialNav = appearance.navigationBarStyle == NavigationBarStyle.MATERIAL
-        val statusBarInset = stableStatusBarTopPadding()
         val navBarInset = stableNavBarBottomPadding()
         val topBarInset = floatingTopBarSpace()
-        val mainBottomInset = if (isMaterialNav) {
-            navBarInset + 80.dp + 10.dp + 76.dp
-        } else {
-            floatingTabBarSpace() + 10.dp + 76.dp
-        }
+        // Tinggi bilah bawah Amier ±64dp, dock ±62dp (+ jarak 10dp).
+        val mainBottomInset = navBarInset + 64.dp + if (showDock) 62.dp + 20.dp else 10.dp
         val bottomInset = if (!isSettingsSubScreen) mainBottomInset else navBarInset
 
         CompositionLocalProvider(
             LocalTopInset provides topBarInset,
-            LocalBottomInset provides mainBottomInset,
+            LocalBottomInset provides bottomInset,
             LocalBlurBackdrop provides backdrop,
             LocalAnimatedBackgroundActive provides backgroundActive,
         ) {
@@ -358,7 +436,7 @@ class MainActivity :
                             enableParallax = appearance.backgroundParallax,
                         )
                     }
-                    val backToSettings: () -> Unit = { currentDestination.value = MainDestination.SETTINGS }
+                    val backToSettings: () -> Unit = { currentDestination.value = MainDestination.AMIER_TOOLS }
                     val density = LocalDensity.current
                     val slidePx = remember(density) {
                         with(density) { AppMotion.SHARED_AXIS_SLIDE_DP.dp.roundToPx() }
@@ -379,10 +457,84 @@ class MainActivity :
                         modifier = Modifier.fillMaxSize(),
                     ) { target ->
                         when (target) {
+                            MainDestination.HOME -> HomeScreen(
+                                state = HomeUiState(
+                                    connected = isConnected,
+                                    todayBytes = todayUsage?.let { it.rx + it.tx } ?: 0L,
+                                    monthBytes = monthUsage,
+                                    rxRate = rxRate,
+                                    txRate = txRate,
+                                    rateHistory = rateHistory,
+                                    modeLabel = stringResource(
+                                        when (SelectMode.entries.getOrNull(DataStore.amierSelectMode)) {
+                                            SelectMode.BEST_PING -> R.string.amier_mode_best_ping
+                                            SelectMode.STABLE_PING -> R.string.amier_mode_stable_ping
+                                            SelectMode.LOAD_BALANCE -> R.string.amier_mode_load_balance
+                                            else -> R.string.amier_mode_manual
+                                        },
+                                    ),
+                                    exitIp = detectedIp,
+                                    dnsLabel = DataStore.remoteDns.substringAfter("://").substringBefore("/").ifBlank { DataStore.remoteDns },
+                                    profileLabel = groupName ?: stringResource(R.string.amier_all_profiles),
+                                ),
+                                onOpenSettings = { currentDestination.value = MainDestination.SETTINGS },
+                                onKillSwitch = {
+                                    runCatching { startActivity(Intent(android.provider.Settings.ACTION_VPN_SETTINGS)) }
+                                },
+                                onApps = { startActivity(Intent(this@MainActivity, AppManagerActivity::class.java)) },
+                                onAdvanced = { currentDestination.value = MainDestination.AMIER_TOOLS },
+                            )
+
+                            MainDestination.PROXY -> ProxyScreen(
+                                refreshSignal = refreshTick,
+                                onShowMessage = { showComposeSnackbar(it) },
+                                onOpenGroups = { currentDestination.value = MainDestination.GROUP },
+                            )
+
+                            MainDestination.AMIER_TOOLS -> AmierToolsScreen(onEntry = { entry ->
+                                fun startTool(cls: Class<*>) = startActivity(Intent(this@MainActivity, cls))
+                                fun go(dest: MainDestination) {
+                                    currentDestination.value = dest
+                                }
+                                when (entry.id) {
+                                    "menu_dashboard" -> if (clashApiEnabled) {
+                                        go(MainDestination.TRAFFIC)
+                                    } else {
+                                        showComposeSnackbar(getString(R.string.amier_dashboard_needs_api))
+                                    }
+                                    "speed_test" -> startTool(SpeedTestActivity::class.java)
+                                    "amier_apps_vpn" -> startTool(AppManagerActivity::class.java)
+                                    "stun_test" -> startTool(StunActivity::class.java)
+                                    "ruleset_match_title" -> startTool(RuleSetMatchActivity::class.java)
+                                    "cellular_network_title" -> startTool(CellularNetworkActivity::class.java)
+                                    "network_interfaces_title" -> startTool(NetworkInterfacesActivity::class.java)
+                                    "webdav_settings" -> startTool(WebDAVSettingsActivity::class.java)
+                                    "backup_groups_and_configurations", "backup_rules", "backup_settings",
+                                    "backup_import", "backup_to_webdav", "restore_from_webdav",
+                                    -> {
+                                        toolsTabFlow.value = 1
+                                        go(MainDestination.TOOLS)
+                                    }
+                                    "settings" -> go(MainDestination.SETTINGS)
+                                    "menu_route" -> go(MainDestination.ROUTE)
+                                    "menu_group" -> go(MainDestination.GROUP)
+                                    "menu_configuration" -> go(MainDestination.CONFIGURATION)
+                                    "ui_customization" -> {
+                                        showAppearanceSheet = true
+                                    }
+                                    "menu_log" -> go(MainDestination.LOGCAT)
+                                    "menu_about" -> go(MainDestination.ABOUT)
+                                    else -> {
+                                        if (entry.comingSoon) showComposeSnackbar(getString(R.string.amier_coming_soon))
+                                    }
+                                }
+                                Unit
+                            })
+
                             MainDestination.CONFIGURATION -> ConfigurationScreen(
                                 refreshSignal = refreshTick,
                                 onShowMessage = { showComposeSnackbar(it) },
-                                onSearchActiveChanged = { configSearchActive = it },
+                                onSearchActiveChanged = {},
                             )
 
                             MainDestination.GROUP -> GroupScreen(
@@ -395,7 +547,10 @@ class MainActivity :
 
                             MainDestination.SETTINGS -> SettingsScreen(
                                 clashApiEnabled = clashApiEnabled,
-                                onOpenTools = { currentDestination.value = MainDestination.TOOLS },
+                                onOpenTools = {
+                                    toolsTabFlow.value = 0
+                                    currentDestination.value = MainDestination.TOOLS
+                                },
                                 onOpenLogcat = { currentDestination.value = MainDestination.LOGCAT },
                                 onOpenDashboard = { currentDestination.value = MainDestination.TRAFFIC },
                                 onOpenAbout = { currentDestination.value = MainDestination.ABOUT },
@@ -413,6 +568,7 @@ class MainActivity :
                             MainDestination.TOOLS -> CompositionLocalProvider(LocalBottomInset provides navBarInset) {
                                 ToolsScreen(
                                     onBack = backToSettings,
+                                    initialTab = toolsTabFlow.value,
                                     onShowMessage = { showComposeSnackbar(it) },
                                 )
                             }
@@ -436,11 +592,6 @@ class MainActivity :
 
                 val bg = MaterialTheme.colorScheme.background
                 val fadeBrush = remember(bg) { bottomScrim(bg) }
-                val scrimHeight = if (isMaterialNav) {
-                    navBarInset + 80.dp + 104.dp
-                } else {
-                    floatingTabBarSpace() + 104.dp
-                }
                 AnimatedVisibility(
                     visible = !isSettingsSubScreen,
                     enter = AppMotion.fadeEnter(),
@@ -450,7 +601,7 @@ class MainActivity :
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(scrimHeight)
+                            .height(mainBottomInset + 24.dp)
                             .background(fadeBrush),
                     )
                 }
@@ -462,115 +613,49 @@ class MainActivity :
                     modifier = Modifier.align(Alignment.BottomCenter),
                 ) {
                     Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .then(
-                                if (isMaterialNav) {
-                                    Modifier
-                                } else {
-                                    Modifier
-                                        .padding(bottom = navBarInset + FloatingTabBarMargin)
-                                },
-                            ),
+                        modifier = Modifier.fillMaxWidth(),
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
-                        ExpressiveConnectionDock(
-                            state = serviceState,
-                            txRate = txRate,
-                            rxRate = rxRate,
-                            onToggleConnection = {
-                                if (DataStore.serviceState.canStop) {
-                                    SagerNet.stopService()
-                                } else {
-                                    connect.launch(null)
-                                }
-                            },
-                            onUrlTest = { urlTest() },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 16.dp),
-                        )
-                        if (isMaterialNav) {
-                            NavigationBar(
-                                modifier = Modifier.blurEffect(
-                                    backdrop = backdrop,
-                                    blendColor = MaterialTheme.colorScheme.surfaceContainer,
-                                ),
-                                containerColor = if (backdrop != null) {
-                                    Color.Transparent
-                                } else {
-                                    MaterialTheme.colorScheme.surfaceContainer
+                        if (showDock) {
+                            AmierDock(
+                                serverName = serverName ?: stringResource(R.string.amier_no_server),
+                                flag = dockFlagText(detectedIp, serverName),
+                                state = serviceState,
+                                pingMs = dockPingMs,
+                                elapsed = elapsedText,
+                                testing = dockTesting,
+                                onToggle = {
+                                    if (DataStore.serviceState.canStop) {
+                                        SagerNet.stopService()
+                                    } else {
+                                        connect.launch(null)
+                                    }
                                 },
-                            ) {
-                                bottomTabs.forEach { dest ->
-                                    NavigationBarItem(
-                                        selected = destination == dest,
-                                        onClick = hapticClick { currentDestination.value = dest },
-                                        icon = {
-                                            AnimatedNavIcon(
-                                                selected = destination == dest,
-                                                icon = dest.icon,
-                                                contentDescription = stringResource(dest.titleRes),
+                                onTest = {
+                                    dockTesting = true
+                                    runOnDefaultDispatcher {
+                                        val result = runCatching { urlTest() }
+                                        val ip = if (result.isSuccess && DataStore.autoDetectIP) detectOutboundIp() else null
+                                        onMainDispatcher {
+                                            dockTesting = false
+                                            if (ip != null) detectedIpFlow.value = ip
+                                            result.fold(
+                                                onSuccess = { dockPingMs = it },
+                                                onFailure = {
+                                                    dockPingMs = null
+                                                    showComposeSnackbar(getString(R.string.connection_test_error, it.readableMessage))
+                                                },
                                             )
-                                        },
-                                        label = {
-                                            Text(
-                                                text = stringResource(dest.titleRes),
-                                                maxLines = 1,
-                                                softWrap = false,
-                                                overflow = TextOverflow.Ellipsis,
-                                            )
-                                        },
-                                    )
-                                }
-                            }
-                        } else {
-                            FloatingTabBar(
-                                items = bottomTabs,
-                                selectedIndex = { bottomTabs.indexOf(destination).coerceAtLeast(0) },
-                                onSelected = { idx -> currentDestination.value = bottomTabs[idx] },
-                                iconContent = { dest, _ ->
-                                    AnimatedNavIcon(
-                                        selected = destination == dest,
-                                        icon = dest.icon,
-                                        contentDescription = null,
-                                        iconModifier = Modifier.size(22.dp),
-                                    )
+                                        }
+                                    }
                                 },
-                                labelContent = { dest, _ ->
-                                    Text(
-                                        text = stringResource(dest.titleRes),
-                                        fontSize = 11.sp,
-                                        lineHeight = 14.sp,
-                                        maxLines = 1,
-                                        softWrap = false,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
-                                },
+                                modifier = Modifier.padding(horizontal = 16.dp),
                             )
                         }
-                    }
-                }
-
-                AnimatedVisibility(
-                    visible = !isSettingsSubScreen && !(destination == MainDestination.CONFIGURATION && configSearchActive),
-                    enter = AppMotion.fadeEnter(),
-                    exit = AppMotion.fadeExit(),
-                    modifier = Modifier
-                        .align(Alignment.TopStart)
-                        .padding(start = FloatingBarHorizontalPadding, top = statusBarInset + FloatingBarTopPadding),
-                ) {
-                    FloatingGlassButton(
-                        contentDescription = stringResource(R.string.ui_customization),
-                        onClick = { showAppearanceSheet = true },
-                        backdrop = backdrop,
-                        size = FloatingBarHeight,
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.Palette,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurface,
+                        AmierBottomBar(
+                            selected = destination,
+                            onSelect = { currentDestination.value = it },
                         )
                     }
                 }
@@ -694,222 +779,13 @@ class MainActivity :
         }
     }
 
-    @Composable
-    private fun ExpressiveConnectionDock(
-        state: BaseService.State,
-        txRate: Long,
-        rxRate: Long,
-        onToggleConnection: () -> Unit,
-        onUrlTest: () -> Int,
-        modifier: Modifier = Modifier,
-    ) {
-        val isConnected = state == BaseService.State.Connected
-        val isTransitioning = state == BaseService.State.Connecting || state == BaseService.State.Stopping
-        var testing by remember { mutableStateOf(false) }
-        val testStatusText by connectionTestStatusFlow.collectAsState()
-        val detectedIp by detectedIpFlow.collectAsState()
-
-        LaunchedEffect(isConnected) {
-            if (!isConnected) {
-                detectedIpFlow.value = null
-                connectionTestStatusFlow.value = null
-            } else if (DataStore.autoDetectIP && detectedIpFlow.value.isNullOrBlank()) {
-                delay(400)
-                runOnDefaultDispatcher {
-                    val ip = detectOutboundIp()
-                    onMainDispatcher {
-                        if (ip != null) {
-                            detectedIpFlow.value = ip
-                        }
-                    }
-                }
-            }
+    /** Teks kotak bendera dock: kode negara dari IP keluar, atau 2 huruf awal nama server. */
+    private fun dockFlagText(detectedIp: String?, serverName: String?): String {
+        val cps = detectedIp?.codePoints()?.limit(2)?.toArray() ?: intArrayOf()
+        if (cps.size == 2 && cps.all { it in 0x1F1E6..0x1F1FF }) {
+            return cps.joinToString("") { ('A' + (it - 0x1F1E6)).toString() }
         }
-
-        val motionScheme = MaterialTheme.motionScheme
-        val dockContainerColor by animateColorAsState(
-            targetValue = when {
-                isConnected -> MaterialTheme.colorScheme.primaryContainer
-                isTransitioning -> MaterialTheme.colorScheme.secondaryContainer
-                else -> MaterialTheme.colorScheme.surfaceContainer
-            },
-            animationSpec = motionScheme.defaultEffectsSpec(),
-            label = "dockColor",
-        )
-        val fabContainerColor by animateColorAsState(
-            targetValue = if (isConnected) {
-                MaterialTheme.colorScheme.errorContainer
-            } else {
-                MaterialTheme.colorScheme.primary
-            },
-            animationSpec = motionScheme.defaultEffectsSpec(),
-            label = "dockFabContainerColor",
-        )
-        val fabContentColor by animateColorAsState(
-            targetValue = if (isConnected) {
-                MaterialTheme.colorScheme.onErrorContainer
-            } else {
-                MaterialTheme.colorScheme.onPrimary
-            },
-            animationSpec = motionScheme.defaultEffectsSpec(),
-            label = "dockFabContentColor",
-        )
-        val backdrop = LocalBlurBackdrop.current
-        val dockInteractionSource = remember { MutableInteractionSource() }
-        val dockPressed by dockInteractionSource.collectIsPressedAsState()
-        val dockPressScale by animateFloatAsState(
-            targetValue = if (dockPressed) 0.965f else 1f,
-            animationSpec = spring(
-                dampingRatio = Spring.DampingRatioMediumBouncy,
-                stiffness = Spring.StiffnessMedium,
-            ),
-            label = "dockPressScale",
-        )
-        Surface(
-            onClick = hapticClick {
-                testing = true
-                connectionTestStatusFlow.value = getString(R.string.connection_test_testing)
-                runOnDefaultDispatcher {
-                    val result = runCatching { onUrlTest() }
-                    val ip = if (result.isSuccess && DataStore.autoDetectIP) detectOutboundIp() else detectedIpFlow.value
-                    onMainDispatcher {
-                        testing = false
-                        if (ip != null) detectedIpFlow.value = ip
-                        connectionTestStatusFlow.value = result.fold(
-                            onSuccess = { ms -> getString(R.string.connection_test_available, ms) },
-                            onFailure = { getString(R.string.connection_test_error, it.readableMessage) },
-                        )
-                    }
-                }
-            },
-            enabled = isConnected && !testing,
-            interactionSource = dockInteractionSource,
-            modifier = modifier
-                .graphicsLayer {
-                    scaleX = dockPressScale
-                    scaleY = dockPressScale
-                }
-                .barGlass(
-                    backdrop = backdrop,
-                    shape = CircleShape,
-                    containerColor = dockContainerColor,
-                    drawFlatBackground = false,
-                ),
-            shape = CircleShape,
-            color = if (backdrop != null) Color.Transparent else dockContainerColor,
-            tonalElevation = 0.dp,
-            shadowElevation = 0.dp,
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(start = 22.dp, end = 10.dp, top = 10.dp, bottom = 10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    val statusLabel = when (state) {
-                        BaseService.State.Connected -> testStatusText ?: stringResource(R.string.vpn_connected)
-                        BaseService.State.Connecting -> stringResource(R.string.connecting)
-                        BaseService.State.Stopping -> stringResource(R.string.stopping)
-                        else -> stringResource(R.string.not_connected)
-                    }
-                    AnimatedContent(
-                        targetState = statusLabel,
-                        transitionSpec = { AppMotion.crossfade(motionScheme) },
-                        label = "dockStatusLabel",
-                    ) { label ->
-                        Text(
-                            text = label,
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = if (isConnected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                    Spacer(modifier = Modifier.height(2.dp))
-                    val txStr = Formatter.formatFileSize(this@MainActivity, txRate)
-                    val rxStr = Formatter.formatFileSize(this@MainActivity, rxRate)
-                    val trafficLine = if (!detectedIp.isNullOrBlank()) {
-                        "$detectedIp  •  ↑ $txStr/s  ↓ $rxStr/s"
-                    } else {
-                        "↑ $txStr/s  •  ↓ $rxStr/s"
-                    }
-                    RollingNumberText(
-                        text = trafficLine,
-                        style = MaterialTheme.typography.labelMedium,
-                        color = if (isConnected) {
-                            MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.82f)
-                        } else {
-                            MaterialTheme.colorScheme.onSurfaceVariant
-                        },
-                    )
-                }
-
-                Spacer(modifier = Modifier.width(8.dp))
-
-                val fabInteractionSource = remember { MutableInteractionSource() }
-                val fabPressed by fabInteractionSource.collectIsPressedAsState()
-                val fabPressScale by animateFloatAsState(
-                    targetValue = if (fabPressed) 0.92f else 1f,
-                    animationSpec = spring(
-                        dampingRatio = Spring.DampingRatioMediumBouncy,
-                        stiffness = Spring.StiffnessMedium,
-                    ),
-                    label = "dockFabPressScale",
-                )
-                FloatingActionButton(
-                    onClick = hapticClick(block = onToggleConnection),
-                    interactionSource = fabInteractionSource,
-                    shape = CircleShape,
-                    elevation = FloatingActionButtonDefaults.elevation(
-                        defaultElevation = 0.dp,
-                        pressedElevation = 0.dp,
-                        focusedElevation = 0.dp,
-                        hoveredElevation = 0.dp,
-                    ),
-                    containerColor = fabContainerColor,
-                    contentColor = fabContentColor,
-                    modifier = Modifier
-                        .size(56.dp)
-                        .graphicsLayer {
-                            scaleX = fabPressScale
-                            scaleY = fabPressScale
-                        },
-                ) {
-                    val fabIconState = when {
-                        isTransitioning -> 0
-                        isConnected -> 1
-                        else -> 2
-                    }
-                    AnimatedContent(
-                        targetState = fabIconState,
-                        transitionSpec = { AppMotion.pop(motionScheme) },
-                        label = "dockFabIcon",
-                    ) { iconState ->
-                        when (iconState) {
-                            0 -> LoadingIndicator(
-                                modifier = Modifier.size(28.dp),
-                                color = fabContentColor,
-                            )
-
-                            1 -> Icon(
-                                imageVector = Icons.Rounded.Stop,
-                                contentDescription = stringResource(R.string.stop),
-                                modifier = Modifier.size(28.dp),
-                            )
-
-                            else -> Icon(
-                                imageVector = Icons.Rounded.PlayArrow,
-                                contentDescription = stringResource(R.string.connect),
-                                modifier = Modifier.size(28.dp),
-                            )
-                        }
-                    }
-                }
-            }
-        }
+        return serverName?.filter { it.isLetterOrDigit() }?.take(2)?.uppercase().orEmpty()
     }
 
     override fun onResume() {
@@ -1035,7 +911,7 @@ class MainActivity :
         val targetId = DataStore.selectedGroupForImport()
         ProfileManager.createProfile(targetId, profile)
         onMainDispatcher {
-            currentDestination.value = MainDestination.CONFIGURATION
+            currentDestination.value = MainDestination.PROXY
             profileRefreshSignal.value++
             showComposeSnackbar(resources.getQuantityString(R.plurals.added, 1, 1))
         }
@@ -1085,6 +961,7 @@ class MainActivity :
     override fun cbSpeedUpdate(stats: SpeedDisplayData) {
         txRateFlow.value = stats.txRateProxy
         rxRateFlow.value = stats.rxRateProxy
+        rateHistoryFlow.value = (rateHistoryFlow.value + (stats.rxRateProxy to stats.txRateProxy)).takeLast(60)
     }
 
     override suspend fun cbTrafficUpdate(data: TrafficDataBatch) {
@@ -1107,6 +984,10 @@ class MainActivity :
             Key.SERVICE_MODE -> onBinderDied()
 
             Key.ENABLE_CLASH_API -> enableClashApiFlow.value = DataStore.enableClashAPI
+
+            Key.PROFILE_ID -> selectedProxyFlow.value = DataStore.selectedProxy
+
+            Key.AMIER_SELECT_MODE, Key.AMIER_PROFILE_FILTER -> amierPrefTick.value++
 
             Key.PROXY_APPS, Key.BYPASS_MODE, Key.INDIVIDUAL -> {
                 if (DataStore.serviceState.canStop) {

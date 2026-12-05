@@ -1,5 +1,9 @@
 package io.nekohasekai.sagernet.ui.theme
 
+import io.nekohasekai.sagernet.amier.ui.theme.AmierColors
+import io.nekohasekai.sagernet.amier.ui.theme.LocalAmierPalette
+import io.nekohasekai.sagernet.amier.ui.theme.amierColorScheme
+import io.nekohasekai.sagernet.amier.ui.theme.amierTypography
 import android.app.Activity
 import android.content.Context
 import android.content.res.Configuration
@@ -10,6 +14,7 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.Shapes
@@ -255,9 +260,13 @@ fun MeowBoxTheme(
     val context = LocalContext.current
     val resolvedTypography =
         remember(active.fontFamily, active.customFontRevision) {
-            MeowBoxExpressiveTypography.withFontFamily(
-                resolveComposeFontFamily(context, active.fontFamily),
-            )
+            if (active.fontFamily == AppFontFamily.AMIER) {
+                amierTypography(MeowBoxExpressiveTypography)
+            } else {
+                MeowBoxExpressiveTypography.withFontFamily(
+                    resolveComposeFontFamily(context, active.fontFamily),
+                )
+            }
         }
 
     DynamicMaterialExpressiveTheme(
@@ -268,6 +277,14 @@ fun MeowBoxTheme(
         animate = active.animateColorChange,
         animationSpec = colorSpec,
     ) {
+        // Amier: aksen Amier tanpa warna dinamis memakai warna persis PRD §6 (bukan turunan warna benih).
+        val useAmierColors = active.accent == AccentPalette.AMIER && !active.dynamicColor
+        MaterialExpressiveTheme(
+            colorScheme = if (useAmierColors) amierColorScheme(darkTheme, active.amoled) else MaterialTheme.colorScheme,
+            motionScheme = MaterialTheme.motionScheme,
+            shapes = MaterialTheme.shapes,
+            typography = MaterialTheme.typography,
+        ) {
         val view = LocalView.current
         val windowBg = MaterialTheme.colorScheme.background
         if (!view.isInEditMode) {
@@ -294,8 +311,10 @@ fun MeowBoxTheme(
             LocalIconBadgeShape provides active.iconShape,
             LocalArrowBadgeShape provides active.arrowShape,
             LocalArrowIconStyle provides active.arrowIconStyle,
+            LocalAmierPalette provides AmierColors.of(darkTheme),
         ) {
             content()
+        }
         }
     }
 }

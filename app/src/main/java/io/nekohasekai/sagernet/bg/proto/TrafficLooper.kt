@@ -3,6 +3,8 @@ package io.nekohasekai.sagernet.bg.proto
 import io.nekohasekai.sagernet.aidl.SpeedDisplayData
 import io.nekohasekai.sagernet.aidl.TrafficData
 import io.nekohasekai.sagernet.aidl.TrafficDataBatch
+import io.nekohasekai.sagernet.amier.usage.UsageRecorder
+import io.nekohasekai.sagernet.amier.usage.recordIntervalMs
 import io.nekohasekai.sagernet.bg.BaseService
 import io.nekohasekai.sagernet.bg.SagerConnection
 import io.nekohasekai.sagernet.database.DataStore
@@ -45,6 +47,7 @@ class TrafficLooper(
     suspend fun stop() {
         job?.cancelAndJoin()
         job = null
+        UsageRecorder.flush()
         // finally traffic post
         if (!DataStore.profileTrafficStatistics) return
         withStateLock {
@@ -75,6 +78,7 @@ class TrafficLooper(
     }
 
     fun start() {
+        UsageRecorder.resetSession()
         job = sc.launch { loop() }
     }
 
@@ -160,10 +164,12 @@ class TrafficLooper(
     }
 
     private suspend fun loop() {
-        val delayMs = DataStore.speedInterval.toLong()
+        // Amier: bila interval kecepatan dimatikan (0), loop tetap jalan tiap 1 detik hanya
+        // untuk mencatat kuota; tampilan kecepatan & statistik per profil tetap mati seperti dulu.
+        val uiEnabled = DataStore.speedInterval.toLong() != 0L
+        val delayMs = recordIntervalMs(DataStore.speedInterval.toLong())
         val showDirectSpeed = DataStore.showDirectSpeed
-        val profileTrafficStatistics = DataStore.profileTrafficStatistics
-        if (delayMs == 0L) return
+        val profileTrafficStatistics = DataStore.profileTrafficStatistics && uiEnabled
 
         // for display
         val itemBypass = TrafficUpdater.TrafficLooperData(tag = TAG_BYPASS)
@@ -253,6 +259,8 @@ class TrafficLooper(
                     mainRx += it.rx - it.rxBase
                 }
 
+                UsageRecorder.onTotals(mainTx + itemBypass.tx, mainRx + itemBypass.rx, System.currentTimeMillis())
+
                 val trafficUpdates = arrayListOf<TrafficData>()
                 if (profileTrafficStatistics) {
                     idMap.forEach { (id, item) ->
@@ -283,7 +291,8 @@ class TrafficLooper(
                     ),
                     trafficUpdates = trafficUpdates,
                 )
-                if (data.state == BaseService.State.Connected &&
+                if (uiEnabled &&
+                    data.state == BaseService.State.Connected &&
                     data.binder.callbackIdMap.containsValue(
                         SagerConnection.CONNECTION_ID_MAIN_ACTIVITY_FOREGROUND,
                     )
@@ -307,7 +316,7 @@ class TrafficLooper(
 
             // ServiceNotification
             data.notification?.apply {
-                if (listenPostSpeed) postNotificationSpeedUpdate(snapshot.speed)
+                if (uiEnabled && listenPostSpeed) postNotificationSpeedUpdate(snapshot.speed)
             }
 
             delay(delayMs)
