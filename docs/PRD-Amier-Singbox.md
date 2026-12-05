@@ -1,0 +1,178 @@
+# PRD — Amier Singbox
+
+**Dokumen:** Product Requirements Document
+**Produk:** Amier Singbox (aplikasi VPN Android berbasis sing-box)
+**Paket:** `com.amier.singbox`
+**Repo:** https://github.com/amiercassanova-21/Amier-singbox
+**Versi dokumen:** 1.0 · 2026-12-05
+**Status:** Disetujui untuk mulai pengerjaan (fondasi desain final)
+
+> Catatan: layar sekunder (Pengaturan dan layar detail di balik tiap alat) dirinci sebagai teks di PRD ini, bukan mockup. Detail Pengaturan ada juga di dokumen terpisah `docs/Pengaturan.md`.
+
+---
+
+## 1. Ringkasan
+
+Amier Singbox adalah aplikasi VPN Android yang memakai **mesin sing-box lengkap** (seperti MeowBox), dipadukan dengan fitur-fitur khas **Amier VPN** (kuota tersimpan, hotspot mudah, Host to IP), dengan **identitas dan UI baru** yang minimalis-modern. Dibangun sebagai **fork MeowBox** (UI diganti total, core dipakai ulang), dirilis lewat GitHub Releases dengan build otomatis GitHub Actions.
+
+## 2. Tujuan & alasan
+
+- Punya aplikasi sing-box dengan identitas sendiri, bukan sekadar MeowBox yang diganti nama, dan bukan tampilan Amier VPN.
+- UI minimalis, modern, mudah dipakai, tidak membosankan; setiap fitur ada penjelasan singkat kegunaannya.
+- Membawa fitur Amier VPN yang paling berguna ke atas mesin sing-box yang lebih kaya protokol.
+
+## 3. Sasaran & non-sasaran
+
+**Sasaran (Tahap 1 / MVP)**
+- Mesin sing-box dengan isian protokol lengkap.
+- Mode pemilihan akun: Manual (default), Best Ping, Ping Stabil.
+- Kuota harian & bulanan yang **tersimpan permanen** (tidak reset tiap sambung), dengan reset harian/bulanan dan tanggal reset yang bisa diatur; batas kuota opsional.
+- Hotspot mudah dengan aplikasi pendamping (HP tamu tersambung otomatis).
+- Host to IP.
+- Dashboard ala MetaCubeXD (tertanam).
+- Impor akun: tempel link, QR, URL langganan, file `.json`.
+- Pintasan cepat di Beranda: Kill switch, Aplikasi lewat VPN (split tunnel), Lanjutan.
+- Tema gelap & terang; bahasa Indonesia & Inggris.
+
+**Sasaran (Tahap 2)**
+- Mode **Load Balance** (perlu tambalan core sing-box).
+- Fitur **Config terkunci** (ditunda dari Tahap 1).
+
+**Non-sasaran**
+- Converter config web (`singbox.cassanova.my.id`) **tidak** dimasukkan ke aplikasi. Impor cukup lewat link/langganan/QR/file.
+- Tidak meniru tampilan Amier VPN maupun MeowBox.
+- Tidak mendukung banyak arsitektur ABI pada tahap awal (lihat §10).
+
+## 4. Pengguna & perangkat
+
+- Pengguna utama: pengguna tunneling/VPN di Indonesia yang memakai akun VLESS/VMess/Trojan/Hysteria2 dari langganan atau manual.
+- Perangkat target: **Android 7.0+**, **arm64-v8a** saja (tahap awal).
+- Pengembang hanya memakai HP; build dilakukan oleh GitHub Actions, bukan di perangkat lokal.
+
+## 5. Pendekatan teknis
+
+**Pendekatan A (dipilih): Fork MeowBox, UI diganti total.**
+- Bagian yang **dipakai ulang** dari MeowBox: core Go (`libcore`/sing-box beserta tambalannya), basis data (Room), parser langganan/akun, dan alur build core.
+- Bagian yang **diganti total**: seluruh lapisan UI (Jetpack Compose baru sesuai desain Amier Singbox).
+- Fitur Amier ditanam di atas sing-box (satu core saja), bukan menjalankan core kedua.
+
+**Lisensi:** MeowBox GPL-3.0, maka repo Amier Singbox **wajib publik dan GPL-3.0**, dengan kredit ke NekoBox/SagerNet dan MeowBox. Nama, ikon, dan nama paket diganti total (`com.amier.singbox`).
+
+**Pemeliharaan:** perubahan pada core disimpan sebagai patch terpisah agar mudah menarik pembaruan sing-box dari hulu.
+
+## 6. Identitas & sistem desain
+
+- **Nama:** Amier Singbox · **wordmark:** `amier·singbox`.
+- **Logo:** burung hantu biru 3D, dipakai versi **stiker** (pinggiran putih mengikuti lekuk gambar), bukan berlatar kotak/lingkaran. Versi penuh dipakai untuk ikon peluncur (Android memotong sendiri jadi bentuk sistem).
+- **Tema gelap (utama):** latar `#0D1120`, kartu `#151A2E`, dock `#1C2340` (garis `#2A3358`), teks `#E8ECF6`, teks redup `#8E97B0`.
+- **Tema terang:** latar `#F4F6F9`, kartu `#FFFFFF` (garis `#EAEEF3`), teks `#121A23`, teks redup `#5B6775`.
+- **Warna aksen:** biru langit `#7CC8FF` (gelap) / `#1373B5` (terang) — diambil dari warna logo. Status terhubung: hijau mint `#6EE7A8` (gelap) / `#15803D` (terang).
+- **Warna grafik (diredam, tidak mencolok):** unduh `#6E93C7`, unggah `#6E9A86` (gelap); unduh `#1373B5`, unggah `#15803D` (terang).
+- **Font:** Sora (judul & angka), Inter (isi).
+- **Gaya:** sudut membulat, garis tipis, tanpa gradasi berlebihan/efek blur; satu warna aksen saja.
+
+## 7. Struktur aplikasi & navigasi
+
+Navigasi bawah **3 tab** dengan ikon + label: **Beranda · Proxy · Alat**. Tab "Profil" dihapus; fungsinya masuk ke Proxy (dropdown Profil) dan ke menu tambah-akun (titik tiga). "Dock sambung" (server + status + tombol Sambung/Putus) tampil di bawah pada Beranda dan Proxy, di atas navigasi.
+
+### 7.1 Beranda
+Fokus utama = **kuota**.
+- **Header:** logo + wordmark + ikon Pengaturan.
+- **Kartu kuota (hero):** angka besar **Hari ini** (kiri), angka kecil **Bulan ini** (kanan), badge status Terhubung/Tidak aktif. Bilah progres berlabel "Bulan ini · terpakai / batas" bila batas diatur; bila tidak ada batas, bilah disembunyikan dan hanya tampil angka (lihat §8.4). Keterangan: "reset tgl N · tetap tercatat walau diputus".
+- **Grafik kecepatan (lebar):** dua garis — unduh & unggah — dengan keterangan warna dan angka ↓/↑ (rata kanan, berdampingan). Saat terputus grafik disembunyikan.
+- **Tile status (2×2):** Mode grup, IP keluar, DNS, Profil.
+- **Pintasan cepat (3):** Kill switch, Aplikasi lewat VPN (split tunnel), Lanjutan. Ini jalan pintas ke fitur yang biasanya ada di Pengaturan.
+- **Dock sambung** + navigasi.
+
+### 7.2 Proxy
+- **Header:** judul "Proxy" + tombol Tes ping semua akun + **menu titik tiga** (Tempel link, Pindai QR, URL langganan, Impor file `.json`, Perbarui langganan).
+- **Dua dropdown berdampingan:**
+  - **Mode pemilihan** (default **Manual**) → daftar menurun: Manual, Best Ping, Ping Stabil, Load Balance. Penjelasan singkat berubah sesuai mode.
+  - **Profil** (default **Semua profil**) → daftar menurun: Semua profil lalu profil yang ditambahkan (manual atau langganan).
+- **Grid kartu akun (2 kolom):** nama, ISP, protokol, ping (warna: hijau <60 ms, kuning 60–99 ms, merah ≥100 ms), penanda akun aktif.
+- **Dock sambung** + navigasi.
+
+### 7.3 Alat
+- **Kartu Hotspot** (menonjol): sakelar, jumlah perangkat tersambung, alamat SOCKS5.
+- **Daftar beikon:** Host to IP, Dashboard (MetaCubeXD), Kuota & reset, Tes kecepatan, Aplikasi lewat VPN, Mode Lanjutan.
+- Navigasi.
+
+### 7.4 Pengaturan (rincian di `docs/Pengaturan.md`)
+Diakses dari ikon gerigi di Beranda. Berisi: Tampilan (tema gelap/terang/ikuti sistem, bahasa id/en), Kuota (batas, tanggal reset, peringatan), Koneksi (Kill switch, auto-connect, DNS preset, QUIC), Aplikasi lewat VPN (split tunnel), Hotspot, Tentang & Pembaruan.
+
+## 8. Rincian fitur
+
+### 8.1 Mesin sing-box
+- Protokol sing-box lengkap diteruskan dari MeowBox. Protokol & setelan yang jarang dipakai **disembunyikan di "Mode Lanjutan"** agar UI utama tetap bersih.
+
+### 8.2 Mode pemilihan akun
+- **Manual (default):** pengguna memilih akun sendiri (sing-box `selector`).
+- **Best Ping:** selalu memakai ping terkecil saat tes; dicek ulang berkala (sing-box `urltest`).
+- **Ping Stabil (fitur khas):** memilih akun ping rendah yang **jarang melonjak**. Dapat dibuat tanpa mengubah core:
+  - Tes ping tiap akun beberapa kali secara berkala.
+  - Skor = rata-rata ping + penalti untuk jitter (lonjakan) + penalti untuk paket hilang.
+  - Pilih skor terbaik; **pindah akun hanya bila kandidat baru jelas lebih baik** (ambang bawaan: selisih skor > 15%) agar tidak bolak-balik berganti.
+  - Semua angka ambang bisa diubah di Mode Lanjutan.
+- **Load Balance (Tahap 2):** membagi koneksi ke beberapa akun. Tidak ada di sing-box resmi dan belum ditambal MeowBox, jadi butuh tambalan core Go — dikerjakan setelah dasar stabil.
+
+### 8.3 Kuota tersimpan (fitur khas)
+- Trafik dicatat ke basis data per tanggal tiap beberapa detik, sehingga **kuota harian & bulanan tetap tersimpan** meski aplikasi ditutup atau HP restart (berbeda dengan penghitung yang mulai dari nol tiap sambung).
+- **Reset harian** (tiap tengah malam) dan **reset bulanan** (tanggal bisa diatur, mis. tanggal 1 atau mengikuti tanggal paket).
+- **Peringatan batas kuota** (mis. notifikasi saat mencapai 80%).
+
+### 8.4 Batas kuota (opsional)
+- Batas kuota (mis. 50 GB) **ditetapkan pengguna sendiri** di Pengaturan → Kuota, bukan dari aplikasi.
+- **Dengan batas:** kartu kuota menampilkan bilah persentase + "terpakai / batas".
+- **Tanpa batas:** bilah disembunyikan; hanya angka pemakaian Hari ini / Bulan ini yang tampil.
+
+### 8.5 Hotspot (fitur khas, pola Amier VPN)
+- Saat tersambung, aplikasi membuka proxy di jaringan hotspot: **SOCKS5 di port 9050** dan **HTTP di port 9090** (tanpa password), dan mengumumkan diri lewat NSD dengan tipe layanan **`_amiertether._tcp.`**.
+- **Aplikasi pendamping** yang sudah ada (`amiercassanova-21/apk-cassanova-tunnel`, modul `tether` / `com.amier.tether`) menemukan HP induk otomatis (gateway hotspot + NSD), menyalakan VPN di HP tamu, dan meneruskan trafik ke HP induk — **HP tamu tersambung otomatis tanpa setel proxy manual**.
+- Beranda & Alat menampilkan status Hotspot: aktif, jumlah perangkat, alamat SOCKS5.
+
+### 8.6 Host to IP
+- Alat untuk mengubah nama host menjadi alamat IP, dengan tombol untuk mengganti alamat server akun dengan IP tersebut.
+
+### 8.7 Dashboard
+- Dashboard **MetaCubeXD tertanam offline** di dalam APK (bukan halaman web eksternal), diakses lewat Clash API lokal (127.0.0.1) untuk memantau koneksi dan grup proxy.
+
+### 8.8 Impor akun
+- Tempel link (vless/vmess/trojan/hysteria2), Pindai QR, URL langganan (perbarui otomatis), Impor file `.json`. Converter web **tidak** dimasukkan.
+
+### 8.9 Pintasan Beranda
+- **Kill switch:** blokir internet bila VPN putus.
+- **Aplikasi lewat VPN (split tunnel):** pilih aplikasi mana yang lewat VPN / langsung.
+- **Lanjutan:** buka Mode Lanjutan / Pengaturan.
+
+## 9. Keamanan & privasi
+- Dashboard MetaCubeXD hanya dapat diakses dari dalam HP (127.0.0.1) dan memakai secret acak untuk Clash API, agar tidak membocorkan detail server lewat hotspot.
+- Fitur **Config terkunci** ditunda (Tahap 2). Catatan keterbatasan untuk nanti: sing-box tetap membaca config asli di HP, jadi penguncian tidak bisa 100% aman; pendekatan realistis = enkripsi file config dengan kunci terikat aplikasi, sembunyikan detail server di UI, matikan ekspor/share/QR untuk config terkunci, opsi kedaluwarsa & kunci per perangkat (Device ID).
+
+## 10. Rancangan teknis, build & rilis
+- **Bahasa UI:** Kotlin + Jetpack Compose (baru). **Core:** Go (libcore sing-box dari MeowBox).
+- **ABI:** arm64-v8a saja (tahap awal) agar CI cepat. **minSdk:** Android 7.0.
+- **Bahasa aplikasi:** Indonesia + Inggris.
+- **Build:** GitHub Actions membangun libcore lalu APK; keystore disimpan di GitHub Secrets. Pengembang memicu build dari HP (push/tag), karena tidak memakai PC.
+- **Rilis:** GitHub Releases; aplikasi punya **cek pembaruan dari dalam aplikasi**.
+- **Struktur repo (usulan):** `app/` (UI Compose), `libcore/` (core + patch), `buildScript/`, `.github/workflows/` (ci, release), `docs/` (PRD & spesifikasi).
+
+## 11. Kriteria uji (acceptance)
+1. **Build:** GitHub Actions menghasilkan APK arm64-v8a yang terpasang di Android 7+ tanpa error.
+2. **Sambung dasar:** akun VLESS/VMess/Trojan/Hysteria2 bisa impor (link/QR/langganan/file) dan tersambung; IP keluar berubah.
+3. **Mode:** Manual/Best Ping/Ping Stabil berfungsi; Ping Stabil tidak bolak-balik berganti akun pada jaringan stabil (uji dengan data ping bervariasi).
+4. **Kuota:** angka harian/bulanan tetap setelah aplikasi ditutup & HP restart; reset harian/bulanan jalan sesuai tanggal; dengan/tanpa batas menampilkan kartu yang benar.
+5. **Hotspot:** aplikasi pendamping menemukan HP induk otomatis dan trafik HP tamu lewat HP induk.
+6. **Host to IP:** host berubah jadi IP dan bisa dipakai di akun.
+7. **Dashboard:** MetaCubeXD terbuka dan menampilkan koneksi aktif.
+8. **UI:** tema gelap & terang konsisten; bahasa id/en lengkap; tiap fitur ada penjelasan singkat.
+
+Setiap kode/perintah diuji (cek error) sebelum dinyatakan selesai; perubahan dibuat sekecil mungkin dan tidak merusak fungsi lain.
+
+## 12. Risiko & keputusan terbuka
+- **Load Balance & Config terkunci** butuh pekerjaan core yang lebih berisiko → Tahap 2.
+- **Hotspot tanpa root** terbatas pada pola proxy + aplikasi pendamping; mode root (otomatis penuh) opsional menyusul.
+- Perlu dipastikan lisensi/kredit GPL-3.0 terpasang benar sejak commit awal.
+
+## 13. Lampiran
+- **Preview UI (kanvas):** Beranda (gelap & terang), Proxy, Alat — lihat artefak desain "Amier Singbox — Preview UI".
+- **Rujukan fitur/fungsi:** MeowBox (HatsuneMikuUwU/MeowBox). **Rujukan tampilan daftar proxy:** FlClash. **Aplikasi pendamping hotspot:** amiercassanova-21/apk-cassanova-tunnel.
