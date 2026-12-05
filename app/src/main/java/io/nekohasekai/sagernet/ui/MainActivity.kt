@@ -141,6 +141,7 @@ import io.nekohasekai.sagernet.amier.proxy.SelectMode
 import io.nekohasekai.sagernet.amier.ui.home.HomeUiState
 import io.nekohasekai.sagernet.ui.apps.AppManagerActivity
 import io.nekohasekai.sagernet.amier.ui.shell.AmierDock
+import io.nekohasekai.sagernet.amier.ui.shell.backTarget
 import io.nekohasekai.sagernet.amier.ui.tools.AmierToolsScreen
 import io.nekohasekai.sagernet.ui.WebDAVSettingsActivity
 import io.nekohasekai.sagernet.ui.tools.CellularNetworkActivity
@@ -242,6 +243,9 @@ class MainActivity :
     private val rateHistoryFlow = MutableStateFlow<List<Pair<Long, Long>>>(emptyList())
     private val amierPrefTick = MutableStateFlow(0)
     private val toolsTabFlow = MutableStateFlow(0)
+
+    // Layar asal pembuka layar non-tab, untuk tombol kembali (Alat / Pengaturan Amier / Beranda).
+    private val subOriginFlow = MutableStateFlow(MainDestination.AMIER_TOOLS)
     private val detectedIpFlow = MutableStateFlow<String?>(null)
     private val enableClashApiFlow = MutableStateFlow(DataStore.enableClashAPI)
     private val profileRefreshSignal = MutableStateFlow(0)
@@ -333,13 +337,13 @@ class MainActivity :
         val showDock = destination == MainDestination.HOME || destination == MainDestination.PROXY
 
         BackHandler(enabled = destination != MainDestination.HOME) {
-            currentDestination.value = if (destination == MainDestination.AMIER_SETTINGS) {
-                MainDestination.HOME
-            } else if (isSettingsSubScreen) {
-                MainDestination.AMIER_TOOLS
-            } else {
-                MainDestination.HOME
-            }
+            currentDestination.value = backTarget(
+                current = destination,
+                home = MainDestination.HOME,
+                settings = MainDestination.AMIER_SETTINGS,
+                inBottomBar = destination.inBottomBar,
+                origin = subOriginFlow.value,
+            )
         }
 
         val isConnected = serviceState == BaseService.State.Connected
@@ -446,7 +450,7 @@ class MainActivity :
                             enableParallax = appearance.backgroundParallax,
                         )
                     }
-                    val backToSettings: () -> Unit = { currentDestination.value = MainDestination.AMIER_TOOLS }
+                    val backToSettings: () -> Unit = { currentDestination.value = subOriginFlow.value }
                     val density = LocalDensity.current
                     val slidePx = remember(density) {
                         with(density) { AppMotion.SHARED_AXIS_SLIDE_DP.dp.roundToPx() }
@@ -515,7 +519,10 @@ class MainActivity :
                                 },
                                 onCellular = { startActivity(Intent(this@MainActivity, CellularNetworkActivity::class.java)) },
                                 onAdvanced = { currentDestination.value = MainDestination.AMIER_TOOLS },
-                                onOpenQuota = { currentDestination.value = MainDestination.QUOTA },
+                                onOpenQuota = {
+                                    subOriginFlow.value = MainDestination.HOME
+                                    currentDestination.value = MainDestination.QUOTA
+                                },
                             )
 
                             MainDestination.PROXY -> ProxyScreen(
@@ -527,6 +534,7 @@ class MainActivity :
                             MainDestination.AMIER_TOOLS -> AmierToolsScreen(onEntry = { entry ->
                                 fun startTool(cls: Class<*>) = startActivity(Intent(this@MainActivity, cls))
                                 fun go(dest: MainDestination) {
+                                    subOriginFlow.value = MainDestination.AMIER_TOOLS
                                     currentDestination.value = dest
                                 }
                                 when (entry.id) {
@@ -620,9 +628,18 @@ class MainActivity :
                                 onShowMessage = { showComposeSnackbar(it) },
                                 onOpenAppearance = { showAppearanceSheet = true },
                                 onOpenApps = { startActivity(Intent(this@MainActivity, AppManagerActivity::class.java)) },
-                                onOpenQuota = { currentDestination.value = MainDestination.QUOTA },
-                                onOpenAbout = { currentDestination.value = MainDestination.ABOUT },
-                                onOpenAdvanced = { currentDestination.value = MainDestination.SETTINGS },
+                                onOpenQuota = {
+                                    subOriginFlow.value = MainDestination.AMIER_SETTINGS
+                                    currentDestination.value = MainDestination.QUOTA
+                                },
+                                onOpenAbout = {
+                                    subOriginFlow.value = MainDestination.AMIER_SETTINGS
+                                    currentDestination.value = MainDestination.ABOUT
+                                },
+                                onOpenAdvanced = {
+                                    subOriginFlow.value = MainDestination.AMIER_SETTINGS
+                                    currentDestination.value = MainDestination.SETTINGS
+                                },
                             )
 
                             MainDestination.ABOUT -> CompositionLocalProvider(LocalBottomInset provides navBarInset) {
