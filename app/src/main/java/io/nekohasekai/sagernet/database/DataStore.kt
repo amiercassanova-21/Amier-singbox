@@ -46,6 +46,18 @@ object DataStore : OnPreferenceDataStoreChangeListener {
     var amierProfileFilter by configurationStore.long(Key.AMIER_PROFILE_FILTER) { -1L }
     var amierAutoProxy by configurationStore.long(Key.AMIER_AUTO_PROXY)
 
+    // Amier kuota: batas dalam byte (0 = tanpa batas), tanggal reset bulanan 1–31,
+    // dasar reset manual (hari ISO + byte hari itu), penanda notifikasi "<awal periode>:<ambang>".
+    var amierQuotaDailyLimit by configurationStore.long(Key.AMIER_QUOTA_DAILY_LIMIT)
+    var amierQuotaMonthlyLimit by configurationStore.long(Key.AMIER_QUOTA_MONTHLY_LIMIT)
+    var amierQuotaResetDay by configurationStore.int(Key.AMIER_QUOTA_RESET_DAY) { 1 }
+    var amierQuotaNotify by configurationStore.boolean(Key.AMIER_QUOTA_NOTIFY) { true }
+    var amierQuotaAutoStop by configurationStore.boolean(Key.AMIER_QUOTA_AUTO_STOP)
+    var amierQuotaBaseDay by configurationStore.string(Key.AMIER_QUOTA_BASE_DAY)
+    var amierQuotaBaseBytes by configurationStore.long(Key.AMIER_QUOTA_BASE_BYTES)
+    var amierQuotaNotifiedDaily by configurationStore.string(Key.AMIER_QUOTA_NOTIFIED_DAILY)
+    var amierQuotaNotifiedMonthly by configurationStore.string(Key.AMIER_QUOTA_NOTIFIED_MONTHLY)
+
     // only in bg process
     var vpnService: VpnService? = null
     var baseService: BaseService.Interface? = null

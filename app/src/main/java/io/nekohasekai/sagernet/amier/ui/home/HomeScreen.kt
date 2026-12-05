@@ -48,6 +48,9 @@ import io.nekohasekai.sagernet.R
 import io.nekohasekai.sagernet.amier.format.formatAmount
 import io.nekohasekai.sagernet.amier.format.formatRate
 import io.nekohasekai.sagernet.amier.ui.theme.LocalAmierPalette
+import io.nekohasekai.sagernet.amier.usage.QuotaLevel
+import io.nekohasekai.sagernet.amier.usage.quotaLevel
+import io.nekohasekai.sagernet.amier.usage.quotaPercent
 import io.nekohasekai.sagernet.ui.components.navigation.LocalBottomInset
 
 /** Data Beranda. `rateHistory` = pasangan (unduh, unggah) byte/detik, terlama dulu. */
@@ -62,6 +65,13 @@ data class HomeUiState(
     val exitIp: String?,
     val dnsLabel: String,
     val profileLabel: String,
+    /** Batas kuota (byte, 0 = tanpa batas); `todayBytes`/`monthBytes` sudah setelah reset. */
+    val dailyLimit: Long = 0L,
+    val monthlyLimit: Long = 0L,
+    /** Label kolom kanan; null = "Bulan ini". */
+    val periodLabel: String? = null,
+    /** Teks kaki kartu (mis. tanggal reset berikutnya); null = catatan bawaan. */
+    val quotaFooter: String? = null,
 )
 
 @Composable
@@ -71,6 +81,7 @@ fun HomeScreen(
     onDashboard: () -> Unit,
     onCellular: () -> Unit,
     onAdvanced: () -> Unit,
+    onOpenQuota: () -> Unit = {},
 ) {
     val palette = LocalAmierPalette.current
     Column(
@@ -83,7 +94,7 @@ fun HomeScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Header(onOpenSettings)
-        UsageCard(state)
+        UsageCard(state, onOpenQuota)
         SpeedCard(state)
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             InfoTile(stringResource(R.string.amier_mode_group), state.modeLabel, Modifier.weight(1f))
@@ -162,18 +173,19 @@ private fun Header(onOpenSettings: () -> Unit) {
 private fun Card(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     val palette = LocalAmierPalette.current
     Box(
-        modifier = modifier
+        modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(20.dp))
+            .then(modifier)
             .background(palette.card)
             .padding(16.dp),
     ) { content() }
 }
 
 @Composable
-private fun UsageCard(state: HomeUiState) {
+private fun UsageCard(state: HomeUiState, onOpen: () -> Unit) {
     val palette = LocalAmierPalette.current
-    Card {
+    Card(Modifier.clickable(onClick = onOpen)) {
         Column {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
@@ -201,7 +213,7 @@ private fun UsageCard(state: HomeUiState) {
                     }
                 }
                 Column(horizontalAlignment = Alignment.End) {
-                    Text(stringResource(R.string.amier_this_month), color = palette.muted, style = MaterialTheme.typography.labelMedium)
+                    Text(state.periodLabel ?: stringResource(R.string.amier_this_month), color = palette.muted, style = MaterialTheme.typography.labelMedium)
                     val (num, unit) = formatAmount(state.monthBytes)
                     Text(
                         "$num $unit",
@@ -212,9 +224,51 @@ private fun UsageCard(state: HomeUiState) {
                     )
                 }
             }
+            if (state.dailyLimit > 0L) {
+                QuotaBar(stringResource(R.string.amier_quota_daily_bar), state.todayBytes, state.dailyLimit)
+            }
+            if (state.monthlyLimit > 0L) {
+                QuotaBar(stringResource(R.string.amier_quota_monthly_bar), state.monthBytes, state.monthlyLimit)
+            }
             Spacer(Modifier.height(6.dp))
-            Text(stringResource(R.string.amier_usage_note), color = palette.muted, style = MaterialTheme.typography.labelSmall)
+            Text(
+                state.quotaFooter ?: stringResource(R.string.amier_usage_note),
+                color = palette.muted,
+                style = MaterialTheme.typography.labelSmall,
+            )
         }
+    }
+}
+
+@Composable
+private fun QuotaBar(label: String, used: Long, limit: Long) {
+    val palette = LocalAmierPalette.current
+    val color = when (quotaLevel(used, limit)) {
+        QuotaLevel.FULL -> palette.danger
+        QuotaLevel.WARN -> palette.warning
+        else -> palette.accent
+    }
+    val (u, uu) = formatAmount(used)
+    val (l, lu) = formatAmount(limit)
+    val pct = quotaPercent(used, limit)
+    Spacer(Modifier.height(10.dp))
+    Row {
+        Text(label, color = palette.muted, style = MaterialTheme.typography.labelSmall, modifier = Modifier.weight(1f))
+        Text(
+            "$u $uu / $l $lu · $pct%",
+            color = if (pct >= 80) color else palette.muted,
+            style = MaterialTheme.typography.labelSmall,
+        )
+    }
+    Spacer(Modifier.height(4.dp))
+    Box(Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(50)).background(palette.border)) {
+        Box(
+            Modifier
+                .fillMaxWidth((used.toFloat() / limit).coerceIn(0f, 1f))
+                .height(6.dp)
+                .clip(RoundedCornerShape(50))
+                .background(color),
+        )
     }
 }
 

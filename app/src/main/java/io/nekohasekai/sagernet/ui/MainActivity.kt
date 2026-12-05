@@ -127,13 +127,18 @@ import io.nekohasekai.sagernet.ktx.parseProxies
 import io.nekohasekai.sagernet.ktx.readableMessage
 import io.nekohasekai.sagernet.amier.ui.shell.AmierBottomBar
 import io.nekohasekai.sagernet.amier.ui.home.HomeScreen
+import io.nekohasekai.sagernet.amier.ui.quota.AmierQuotaScreen
+import io.nekohasekai.sagernet.amier.usage.currentQuotaPeriod
+import io.nekohasekai.sagernet.amier.usage.effectivePeriod
+import io.nekohasekai.sagernet.amier.usage.effectiveToday
+import io.nekohasekai.sagernet.amier.usage.isCalendarMonth
+import androidx.compose.material.icons.rounded.BarChart
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
 import io.nekohasekai.sagernet.amier.ui.proxy.ProxyScreen
 import io.nekohasekai.sagernet.amier.proxy.SelectMode
 import io.nekohasekai.sagernet.amier.ui.home.HomeUiState
-import io.nekohasekai.sagernet.amier.usage.dayKey
-import io.nekohasekai.sagernet.amier.usage.monthPrefix
 import io.nekohasekai.sagernet.ui.apps.AppManagerActivity
-import java.time.ZoneId
 import io.nekohasekai.sagernet.amier.ui.shell.AmierDock
 import io.nekohasekai.sagernet.amier.ui.tools.AmierToolsScreen
 import io.nekohasekai.sagernet.ui.WebDAVSettingsActivity
@@ -209,6 +214,7 @@ enum class MainDestination(
     HOME(R.string.amier_tab_home, Icons.Rounded.Home, inBottomBar = true),
     PROXY(R.string.amier_tab_proxy, Icons.Rounded.Language, inBottomBar = true),
     AMIER_TOOLS(R.string.amier_tab_tools, Icons.Rounded.Work, inBottomBar = true),
+    QUOTA(R.string.amier_quota_reset, Icons.Rounded.BarChart),
     CONFIGURATION(R.string.menu_configuration, Icons.Rounded.Router),
     GROUP(R.string.menu_group, Icons.Rounded.FolderCopy),
     ROUTE(R.string.menu_route, Icons.Rounded.AccountTree),
@@ -339,14 +345,14 @@ class MainActivity :
         var groupName by remember { mutableStateOf<String?>(null) }
         val rateHistory by rateHistoryFlow.collectAsState()
         val prefTick by amierPrefTick.collectAsState()
-        val usageZone = remember { ZoneId.systemDefault() }
-        val usageNow = System.currentTimeMillis()
-        val todayKey = dayKey(usageNow, usageZone)
-        val monthKey = monthPrefix(usageNow, usageZone)
+        // Periode kuota dihitung ulang tiap komposisi (pengaturan kuota memicu prefTick).
+        val quotaPeriod = remember(prefTick, LocalDate.now()) { currentQuotaPeriod() }
+        val todayKey = quotaPeriod.todayKey
         val todayUsage by remember(todayKey) { SagerDatabase.dailyUsageDao.observeDay(todayKey) }
             .collectAsState(initial = null)
-        val monthUsage by remember(monthKey) { SagerDatabase.dailyUsageDao.observeMonth(monthKey) }
-            .collectAsState(initial = 0L)
+        val periodUsage by remember(quotaPeriod.effectiveStartKey) {
+            SagerDatabase.dailyUsageDao.observeSince(quotaPeriod.effectiveStartKey)
+        }.collectAsState(initial = 0L)
         var dockTesting by remember { mutableStateOf(false) }
         var dockPingMs by remember { mutableStateOf<Int?>(null) }
         var connectedSince by remember { mutableStateOf<Long?>(null) }
@@ -460,8 +466,26 @@ class MainActivity :
                             MainDestination.HOME -> HomeScreen(
                                 state = HomeUiState(
                                     connected = isConnected,
-                                    todayBytes = todayUsage?.let { it.rx + it.tx } ?: 0L,
-                                    monthBytes = monthUsage,
+                                    todayBytes = effectiveToday(todayKey, todayUsage?.let { it.rx + it.tx } ?: 0L, quotaPeriod.base),
+                                    monthBytes = effectivePeriod(periodUsage, quotaPeriod.effectiveStartKey, quotaPeriod.base),
+                                    dailyLimit = DataStore.amierQuotaDailyLimit,
+                                    monthlyLimit = DataStore.amierQuotaMonthlyLimit,
+                                    periodLabel = if (isCalendarMonth(DataStore.amierQuotaResetDay, quotaPeriod.periodStartKey, quotaPeriod.effectiveStartKey)) {
+                                        null
+                                    } else {
+                                        stringResource(
+                                            R.string.amier_quota_period_since,
+                                            LocalDate.parse(quotaPeriod.effectiveStartKey).format(DateTimeFormatter.ofPattern("d MMM")),
+                                        )
+                                    },
+                                    quotaFooter = if (DataStore.amierQuotaMonthlyLimit > 0L || DataStore.amierQuotaResetDay != 1) {
+                                        stringResource(
+                                            R.string.amier_quota_next_reset,
+                                            quotaPeriod.nextReset.format(DateTimeFormatter.ofPattern("d MMM")),
+                                        )
+                                    } else {
+                                        null
+                                    },
                                     rxRate = rxRate,
                                     txRate = txRate,
                                     rateHistory = rateHistory,
@@ -487,6 +511,7 @@ class MainActivity :
                                 },
                                 onCellular = { startActivity(Intent(this@MainActivity, CellularNetworkActivity::class.java)) },
                                 onAdvanced = { currentDestination.value = MainDestination.AMIER_TOOLS },
+                                onOpenQuota = { currentDestination.value = MainDestination.QUOTA },
                             )
 
                             MainDestination.PROXY -> ProxyScreen(
@@ -528,6 +553,7 @@ class MainActivity :
                                     }
                                     "menu_log" -> go(MainDestination.LOGCAT)
                                     "menu_about" -> go(MainDestination.ABOUT)
+                                    "amier_quota_reset" -> go(MainDestination.QUOTA)
                                     else -> {
                                         if (entry.comingSoon) showComposeSnackbar(getString(R.string.amier_coming_soon))
                                     }
@@ -583,6 +609,8 @@ class MainActivity :
                                     onShowMessage = { showComposeSnackbar(it) },
                                 )
                             }
+
+                            MainDestination.QUOTA -> AmierQuotaScreen(onShowMessage = { showComposeSnackbar(it) })
 
                             MainDestination.ABOUT -> CompositionLocalProvider(LocalBottomInset provides navBarInset) {
                                 AboutScreen(
@@ -991,7 +1019,10 @@ class MainActivity :
 
             Key.PROFILE_ID -> selectedProxyFlow.value = DataStore.selectedProxy
 
-            Key.AMIER_SELECT_MODE, Key.AMIER_PROFILE_FILTER -> amierPrefTick.value++
+            Key.AMIER_SELECT_MODE, Key.AMIER_PROFILE_FILTER,
+            Key.AMIER_QUOTA_DAILY_LIMIT, Key.AMIER_QUOTA_MONTHLY_LIMIT, Key.AMIER_QUOTA_RESET_DAY,
+            Key.AMIER_QUOTA_BASE_DAY, Key.AMIER_QUOTA_BASE_BYTES,
+            -> amierPrefTick.value++
 
             Key.PROXY_APPS, Key.BYPASS_MODE, Key.INDIVIDUAL -> {
                 if (DataStore.serviceState.canStop) {

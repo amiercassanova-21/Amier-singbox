@@ -31,6 +31,15 @@ abstract class DailyUsageDao {
     }
 
     @Query("SELECT * FROM daily_usage WHERE day = :day")
+    abstract fun getDay(day: String): DailyUsage?
+
+    @Query("SELECT COALESCE(SUM(rx + tx), 0) FROM daily_usage WHERE day >= :start")
+    abstract fun sumSince(start: String): Long
+
+    @Query("SELECT COALESCE(SUM(rx + tx), 0) FROM daily_usage WHERE day >= :start")
+    abstract fun observeSince(start: String): Flow<Long>
+
+    @Query("SELECT * FROM daily_usage WHERE day = :day")
     abstract fun observeDay(day: String): Flow<DailyUsage?>
 
     @Query("SELECT COALESCE(SUM(rx + tx), 0) FROM daily_usage WHERE day LIKE :prefix || '%'")

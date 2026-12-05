@@ -122,6 +122,7 @@ Diakses dari ikon gerigi di Beranda. Berisi: Tampilan (tema gelap/terang/ikuti s
 - **Pembagian fase (K2):** pencatatan permanen & tampilan Hari ini / Bulan ini sudah ada di **Fase 1**; batas, reset yang bisa diatur, dan peringatan di **Fase 2**. Kuota = trafik yang lewat VPN (proxy + langsung) *(K6)*.
 
 ### 8.4 Batas kuota (opsional)
+- **Diputuskan 6 Des 2026 (Fase 2a):** batas **harian dan bulanan** (keduanya opsional), **tanggal reset bulanan 1–31** (bulan pendek → hari terakhir), **notifikasi sekali di 80% dan 100%** per hari/periode, sakelar **"Putus otomatis di 100%"** (bawaan mati, sekali per periode), dan tombol **"Reset hitungan sekarang"** (riwayat per hari tetap tersimpan). Diatur di layar **Kuota & reset** (tab Alat, atau ketuk kartu kuota di Beranda).
 - Batas kuota (mis. 50 GB) **ditetapkan pengguna sendiri** di Pengaturan → Kuota, bukan dari aplikasi.
 - **Dengan batas:** kartu kuota menampilkan bilah persentase + "terpakai / batas".
 - **Tanpa batas:** bilah disembunyikan; hanya angka pemakaian Hari ini / Bulan ini yang tampil.
