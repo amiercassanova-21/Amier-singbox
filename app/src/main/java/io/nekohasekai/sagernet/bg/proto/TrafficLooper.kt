@@ -3,6 +3,7 @@ package io.nekohasekai.sagernet.bg.proto
 import io.nekohasekai.sagernet.aidl.SpeedDisplayData
 import io.nekohasekai.sagernet.aidl.TrafficData
 import io.nekohasekai.sagernet.aidl.TrafficDataBatch
+import io.nekohasekai.sagernet.amier.usage.UsageRecorder
 import io.nekohasekai.sagernet.bg.BaseService
 import io.nekohasekai.sagernet.bg.SagerConnection
 import io.nekohasekai.sagernet.database.DataStore
@@ -45,6 +46,7 @@ class TrafficLooper(
     suspend fun stop() {
         job?.cancelAndJoin()
         job = null
+        UsageRecorder.flush()
         // finally traffic post
         if (!DataStore.profileTrafficStatistics) return
         withStateLock {
@@ -75,6 +77,7 @@ class TrafficLooper(
     }
 
     fun start() {
+        UsageRecorder.resetSession()
         job = sc.launch { loop() }
     }
 
@@ -252,6 +255,8 @@ class TrafficLooper(
                     mainTx += it.tx - it.txBase
                     mainRx += it.rx - it.rxBase
                 }
+
+                UsageRecorder.onTotals(mainTx + itemBypass.tx, mainRx + itemBypass.rx, System.currentTimeMillis())
 
                 val trafficUpdates = arrayListOf<TrafficData>()
                 if (profileTrafficStatistics) {

@@ -8,6 +8,8 @@ import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import io.nekohasekai.sagernet.Key
 import io.nekohasekai.sagernet.SagerNet
+import io.nekohasekai.sagernet.amier.usage.DailyUsage
+import io.nekohasekai.sagernet.amier.usage.DailyUsageDao
 import io.nekohasekai.sagernet.fmt.KryoConverters
 import io.nekohasekai.sagernet.fmt.gson.GsonConverters
 import kotlinx.coroutines.DelicateCoroutinesApi
@@ -20,13 +22,23 @@ import kotlinx.coroutines.launch
         ProxyEntity::class,
         RuleEntity::class,
         AssetEntity::class,
+        DailyUsage::class,
     ],
-    version = 2,
+    version = 3,
 )
 @TypeConverters(value = [KryoConverters::class, GsonConverters::class])
 abstract class SagerDatabase : RoomDatabase() {
 
     companion object {
+        // Amier: tabel kuota harian. Hanya menambah tabel; data lama tidak disentuh.
+        val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `daily_usage` (`day` TEXT NOT NULL, `rx` INTEGER NOT NULL, `tx` INTEGER NOT NULL, PRIMARY KEY(`day`))",
+                )
+            }
+        }
+
         val MIGRATION_1_2 = object : Migration(1, 2) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("ALTER TABLE `rules` ADD COLUMN `dnsServerAddress` TEXT NOT NULL DEFAULT ''")
@@ -107,7 +119,7 @@ abstract class SagerDatabase : RoomDatabase() {
                 .setJournalMode(JournalMode.TRUNCATE)
                 .allowMainThreadQueries()
                 .enableMultiInstanceInvalidation()
-                .addMigrations(MIGRATION_1_2)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
                 .fallbackToDestructiveMigration(true)
                 .fallbackToDestructiveMigrationOnDowngrade(true)
                 .setQueryExecutor { GlobalScope.launch { it.run() } }
@@ -118,10 +130,12 @@ abstract class SagerDatabase : RoomDatabase() {
         val proxyDao get() = instance.proxyDao()
         val rulesDao get() = instance.rulesDao()
         val assetDao get() = instance.assetDao()
+        val dailyUsageDao get() = instance.dailyUsageDao()
     }
 
     abstract fun groupDao(): ProxyGroup.Dao
     abstract fun proxyDao(): ProxyEntity.Dao
     abstract fun rulesDao(): RuleEntity.Dao
     abstract fun assetDao(): AssetEntity.Dao
+    abstract fun dailyUsageDao(): DailyUsageDao
 }
