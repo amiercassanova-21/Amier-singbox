@@ -98,7 +98,7 @@ Fokus utama = **kuota**.
 - Navigasi.
 
 ### 7.4 Pengaturan (rincian di `docs/Pengaturan.md`)
-Diakses dari ikon gerigi di Beranda. Berisi: Tampilan (tema gelap/terang/ikuti sistem, bahasa id/en), Kuota (batas, tanggal reset, peringatan), Koneksi (Kill switch, auto-connect, DNS preset, QUIC), Aplikasi lewat VPN (split tunnel), Hotspot, Tentang & Pembaruan.
+*(Fase 2b, 6 Des 2026: dibuat ringkas — Umum (Sambung otomatis, Tampilan & bahasa), Koneksi (DNS preset Google/Cloudflare/AdGuard/Quad9/Kustom, Aplikasi lewat VPN, Kuota & reset, Dasbor MetaCubeXD), Aplikasi (Cek pembaruan otomatis, Tentang & pembaruan), plus "Semua setelan lanjutan" ke layar Pengaturan MeowBox agar tidak ada setelan yang hilang.)* Diakses dari ikon gerigi di Beranda. Berisi: Tampilan (tema gelap/terang/ikuti sistem, bahasa id/en), Kuota (batas, tanggal reset, peringatan), Koneksi (Kill switch, auto-connect, DNS preset, QUIC), Aplikasi lewat VPN (split tunnel), Hotspot, Tentang & Pembaruan.
 
 ## 8. Rincian fitur
 

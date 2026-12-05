@@ -128,6 +128,7 @@ import io.nekohasekai.sagernet.ktx.readableMessage
 import io.nekohasekai.sagernet.amier.ui.shell.AmierBottomBar
 import io.nekohasekai.sagernet.amier.ui.home.HomeScreen
 import io.nekohasekai.sagernet.amier.ui.quota.AmierQuotaScreen
+import io.nekohasekai.sagernet.amier.ui.settings.AmierSettingsScreen
 import io.nekohasekai.sagernet.amier.usage.currentQuotaPeriod
 import io.nekohasekai.sagernet.amier.usage.effectivePeriod
 import io.nekohasekai.sagernet.amier.usage.effectiveToday
@@ -215,6 +216,7 @@ enum class MainDestination(
     PROXY(R.string.amier_tab_proxy, Icons.Rounded.Language, inBottomBar = true),
     AMIER_TOOLS(R.string.amier_tab_tools, Icons.Rounded.Work, inBottomBar = true),
     QUOTA(R.string.amier_quota_reset, Icons.Rounded.BarChart),
+    AMIER_SETTINGS(R.string.amier_settings_title, Icons.Rounded.Settings),
     CONFIGURATION(R.string.menu_configuration, Icons.Rounded.Router),
     GROUP(R.string.menu_group, Icons.Rounded.FolderCopy),
     ROUTE(R.string.menu_route, Icons.Rounded.AccountTree),
@@ -331,7 +333,9 @@ class MainActivity :
         val showDock = destination == MainDestination.HOME || destination == MainDestination.PROXY
 
         BackHandler(enabled = destination != MainDestination.HOME) {
-            currentDestination.value = if (isSettingsSubScreen) {
+            currentDestination.value = if (destination == MainDestination.AMIER_SETTINGS) {
+                MainDestination.HOME
+            } else if (isSettingsSubScreen) {
                 MainDestination.AMIER_TOOLS
             } else {
                 MainDestination.HOME
@@ -501,7 +505,7 @@ class MainActivity :
                                     dnsLabel = DataStore.remoteDns.substringAfter("://").substringBefore("/").ifBlank { DataStore.remoteDns },
                                     profileLabel = groupName ?: stringResource(R.string.amier_all_profiles),
                                 ),
-                                onOpenSettings = { currentDestination.value = MainDestination.SETTINGS },
+                                onOpenSettings = { currentDestination.value = MainDestination.AMIER_SETTINGS },
                                 onDashboard = {
                                     if (clashApiEnabled) {
                                         currentDestination.value = MainDestination.TRAFFIC
@@ -611,6 +615,15 @@ class MainActivity :
                             }
 
                             MainDestination.QUOTA -> AmierQuotaScreen(onShowMessage = { showComposeSnackbar(it) })
+
+                            MainDestination.AMIER_SETTINGS -> AmierSettingsScreen(
+                                onShowMessage = { showComposeSnackbar(it) },
+                                onOpenAppearance = { showAppearanceSheet = true },
+                                onOpenApps = { startActivity(Intent(this@MainActivity, AppManagerActivity::class.java)) },
+                                onOpenQuota = { currentDestination.value = MainDestination.QUOTA },
+                                onOpenAbout = { currentDestination.value = MainDestination.ABOUT },
+                                onOpenAdvanced = { currentDestination.value = MainDestination.SETTINGS },
+                            )
 
                             MainDestination.ABOUT -> CompositionLocalProvider(LocalBottomInset provides navBarInset) {
                                 AboutScreen(
