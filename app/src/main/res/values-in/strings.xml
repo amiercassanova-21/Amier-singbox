@@ -1691,4 +1691,13 @@
     <!-- Amier Singbox -->
     <string name="amier_accent">Amier</string>
     <string name="amier_font_family">Amier (Sora + Inter)</string>
+    <string name="amier_tab_home">Beranda</string>
+    <string name="amier_tab_proxy">Proxy</string>
+    <string name="amier_tab_tools">Alat</string>
+    <string name="amier_connect">Sambung</string>
+    <string name="amier_disconnect">Putus</string>
+    <string name="amier_state_connected">Terhubung</string>
+    <string name="amier_no_server">Belum ada server</string>
+    <string name="amier_tools_advanced">Lanjutan</string>
+    <string name="amier_appearance">Tampilan</string>
 </resources>

@@ -1843,4 +1843,13 @@
     <!-- Amier Singbox -->
     <string name="amier_accent">Amier</string>
     <string name="amier_font_family">Amier (Sora + Inter)</string>
+    <string name="amier_tab_home">Home</string>
+    <string name="amier_tab_proxy">Proxy</string>
+    <string name="amier_tab_tools">Tools</string>
+    <string name="amier_connect">Connect</string>
+    <string name="amier_disconnect">Disconnect</string>
+    <string name="amier_state_connected">Connected</string>
+    <string name="amier_no_server">No server selected</string>
+    <string name="amier_tools_advanced">Advanced</string>
+    <string name="amier_appearance">Appearance</string>
 </resources>
