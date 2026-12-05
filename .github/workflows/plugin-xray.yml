@@ -105,7 +105,7 @@ jobs:
           KEYSTORE_PASS="${{ secrets.KEYSTORE_PASS }}" ALIAS_NAME="${{ secrets.ALIAS_NAME }}" ALIAS_PASS="${{ secrets.ALIAS_PASS }}" ./gradlew :plugin:xray:assembleRelease
           CLEAN_VER="${XRAY_CORE_VERSION#v}"
           RELEASE_TAG="plugin-xray-${CLEAN_VER}"
-          ARTIFACT_NAME="MeowBox-Xray-Plugin-${CLEAN_VER}"
+          ARTIFACT_NAME="AmierSingbox-Xray-Plugin-${CLEAN_VER}"
           mkdir -p upload_apks
           while IFS= read -r -d '' apk; do
             base=$(basename "$apk")
@@ -116,7 +116,7 @@ jobs:
               *x86*) abi="x86" ;;
               *) abi="universal" ;;
             esac
-            cp "$apk" "upload_apks/MeowBox-Xray-Plugin-${CLEAN_VER}-${abi}.apk"
+            cp "$apk" "upload_apks/AmierSingbox-Xray-Plugin-${CLEAN_VER}-${abi}.apk"
           done < <(find plugin/xray/build/outputs/apk/release -name '*.apk' -print0)
           ls -la upload_apks/*.apk
           echo "artifact_name=${ARTIFACT_NAME}" >> "$GITHUB_OUTPUT"
@@ -153,6 +153,6 @@ jobs:
             gh release upload "$RELEASE_TAG" apks/*.apk --clobber
           else
             gh release create "$RELEASE_TAG" apks/*.apk \
-              --title "MeowBox Xray Plugin ${RELEASE_TAG#plugin-xray-}" \
-              --notes "Standalone Xray-core plugin APK for MeowBox (built from XTLS/Xray-core via get_source_env.sh)."
+              --title "Amier Singbox Xray Plugin ${RELEASE_TAG#plugin-xray-}" \
+              --notes "Standalone Xray-core plugin APK for Amier Singbox (built from XTLS/Xray-core via get_source_env.sh)."
           fi

@@ -1,6 +1,16 @@
 name: CI
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths-ignore:
+      - "docs/**"
+      - "**.md"
+  pull_request:
+    paths-ignore:
+      - "docs/**"
+      - "**.md"
 jobs:
   libcore:
     name: Native Build (LibCore)
@@ -46,13 +56,7 @@ jobs:
         with:
           path: |
             app/src/main/jniLibs/arm64-v8a/libhev-socks5-tunnel.so
-            app/src/main/jniLibs/armeabi-v7a/libhev-socks5-tunnel.so
-            app/src/main/jniLibs/x86/libhev-socks5-tunnel.so
-            app/src/main/jniLibs/x86_64/libhev-socks5-tunnel.so
             app/src/main/jniLibs/arm64-v8a/libroottun.so
-            app/src/main/jniLibs/armeabi-v7a/libroottun.so
-            app/src/main/jniLibs/x86/libroottun.so
-            app/src/main/jniLibs/x86_64/libroottun.so
           key: hevtun-${{ hashFiles('hev_status') }}
       - name: Gradle Dependencies Cache
         uses: actions/cache@v6
@@ -84,12 +88,12 @@ jobs:
               *x86*) abi="x86" ;;
               *) abi="universal" ;;
             esac
-            cp "$apk" "upload_apks/MeowBox-${ARTIFACT_VERSION}-${abi}-debug.apk"
+            cp "$apk" "upload_apks/AmierSingbox-${ARTIFACT_VERSION}-${abi}-debug.apk"
           done < <(find app/build/outputs/apk -name '*.apk' -print0)
           ls -la upload_apks/*.apk
           echo "ARTIFACT_VERSION=${ARTIFACT_VERSION}" >> "$GITHUB_ENV"
       - name: Upload Artifacts
         uses: actions/upload-artifact@v7
         with:
-          name: MeowBox-${{ env.ARTIFACT_VERSION }}-debug
+          name: AmierSingbox-${{ env.ARTIFACT_VERSION }}-debug
           path: upload_apks/*.apk

@@ -45,13 +45,7 @@ jobs:
         with:
           path: |
             app/src/main/jniLibs/arm64-v8a/libhev-socks5-tunnel.so
-            app/src/main/jniLibs/armeabi-v7a/libhev-socks5-tunnel.so
-            app/src/main/jniLibs/x86/libhev-socks5-tunnel.so
-            app/src/main/jniLibs/x86_64/libhev-socks5-tunnel.so
             app/src/main/jniLibs/arm64-v8a/libroottun.so
-            app/src/main/jniLibs/armeabi-v7a/libroottun.so
-            app/src/main/jniLibs/x86/libroottun.so
-            app/src/main/jniLibs/x86_64/libroottun.so
           key: hevtun-${{ hashFiles('hev_status') }}
       - name: Gradle Dependencies Cache
         uses: actions/cache@v6
@@ -77,7 +71,7 @@ jobs:
           KEYSTORE_PASS="${{ secrets.KEYSTORE_PASS }}" ALIAS_NAME="${{ secrets.ALIAS_NAME }}" ALIAS_PASS="${{ secrets.ALIAS_PASS }}" ./gradlew app:assembleOssRelease
           VERSION_NAME=$(grep -E '^VERSION_NAME=' nb4a.properties | cut -d'=' -f2- | tr -d '\r')
           VER="${RELEASE_TAG:-v${VERSION_NAME#v}}"
-          ARTIFACT_NAME="MeowBox-${VER}"
+          ARTIFACT_NAME="AmierSingbox-${VER}"
           mkdir -p upload_apks
           while IFS= read -r -d '' apk; do
             base=$(basename "$apk")
@@ -88,7 +82,7 @@ jobs:
               *x86*) abi="x86" ;;
               *) abi="universal" ;;
             esac
-            cp "$apk" "upload_apks/MeowBox-${VER}-${abi}.apk"
+            cp "$apk" "upload_apks/AmierSingbox-${VER}-${abi}.apk"
           done < <(find app/build/outputs/apk -name '*.apk' -print0)
           ls -la upload_apks/*.apk
           echo "artifact_name=${ARTIFACT_NAME}" >> "$GITHUB_OUTPUT"
@@ -127,5 +121,5 @@ jobs:
             gh release delete "$RELEASE_TAG" --yes --cleanup-tag || true
           fi
           gh release create "$RELEASE_TAG" apks/*.apk \
-            --title "MeowBox $RELEASE_TAG" \
+            --title "Amier Singbox $RELEASE_TAG" \
             --generate-notes
