@@ -173,6 +173,44 @@ Setiap kode/perintah diuji (cek error) sebelum dinyatakan selesai; perubahan dib
 - **Hotspot tanpa root** terbatas pada pola proxy + aplikasi pendamping; mode root (otomatis penuh) opsional menyusul.
 - Perlu dipastikan lisensi/kredit GPL-3.0 terpasang benar sejak commit awal.
 
-## 13. Lampiran
+## 13. Peta fase
+
+Pengerjaan dibagi **5 fase**:
+
+- **Fase 0 — Fondasi.** Fork MeowBox ke repo, rebranding (nama, paket `com.amier.singbox`, logo stiker, lisensi/kredit GPL-3.0), kerangka GitHub Actions sampai APK (arm64-v8a) berhasil dibuat.
+- **Fase 1 — MVP inti.** UI baru (Beranda, Proxy, Alat) sesuai preview, sambung/putus dasar, impor akun (link/QR/langganan/file), mode **Manual & Best Ping**, dock, tema gelap/terang, bahasa id/en.
+- **Fase 2 — Fitur khas Amier.** Kuota tersimpan + batas opsional + reset, **Ping Stabil**, **Hotspot** pendamping, **Host to IP**, DNS preset, Kill switch, Aplikasi lewat VPN (split tunnel), Dashboard MetaCubeXD, Pengaturan lengkap.
+- **Fase 3 — Lanjutan.** **Load Balance** (tambalan core), **Config terkunci**, mode root hotspot, penyempurnaan.
+- **Fase 4 — Rilis & pemeliharaan.** Cek pembaruan dalam aplikasi, rilis GitHub Releases, pengumuman channel, perbaikan bug.
+
+Garis besar: Fase 0–1 membuat aplikasi jalan & tersambung; Fase 2 menambahkan yang membuatnya "Amier"; Fase 3 fitur berat/berisiko; Fase 4 rilis rutin.
+
+## 14. Metode kerja & prinsip pengembangan
+
+Setiap fase, setiap penulisan kode, dan setiap keputusan mengikuti aturan berikut (lihat juga `CLAUDE.md` di akar repo).
+
+**Prinsip karpathy-guidelines (menulis/meninjau/merombak kode):**
+- **Berpikir dulu:** nyatakan asumsi secara eksplisit; bila ada beberapa tafsiran, sampaikan — jangan memilih diam-diam; bila ada cara lebih sederhana, katakan.
+- **Sederhana dulu:** kode seminimal mungkin untuk menyelesaikan masalah; tanpa fitur/abstraksi/konfigurasi yang tidak diminta.
+- **Perubahan bedah:** sentuh hanya yang perlu; **jangan ubah fungsi lain yang sudah jalan**; ikuti gaya kode yang ada; setelah edit, cek ulang agar fungsi lain tidak rusak.
+- **Dikendalikan tujuan:** ubah tugas jadi kriteria sukses yang bisa diverifikasi; uji sampai terbukti lolos.
+
+**Alur superpowers:**
+- **Brainstorming** sebelum pekerjaan kreatif/fitur baru (sudah dipakai untuk desain UI ini).
+- **Writing-plans** sebelum menyentuh kode untuk tugas multi-langkah.
+- **Test-driven-development** saat membuat fitur/perbaikan.
+- **Systematic-debugging** saat ada bug/kegagalan — tanggapi cepat, jangan muter-muter.
+- **Verification-before-completion** — jalankan verifikasi & tunjukkan bukti sebelum menyatakan "selesai".
+- **Requesting-code-review** sebelum menggabungkan pekerjaan besar.
+
+**Preferensi kerja pemilik proyek:**
+- Perintah untuk VPS diberikan **lengkap** (full command, bukan placeholder sebagian).
+- Berikan langkah terperinci dari awal sampai akhir; minim pertanyaan susulan.
+- Uji dulu kode/perintah (cek error) sebelum diberikan.
+- Dahulukan apa yang diminta, baru tambahkan saran penyempurnaan.
+- Jawaban berbasis riset dari berbagai sumber & perbandingan.
+- Sebelum perubahan baru: beri saran/pilihan (hasil riset) dulu, baru dikerjakan.
+
+## 15. Lampiran
 - **Preview UI (kanvas):** Beranda (gelap & terang), Proxy, Alat — lihat artefak desain "Amier Singbox — Preview UI".
 - **Rujukan fitur/fungsi:** MeowBox (HatsuneMikuUwU/MeowBox). **Rujukan tampilan daftar proxy:** FlClash. **Aplikasi pendamping hotspot:** amiercassanova-21/apk-cassanova-tunnel.
