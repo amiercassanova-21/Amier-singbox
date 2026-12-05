@@ -54,6 +54,21 @@ jobs:
             ~/.gradle/caches/modules-2/files-2.1
             ~/.gradle/wrapper
           key: gradle-deps-${{ hashFiles('**/*.gradle.kts', 'gradle/wrapper/gradle-wrapper.properties') }}
+      - name: Require signing secrets
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
+          ALIAS_NAME: ${{ secrets.ALIAS_NAME }}
+          ALIAS_PASS: ${{ secrets.ALIAS_PASS }}
+        run: |
+          missing=""
+          for v in KEYSTORE_BASE64 KEYSTORE_PASS ALIAS_NAME ALIAS_PASS; do
+            [ -n "${!v}" ] || missing="$missing $v"
+          done
+          if [ -n "$missing" ]; then
+            echo "::error::Secret tanda tangan belum diisi:$missing"
+            exit 1
+          fi
       - name: Gradle Build
         id: gradle_build
         env:
@@ -86,6 +101,20 @@ jobs:
           done < <(find app/build/outputs/apk -name '*.apk' -print0)
           ls -la upload_apks/*.apk
           echo "artifact_name=${ARTIFACT_NAME}" >> "$GITHUB_OUTPUT"
+      - name: Verify APK
+        run: |
+          set -euo pipefail
+          BT="$(ls -d "${ANDROID_HOME}"/build-tools/* | sort -V | tail -1)"
+          for apk in upload_apks/*.apk; do
+            badging="$("$BT/aapt2" dump badging "$apk")"
+            pkg="$(grep -m1 '^package:' <<<"$badging")"
+            echo "$apk -> $pkg"
+            grep -qE "^package: name='com\.amier\.singbox'" <<<"$pkg"
+            abis="$(unzip -l "$apk" | awk '{print $4}' | grep '^lib/' | cut -d/ -f2 | sort -u | tr '\n' ' ')"
+            echo "$apk -> ABI: ${abis}"
+            test "$abis" = "arm64-v8a "
+            "$BT/apksigner" verify "$apk"
+          done
       - name: Upload Artifacts
         uses: actions/upload-artifact@v7
         with:
