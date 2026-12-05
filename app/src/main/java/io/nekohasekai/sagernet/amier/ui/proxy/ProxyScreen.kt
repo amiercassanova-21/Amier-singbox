@@ -73,6 +73,7 @@ import io.nekohasekai.sagernet.amier.proxy.PingGrade
 import io.nekohasekai.sagernet.amier.proxy.ProfileTestMode
 import io.nekohasekai.sagernet.amier.proxy.SelectMode
 import io.nekohasekai.sagernet.amier.proxy.pingGrade
+import io.nekohasekai.sagernet.amier.proxy.reconcileMode
 import io.nekohasekai.sagernet.amier.proxy.testProfiles
 import io.nekohasekai.sagernet.amier.ui.theme.AmierPalette
 import io.nekohasekai.sagernet.amier.ui.theme.LocalAmierPalette
@@ -94,6 +95,9 @@ import io.nekohasekai.sagernet.ui.components.dialogs.DialogCancelButton
 import io.nekohasekai.sagernet.ui.components.dialogs.DialogDestructiveButton
 import io.nekohasekai.sagernet.ui.components.navigation.LocalBottomInset
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -133,30 +137,55 @@ fun ProxyScreen(
     var qrData by remember { mutableStateOf<Pair<String, String>?>(null) }
     var deleteTarget by remember { mutableStateOf<ProxyEntity?>(null) }
 
-    fun reload() {
-        scope.launch {
-            val (gs, list, fixedFilter) = withContext(Dispatchers.IO) {
-                val autoGroup = AmierAutoGroup.groupId()
+    var reloadJob by remember { mutableStateOf<Job?>(null) }
+    var explicitJob by remember { mutableStateOf<Job?>(null) }
+
+    /**
+     * Muat ulang daftar. [explicit] = pengguna baru memilih mode/profil: grup otomatis
+     * langsung diterapkan. Selain itu (event database) muat ulang digabung (jeda singkat)
+     * dan mode disesuaikan dulu dengan akun yang benar-benar terpilih.
+     */
+    fun reload(explicit: Boolean = false) {
+        // Muat ulang pasif boleh dibatalkan & digabung; muat ulang eksplisit tidak pernah dibatalkan.
+        reloadJob?.cancel()
+        val pendingExplicit = explicitJob
+        val m0 = mode
+        val f0 = filter
+        val job = scope.launch {
+            if (!explicit) {
+                pendingExplicit?.join()
+                delay(250)
+            }
+            val result = withContext(Dispatchers.IO) {
+                val auto = AmierAutoGroup.entity()
+                val autoGroup = auto?.groupId
                 val all = SagerDatabase.groupDao.allGroups().filter { it.id != autoGroup }
-                val f = if (filter == -1L || all.any { it.id == filter }) filter else -1L
+                val f = if (f0 == -1L || all.any { it.id == f0 }) f0 else -1L
                 val items = if (f == -1L) {
                     all.flatMap { g -> sortByOrder(SagerDatabase.proxyDao.getByGroup(g.id), g.order) }
                 } else {
                     sortByOrder(SagerDatabase.proxyDao.getByGroup(f), all.first { it.id == f }.order)
                 }
-                if (mode == SelectMode.BEST_PING || mode == SelectMode.LOAD_BALANCE) {
-                    AmierAutoGroup.apply(mode, f, items.map { it.id })
+                val m = if (explicit) m0 else reconcileMode(m0, DataStore.selectedProxy, auto?.id)
+                if (m != m0) DataStore.amierSelectMode = m.ordinal
+                if (m == SelectMode.BEST_PING || m == SelectMode.LOAD_BALANCE) {
+                    withContext(NonCancellable) { AmierAutoGroup.apply(m, f, items.map { it.id }) }
                 }
-                Triple(all, items, f)
+                listOf(all, items, f, m)
             }
-            groups = gs
-            profiles = list
+            @Suppress("UNCHECKED_CAST")
+            groups = result[0] as List<ProxyGroup>
+            @Suppress("UNCHECKED_CAST")
+            profiles = result[1] as List<ProxyEntity>
+            val fixedFilter = result[2] as Long
+            mode = result[3] as SelectMode
             if (fixedFilter != filter) {
                 filter = fixedFilter
                 DataStore.amierProfileFilter = fixedFilter
             }
             selectedId = DataStore.selectedProxy
         }
+        if (explicit) explicitJob = job else reloadJob = job
     }
 
     fun applyMode(newMode: SelectMode, newFilter: Long) {
@@ -170,7 +199,7 @@ fun ProxyScreen(
             if (newMode == SelectMode.MANUAL || newMode == SelectMode.STABLE_PING) {
                 AmierAutoGroup.apply(newMode, newFilter, ids)
             }
-            onMainDispatcher { reload() }
+            onMainDispatcher { reload(explicit = true) }
         }
     }
 

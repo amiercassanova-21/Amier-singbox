@@ -8,6 +8,8 @@ import io.nekohasekai.sagernet.database.ProxyEntity
 import io.nekohasekai.sagernet.database.ProxyGroup
 import io.nekohasekai.sagernet.database.SagerDatabase
 import io.nekohasekai.sagernet.fmt.internal.ProxySetBean
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 /**
  * ProxySet internal "Amier Otomatis" untuk mode Best Ping / Load Balance. Disimpan di
@@ -15,6 +17,9 @@ import io.nekohasekai.sagernet.fmt.internal.ProxySetBean
  */
 object AmierAutoGroup {
     const val NAME = "Amier Otomatis"
+
+    // Satu apply pada satu waktu: mencegah grup "Amier Otomatis" ganda.
+    private val lock = Mutex()
 
     /** Entitas ProxySet internal bila sudah ada. Panggil dari luar thread utama. */
     fun entity(): ProxyEntity? = SagerDatabase.proxyDao.getById(DataStore.amierAutoProxy)
@@ -28,19 +33,24 @@ object AmierAutoGroup {
      * Manual → bila ProxySet internal sedang dipilih, pindah ke akun pertama.
      * VPN dimuat ulang bila sedang berjalan dan akun terpilih berubah/diperbarui.
      */
-    suspend fun apply(mode: SelectMode, filterGroupId: Long, memberIds: List<Long>) {
+    suspend fun apply(mode: SelectMode, filterGroupId: Long, memberIds: List<Long>) = lock.withLock {
+        applyLocked(mode, filterGroupId, memberIds)
+    }
+
+    private suspend fun applyLocked(mode: SelectMode, filterGroupId: Long, memberIds: List<Long>) {
         val before = DataStore.selectedProxy
         val spec = autoSetSpec(mode, filterGroupId, memberIds)
         val existing = entity()
         if (spec == null) {
+            // Grup otomatis kosong/tidak dipakai tidak boleh tetap terpilih (bisa jatuh ke DIRECT).
             if (existing != null && before == existing.id) {
-                memberIds.firstOrNull()?.let { DataStore.selectedProxy = it }
+                DataStore.selectedProxy = autoFallback(memberIds)
             }
         } else {
             val current = existing?.proxySetBean
             val unchanged = existing != null && current != null && before == existing.id &&
                 current.management == spec.management && current.type == spec.type &&
-                current.groupId == (spec.groupId ?: 0L) && current.proxies == spec.proxies
+                current.groupId == (spec.groupId ?: 0L) && current.proxies.sorted() == spec.proxies
             if (unchanged) return
             val bean = (existing?.proxySetBean ?: ProxySetBean().apply { initializeDefaultValues() }).apply {
                 name = NAME

@@ -17,4 +17,4 @@ fun monthPrefix(epochMs: Long, zone: ZoneId): String =
     YearMonth.from(Instant.ofEpochMilli(epochMs).atZone(zone)).toString()
 
 /** Jeda pencatatan kuota: ikut interval kecepatan, tapi tetap 1 detik bila interval dimatikan (0). */
-fun recordIntervalMs(speedIntervalMs: Long): Long = speedIntervalMs
+fun recordIntervalMs(speedIntervalMs: Long): Long = if (speedIntervalMs <= 0L) 1000L else speedIntervalMs

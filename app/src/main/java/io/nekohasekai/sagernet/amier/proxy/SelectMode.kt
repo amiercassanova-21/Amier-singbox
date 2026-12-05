@@ -20,14 +20,17 @@ fun autoSetSpec(mode: SelectMode, filterGroupId: Long, memberIds: List<Long>): A
     }
     if (memberIds.isEmpty()) return null
     return if (filterGroupId == -1L) {
-        AutoSetSpec(management, ProxySetBean.TYPE_LIST, null, memberIds)
+        AutoSetSpec(management, ProxySetBean.TYPE_LIST, null, memberIds.sorted())
     } else {
         AutoSetSpec(management, ProxySetBean.TYPE_GROUP, filterGroupId, emptyList())
     }
 }
 
 /** Akun pengganti bila grup otomatis tidak bisa dipakai: akun pertama, atau 0 (tidak ada). */
-fun autoFallback(memberIds: List<Long>): Long = -1L
+fun autoFallback(memberIds: List<Long>): Long = memberIds.firstOrNull() ?: 0L
 
 /** Mode yang berlaku sesuai akun yang benar-benar terpilih. */
-fun reconcileMode(mode: SelectMode, selectedId: Long, autoId: Long?): SelectMode = mode
+fun reconcileMode(mode: SelectMode, selectedId: Long, autoId: Long?): SelectMode {
+    val auto = mode == SelectMode.BEST_PING || mode == SelectMode.LOAD_BALANCE
+    return if (auto && autoId != null && selectedId != autoId) SelectMode.MANUAL else mode
+}
