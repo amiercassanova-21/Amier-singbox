@@ -127,6 +127,8 @@ import io.nekohasekai.sagernet.ktx.parseProxies
 import io.nekohasekai.sagernet.ktx.readableMessage
 import io.nekohasekai.sagernet.amier.ui.shell.AmierBottomBar
 import io.nekohasekai.sagernet.amier.ui.home.HomeScreen
+import io.nekohasekai.sagernet.amier.ui.proxy.ProxyScreen
+import io.nekohasekai.sagernet.amier.proxy.SelectMode
 import io.nekohasekai.sagernet.amier.ui.home.HomeUiState
 import io.nekohasekai.sagernet.amier.usage.dayKey
 import io.nekohasekai.sagernet.amier.usage.monthPrefix
@@ -224,6 +226,7 @@ class MainActivity :
     private val rxRateFlow = MutableStateFlow(0L)
     private val selectedProxyFlow = MutableStateFlow(DataStore.selectedProxy)
     private val rateHistoryFlow = MutableStateFlow<List<Pair<Long, Long>>>(emptyList())
+    private val amierPrefTick = MutableStateFlow(0)
     private val detectedIpFlow = MutableStateFlow<String?>(null)
     private val enableClashApiFlow = MutableStateFlow(DataStore.enableClashAPI)
     private val profileRefreshSignal = MutableStateFlow(0)
@@ -328,6 +331,7 @@ class MainActivity :
         var serverName by remember { mutableStateOf<String?>(null) }
         var groupName by remember { mutableStateOf<String?>(null) }
         val rateHistory by rateHistoryFlow.collectAsState()
+        val prefTick by amierPrefTick.collectAsState()
         val usageZone = remember { ZoneId.systemDefault() }
         val usageNow = System.currentTimeMillis()
         val todayKey = dayKey(usageNow, usageZone)
@@ -341,11 +345,12 @@ class MainActivity :
         var connectedSince by remember { mutableStateOf<Long?>(null) }
         var elapsedText by remember { mutableStateOf<String?>(null) }
 
-        LaunchedEffect(selectedId, refreshTick) {
+        LaunchedEffect(selectedId, refreshTick, prefTick) {
             val names = withContext(Dispatchers.IO) {
                 runCatching {
                     val entity = SagerDatabase.proxyDao.getById(selectedId)
-                    entity?.displayName() to entity?.let { SagerDatabase.groupDao.getById(it.groupId)?.displayName() }
+                    val filter = DataStore.amierProfileFilter
+                    entity?.displayName() to if (filter == -1L) null else SagerDatabase.groupDao.getById(filter)?.displayName()
                 }.getOrNull()
             }
             serverName = names?.first
@@ -453,10 +458,17 @@ class MainActivity :
                                     rxRate = rxRate,
                                     txRate = txRate,
                                     rateHistory = rateHistory,
-                                    modeLabel = stringResource(R.string.amier_mode_manual),
+                                    modeLabel = stringResource(
+                                        when (SelectMode.entries.getOrNull(DataStore.amierSelectMode)) {
+                                            SelectMode.BEST_PING -> R.string.amier_mode_best_ping
+                                            SelectMode.STABLE_PING -> R.string.amier_mode_stable_ping
+                                            SelectMode.LOAD_BALANCE -> R.string.amier_mode_load_balance
+                                            else -> R.string.amier_mode_manual
+                                        },
+                                    ),
                                     exitIp = detectedIp,
                                     dnsLabel = DataStore.remoteDns.substringAfter("://").substringBefore("/").ifBlank { DataStore.remoteDns },
-                                    profileLabel = groupName ?: "—",
+                                    profileLabel = groupName ?: stringResource(R.string.amier_all_profiles),
                                 ),
                                 onOpenSettings = { currentDestination.value = MainDestination.SETTINGS },
                                 onKillSwitch = {
@@ -466,10 +478,10 @@ class MainActivity :
                                 onAdvanced = { currentDestination.value = MainDestination.AMIER_TOOLS },
                             )
 
-                            MainDestination.PROXY -> ConfigurationScreen(
+                            MainDestination.PROXY -> ProxyScreen(
                                 refreshSignal = refreshTick,
                                 onShowMessage = { showComposeSnackbar(it) },
-                                onSearchActiveChanged = {},
+                                onOpenGroups = { currentDestination.value = MainDestination.GROUP },
                             )
 
                             MainDestination.AMIER_TOOLS -> InterimToolsScreen(
@@ -928,6 +940,8 @@ class MainActivity :
             Key.ENABLE_CLASH_API -> enableClashApiFlow.value = DataStore.enableClashAPI
 
             Key.PROFILE_ID -> selectedProxyFlow.value = DataStore.selectedProxy
+
+            Key.AMIER_SELECT_MODE, Key.AMIER_PROFILE_FILTER -> amierPrefTick.value++
 
             Key.PROXY_APPS, Key.BYPASS_MODE, Key.INDIVIDUAL -> {
                 if (DataStore.serviceState.canStop) {

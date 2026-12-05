@@ -1720,4 +1720,18 @@
     <string name="amier_apps_vpn">Aplikasi VPN</string>
     <string name="amier_apps_vpn_desc">Pilih aplikasi lewat VPN</string>
     <string name="amier_advanced_desc">Semua alat &amp; setelan</string>
+    <string name="amier_select_mode">Mode pemilihan</string>
+    <string name="amier_mode_best_ping">Best Ping</string>
+    <string name="amier_mode_stable_ping">Ping Stabil</string>
+    <string name="amier_mode_load_balance">Load Balance</string>
+    <string name="amier_mode_manual_desc">Manual — Anda memilih sendiri akun yang dipakai. Ketuk salah satu kartu di bawah.</string>
+    <string name="amier_mode_best_ping_desc">Best Ping — otomatis memakai akun dengan ping terkecil dan pindah bila melambat.</string>
+    <string name="amier_mode_stable_ping_desc">Ping Stabil — memilih ping kecil yang jarang melonjak. Segera hadir.</string>
+    <string name="amier_mode_load_balance_desc">Load Balance — membagi koneksi bergiliran ke semua akun.</string>
+    <string name="amier_soon">Segera</string>
+    <string name="amier_all_profiles">Semua profil</string>
+    <string name="amier_account_count">%d akun</string>
+    <string name="amier_no_accounts">Belum ada akun. Tambahkan dari menu ⋮.</string>
+    <string name="amier_test_all">Tes semua (URL test)</string>
+    <string name="amier_add_account">Tambah akun</string>
 </resources>

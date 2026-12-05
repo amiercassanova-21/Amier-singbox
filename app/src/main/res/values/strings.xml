@@ -1872,4 +1872,18 @@
     <string name="amier_apps_vpn">VPN apps</string>
     <string name="amier_apps_vpn_desc">Pick apps that use VPN</string>
     <string name="amier_advanced_desc">All tools &amp; settings</string>
+    <string name="amier_select_mode">Selection mode</string>
+    <string name="amier_mode_best_ping">Best Ping</string>
+    <string name="amier_mode_stable_ping">Stable Ping</string>
+    <string name="amier_mode_load_balance">Load Balance</string>
+    <string name="amier_mode_manual_desc">Manual — you choose the account yourself. Tap a card below.</string>
+    <string name="amier_mode_best_ping_desc">Best Ping — automatically uses the account with the lowest ping and switches when it slows down.</string>
+    <string name="amier_mode_stable_ping_desc">Stable Ping — picks a low ping that rarely spikes. Coming soon.</string>
+    <string name="amier_mode_load_balance_desc">Load Balance — spreads connections over all accounts in turn.</string>
+    <string name="amier_soon">Soon</string>
+    <string name="amier_all_profiles">All profiles</string>
+    <string name="amier_account_count">%d accounts</string>
+    <string name="amier_no_accounts">No accounts yet. Add one from the ⋮ menu.</string>
+    <string name="amier_test_all">Test all (URL test)</string>
+    <string name="amier_add_account">Add account</string>
 </resources>

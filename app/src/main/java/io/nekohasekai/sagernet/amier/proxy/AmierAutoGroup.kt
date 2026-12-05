@@ -1,0 +1,67 @@
+package io.nekohasekai.sagernet.amier.proxy
+
+import io.nekohasekai.sagernet.SagerNet
+import io.nekohasekai.sagernet.database.DataStore
+import io.nekohasekai.sagernet.database.GroupManager
+import io.nekohasekai.sagernet.database.ProfileManager
+import io.nekohasekai.sagernet.database.ProxyEntity
+import io.nekohasekai.sagernet.database.ProxyGroup
+import io.nekohasekai.sagernet.database.SagerDatabase
+import io.nekohasekai.sagernet.fmt.internal.ProxySetBean
+
+/**
+ * ProxySet internal "Amier Otomatis" untuk mode Best Ping / Load Balance. Disimpan di
+ * grup sendiri (bukan grup akun) supaya tidak ikut menjadi anggotanya sendiri.
+ */
+object AmierAutoGroup {
+    const val NAME = "Amier Otomatis"
+
+    /** Entitas ProxySet internal bila sudah ada. Panggil dari luar thread utama. */
+    fun entity(): ProxyEntity? = SagerDatabase.proxyDao.getById(DataStore.amierAutoProxy)
+        ?.takeIf { it.type == ProxyEntity.TYPE_PROXY_SET }
+
+    /** Id grup tempat ProxySet internal disimpan (disembunyikan di layar Proxy). */
+    fun groupId(): Long? = entity()?.groupId
+
+    /**
+     * Terapkan mode: mode otomatis → ProxySet internal dibuat/diperbarui lalu dipilih;
+     * Manual → bila ProxySet internal sedang dipilih, pindah ke akun pertama.
+     * VPN dimuat ulang bila sedang berjalan dan akun terpilih berubah/diperbarui.
+     */
+    suspend fun apply(mode: SelectMode, filterGroupId: Long, memberIds: List<Long>) {
+        val before = DataStore.selectedProxy
+        val spec = autoSetSpec(mode, filterGroupId, memberIds)
+        val existing = entity()
+        if (spec == null) {
+            if (existing != null && before == existing.id) {
+                memberIds.firstOrNull()?.let { DataStore.selectedProxy = it }
+            }
+        } else {
+            val current = existing?.proxySetBean
+            val unchanged = existing != null && current != null && before == existing.id &&
+                current.management == spec.management && current.type == spec.type &&
+                current.groupId == (spec.groupId ?: 0L) && current.proxies == spec.proxies
+            if (unchanged) return
+            val bean = (existing?.proxySetBean ?: ProxySetBean().apply { initializeDefaultValues() }).apply {
+                name = NAME
+                management = spec.management
+                type = spec.type
+                groupId = spec.groupId ?: 0L
+                proxies = ArrayList(spec.proxies)
+            }
+            val id = if (existing == null) {
+                val group = GroupManager.createGroup(ProxyGroup(name = NAME))
+                ProfileManager.createProfile(group.id, bean).id.also { DataStore.amierAutoProxy = it }
+            } else {
+                existing.putBean(bean)
+                ProfileManager.updateProfile(existing)
+                existing.id
+            }
+            DataStore.selectedProxy = id
+        }
+        val after = DataStore.selectedProxy
+        if (DataStore.serviceState.canStop && (after != before || (spec != null && existing != null))) {
+            SagerNet.reloadService()
+        }
+    }
+}
