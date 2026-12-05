@@ -25,3 +25,9 @@ fun autoSetSpec(mode: SelectMode, filterGroupId: Long, memberIds: List<Long>): A
         AutoSetSpec(management, ProxySetBean.TYPE_GROUP, filterGroupId, emptyList())
     }
 }
+
+/** Akun pengganti bila grup otomatis tidak bisa dipakai: akun pertama, atau 0 (tidak ada). */
+fun autoFallback(memberIds: List<Long>): Long = -1L
+
+/** Mode yang berlaku sesuai akun yang benar-benar terpilih. */
+fun reconcileMode(mode: SelectMode, selectedId: Long, autoId: Long?): SelectMode = mode

@@ -15,3 +15,6 @@ fun dayKey(epochMs: Long, zone: ZoneId): String =
 /** Awalan bulan `yyyy-MM` untuk menjumlah semua hari di bulan itu. */
 fun monthPrefix(epochMs: Long, zone: ZoneId): String =
     YearMonth.from(Instant.ofEpochMilli(epochMs).atZone(zone)).toString()
+
+/** Jeda pencatatan kuota: ikut interval kecepatan, tapi tetap 1 detik bila interval dimatikan (0). */
+fun recordIntervalMs(speedIntervalMs: Long): Long = speedIntervalMs

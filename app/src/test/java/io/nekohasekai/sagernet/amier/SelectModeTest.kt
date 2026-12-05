@@ -2,7 +2,9 @@ package io.nekohasekai.sagernet.amier
 
 import io.nekohasekai.sagernet.amier.proxy.AutoSetSpec
 import io.nekohasekai.sagernet.amier.proxy.SelectMode
+import io.nekohasekai.sagernet.amier.proxy.autoFallback
 import io.nekohasekai.sagernet.amier.proxy.autoSetSpec
+import io.nekohasekai.sagernet.amier.proxy.reconcileMode
 import io.nekohasekai.sagernet.fmt.internal.ProxySetBean
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -24,4 +26,25 @@ class SelectModeTest {
     @Test fun tanpaAkun() = assertNull(autoSetSpec(SelectMode.BEST_PING, -1L, emptyList()))
 
     @Test fun pingStabilBelumAda() = assertNull(autoSetSpec(SelectMode.STABLE_PING, -1L, listOf(1L)))
+
+    // Review akhir: anggota dibandingkan sebagai himpunan (urutan tes ping tidak memicu muat ulang VPN)
+    @Test fun anggotaDiurutkan() = assertEquals(
+        listOf(1L, 2L, 3L),
+        autoSetSpec(SelectMode.LOAD_BALANCE, -1L, listOf(3L, 1L, 2L))!!.proxies,
+    )
+
+    // Review akhir: grup otomatis kosong tidak boleh tetap terpilih (jatuh ke DIRECT)
+    @Test fun fallbackTanpaAkunTidakMemilihApaPun() = assertEquals(0L, autoFallback(emptyList()))
+
+    @Test fun fallbackKeAkunPertama() = assertEquals(7L, autoFallback(listOf(7L, 8L)))
+
+    // Review akhir: akun dipilih manual di layar lama → mode menjadi Manual, bukan ditimpa
+    @Test fun pilihanManualDiLuarMembuatModeManual() =
+        assertEquals(SelectMode.MANUAL, reconcileMode(SelectMode.BEST_PING, selectedId = 5L, autoId = 9L))
+
+    @Test fun grupOtomatisTerpilihModeTetap() =
+        assertEquals(SelectMode.BEST_PING, reconcileMode(SelectMode.BEST_PING, selectedId = 9L, autoId = 9L))
+
+    @Test fun grupOtomatisBelumAdaModeTetap() =
+        assertEquals(SelectMode.LOAD_BALANCE, reconcileMode(SelectMode.LOAD_BALANCE, selectedId = 5L, autoId = null))
 }

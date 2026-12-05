@@ -1,6 +1,7 @@
 package io.nekohasekai.sagernet.amier
 
 import io.nekohasekai.sagernet.amier.usage.dayKey
+import io.nekohasekai.sagernet.amier.usage.recordIntervalMs
 import io.nekohasekai.sagernet.amier.usage.monthPrefix
 import io.nekohasekai.sagernet.amier.usage.usageDelta
 import org.junit.Assert.assertEquals
@@ -21,4 +22,9 @@ class UsageMathTest {
     }
 
     @Test fun awalBulan() = assertEquals("2027-01", monthPrefix(1_798_736_400_000L, ZoneId.of("Asia/Jakarta")))
+
+    // Review akhir: kuota tetap tercatat walau interval notifikasi kecepatan dimatikan (0)
+    @Test fun intervalNolTetapMencatat() = assertEquals(1000L, recordIntervalMs(0L))
+
+    @Test fun intervalNormalDipakai() = assertEquals(2000L, recordIntervalMs(2000L))
 }
