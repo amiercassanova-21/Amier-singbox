@@ -478,10 +478,14 @@ class MainActivity :
                                     profileLabel = groupName ?: stringResource(R.string.amier_all_profiles),
                                 ),
                                 onOpenSettings = { currentDestination.value = MainDestination.SETTINGS },
-                                onKillSwitch = {
-                                    runCatching { startActivity(Intent(android.provider.Settings.ACTION_VPN_SETTINGS)) }
+                                onDashboard = {
+                                    if (clashApiEnabled) {
+                                        currentDestination.value = MainDestination.TRAFFIC
+                                    } else {
+                                        showComposeSnackbar(getString(R.string.amier_dashboard_needs_api))
+                                    }
                                 },
-                                onApps = { startActivity(Intent(this@MainActivity, AppManagerActivity::class.java)) },
+                                onCellular = { startActivity(Intent(this@MainActivity, CellularNetworkActivity::class.java)) },
                                 onAdvanced = { currentDestination.value = MainDestination.AMIER_TOOLS },
                             )
 
