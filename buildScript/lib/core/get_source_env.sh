@@ -9,7 +9,7 @@ export SING_TRUSTTUNNEL_REPO="https://github.com/xchacha20-poly1305/sing-trusttu
 export SING_TRUSTTUNNEL_VERSION="v0.4.0-beta.1"
 
 export CORE_TAGS="with_gvisor,with_quic,with_wireguard,with_utls,with_clash_api,with_tailscale,with_openvpn,with_openconnect,with_naive_outbound,badlinkname,tfogo_checklinkname0"
-export CORE_TARGET="android"
+export CORE_TARGET="android/arm64"
 
 export GO_VERSION="1.27.4"
 export GOMOBILE_VERSION="v0.1.13"

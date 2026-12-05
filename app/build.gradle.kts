@@ -118,7 +118,7 @@ dependencies {
 }
 
 val buildHevTun = tasks.register("buildHevTun") {
-    val hevAbis = listOf("armeabi-v7a", "arm64-v8a", "x86", "x86_64")
+    val hevAbis = listOf("arm64-v8a")
     val scriptPath = rootProject.file("buildScript/compile-hevtun.sh").absolutePath
     val workDir = rootProject.projectDir
     doLast {
