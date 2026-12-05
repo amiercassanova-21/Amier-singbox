@@ -1,0 +1,51 @@
+name: Build LibCore
+description: Build libcore.aar (cached by a hash of the build scripts and libcore sources) and upload it as an artifact.
+
+runs:
+  using: composite
+  steps:
+    - name: Load Versions
+      shell: bash
+      run: |
+        source buildScript/lib/core/get_source_env.sh
+        echo "GO_VERSION=${GO_VERSION}" >> "$GITHUB_ENV"
+    - name: Golang Status
+      shell: bash
+      run: find buildScript/lib/core buildScript/lib/core.sh buildScript/init/env_ndk.sh libcore/*.sh -type f | sort | xargs cat | sha1sum > golang_status
+    - name: Libcore Status
+      shell: bash
+      run: git ls-files libcore | sort | xargs cat | sha1sum > libcore_status
+    - name: LibCore Cache
+      id: cache
+      uses: actions/cache@v6
+      with:
+        path: app/libs/libcore.aar
+        key: libcore-${{ hashFiles('golang_status', 'libcore_status') }}
+    - name: Install Golang
+      if: steps.cache.outputs.cache-hit != 'true'
+      uses: actions/setup-go@v7
+      with:
+        go-version: ${{ env.GO_VERSION }}
+        cache: false
+    - name: Setup Android NDK
+      if: steps.cache.outputs.cache-hit != 'true'
+      shell: bash
+      run: |
+        source buildScript/lib/core/get_source_env.sh
+        ndk_dir="${ANDROID_HOME}/ndk/${ANDROID_NDK_VERSION}"
+        if [ ! -f "${ndk_dir}/source.properties" ]; then
+          sdkmanager="${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager"
+          yes | "${sdkmanager}" --licenses >/dev/null || true
+          "${sdkmanager}" --install "ndk;${ANDROID_NDK_VERSION}" >/dev/null
+        fi
+        test -f "${ndk_dir}/source.properties"
+    - name: Native Build
+      if: steps.cache.outputs.cache-hit != 'true'
+      shell: bash
+      run: bash buildScript/lib/core.sh
+    - name: Upload LibCore Artifact
+      uses: actions/upload-artifact@v7
+      with:
+        name: libcore-aar
+        path: app/libs/libcore.aar
+        retention-days: 1

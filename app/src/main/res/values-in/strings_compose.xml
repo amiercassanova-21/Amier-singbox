@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="search">Cari</string>
+    <string name="not_set">Belum diatur</string>
+    <string name="action_invert_selections">Balik pilihan</string>
+    <string name="connection_test_finished">Tes koneksi selesai</string>
+    <string name="duplicate">Duplikat</string>
+    <string name="removed">Berhasil hapus %1$d</string>
+    <string name="backup_imported">Backup berhasil diimpor</string>
+    <string name="route_domain">Domain</string>
+    <string name="route_ip">IP Tujuan</string>
+    <string name="route_port">Port Tujuan</string>
+    <string name="route_source">IP Sumber</string>
+    <string name="route_source_port">Port Sumber</string>
+    <string name="route_ruleset">Rule-set</string>
+    <string name="route_network">Jaringan</string>
+    <string name="route_protocol">Protokol</string>
+    <string name="route_outbound">Outbound</string>
+    <string name="service_mode_transproxy">Transparent Proxy</string>
+</resources>

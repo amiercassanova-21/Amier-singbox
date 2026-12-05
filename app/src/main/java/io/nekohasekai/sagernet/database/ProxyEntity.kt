@@ -1,0 +1,867 @@
+package io.nekohasekai.sagernet.database
+
+import io.nekohasekai.sagernet.fmt.xray.XrayConfigBuilder
+
+import android.content.Context
+import android.content.Intent
+import androidx.room.*
+import com.esotericsoftware.kryo.io.ByteBufferInput
+import com.esotericsoftware.kryo.io.ByteBufferOutput
+import io.nekohasekai.sagernet.R
+import io.nekohasekai.sagernet.fmt.*
+import io.nekohasekai.sagernet.fmt.direct.DirectBean
+import io.nekohasekai.sagernet.fmt.http.HttpBean
+import io.nekohasekai.sagernet.fmt.http.toUri
+import io.nekohasekai.sagernet.fmt.hysteria.*
+import io.nekohasekai.sagernet.fmt.internal.ChainBean
+import io.nekohasekai.sagernet.fmt.internal.ProxySetBean
+import io.nekohasekai.sagernet.fmt.juicity.JuicityBean
+import io.nekohasekai.sagernet.fmt.juicity.toUri
+import io.nekohasekai.sagernet.fmt.masque.MASQUEBean
+import io.nekohasekai.sagernet.fmt.masterdns.MasterDnsVPNBean
+import io.nekohasekai.sagernet.fmt.masterdns.toUri
+import io.nekohasekai.sagernet.fmt.mieru.MieruBean
+import io.nekohasekai.sagernet.fmt.mieru.buildMieruConfig
+import io.nekohasekai.sagernet.fmt.naive.NaiveBean
+import io.nekohasekai.sagernet.fmt.naive.buildNaiveConfig
+import io.nekohasekai.sagernet.fmt.naive.toUri
+import io.nekohasekai.sagernet.fmt.openconnect.OpenConnectBean
+import io.nekohasekai.sagernet.fmt.openvpn.OpenVPNBean
+import io.nekohasekai.sagernet.fmt.plugin.CustomPluginBean
+import io.nekohasekai.sagernet.fmt.plugin.buildCustomPluginConfig
+import io.nekohasekai.sagernet.fmt.shadowquic.ShadowQUICBean
+import io.nekohasekai.sagernet.fmt.shadowquic.buildShadowQUICConfig
+import io.nekohasekai.sagernet.fmt.shadowquic.toUri
+import io.nekohasekai.sagernet.fmt.shadowsocks.*
+import io.nekohasekai.sagernet.fmt.snell.SnellBean
+import io.nekohasekai.sagernet.fmt.snell.toUri
+import io.nekohasekai.sagernet.fmt.socks.SOCKSBean
+import io.nekohasekai.sagernet.fmt.socks.toUri
+import io.nekohasekai.sagernet.fmt.ssh.SSHBean
+import io.nekohasekai.sagernet.fmt.tailscale.TailcatBean
+import io.nekohasekai.sagernet.fmt.tailscale.TailscaleBean
+import io.nekohasekai.sagernet.fmt.trojan.TrojanBean
+import io.nekohasekai.sagernet.fmt.trojan_go.TrojanGoBean
+import io.nekohasekai.sagernet.fmt.trojan_go.buildTrojanGoConfig
+import io.nekohasekai.sagernet.fmt.trojan_go.toUri
+import io.nekohasekai.sagernet.fmt.trusttunnel.TrustTunnelBean
+import io.nekohasekai.sagernet.fmt.trusttunnel.toUri
+import io.nekohasekai.sagernet.fmt.tuic.TuicBean
+import io.nekohasekai.sagernet.fmt.tuic.toUri
+import io.nekohasekai.sagernet.fmt.v2ray.*
+import io.nekohasekai.sagernet.fmt.wireguard.AmneziaWGBean
+import io.nekohasekai.sagernet.fmt.wireguard.WireGuardBean
+import io.nekohasekai.sagernet.fmt.wireguard.buildAmneziaWGConfig
+import io.nekohasekai.sagernet.fmt.wireguard.hasAmneziaWG31Options
+import io.nekohasekai.sagernet.fmt.wireguard.hasAmneziaWG3Options
+import io.nekohasekai.sagernet.fmt.wireguard.toAmneziaWGUri
+import io.nekohasekai.sagernet.ktx.app
+import io.nekohasekai.sagernet.ui.profile.*
+import kotlinx.coroutines.flow.Flow
+import moe.matsuri.nb4a.SingBoxOptions.BrutalOptions
+import moe.matsuri.nb4a.SingBoxOptions.MultiplexOptions
+import moe.matsuri.nb4a.proxy.anytls.AnyTLSBean
+import moe.matsuri.nb4a.proxy.anytls.AnyTLSSettingsActivity
+import moe.matsuri.nb4a.proxy.anytls.toUri
+import moe.matsuri.nb4a.proxy.byedpi.ByeDPIBean
+import moe.matsuri.nb4a.proxy.byedpi.ByeDPISettingsActivity
+import moe.matsuri.nb4a.proxy.config.ConfigBean
+import moe.matsuri.nb4a.proxy.config.ConfigSettingActivity
+import moe.matsuri.nb4a.proxy.neko.*
+import moe.matsuri.nb4a.proxy.shadowtls.ShadowTLSBean
+import moe.matsuri.nb4a.proxy.shadowtls.ShadowTLSSettingsActivity
+
+@Entity(
+    tableName = "proxy_entities",
+    indices = [Index("groupId", name = "groupId")],
+)
+data class ProxyEntity(
+    @PrimaryKey(autoGenerate = true) var id: Long = 0L,
+    var groupId: Long = 0L,
+    var type: Int = 0,
+    var userOrder: Long = 0L,
+    var tx: Long = 0L,
+    var rx: Long = 0L,
+    var status: Int = 0,
+    var ping: Int = 0,
+    var uuid: String = "",
+    var error: String? = null,
+    var socksBean: SOCKSBean? = null,
+    var httpBean: HttpBean? = null,
+    var ssBean: ShadowsocksBean? = null,
+    var vmessBean: VMessBean? = null,
+    var trojanBean: TrojanBean? = null,
+    var trojanGoBean: TrojanGoBean? = null,
+    var mieruBean: MieruBean? = null,
+    var naiveBean: NaiveBean? = null,
+    var hysteriaBean: HysteriaBean? = null,
+    var tuicBean: TuicBean? = null,
+    var juicityBean: JuicityBean? = null,
+    var sshBean: SSHBean? = null,
+    var wgBean: WireGuardBean? = null,
+    var awgBean: AmneziaWGBean? = null,
+    var masterDnsVPNBean: MasterDnsVPNBean? = null,
+    var byeDPIBean: ByeDPIBean? = null,
+    var shadowTLSBean: ShadowTLSBean? = null,
+    var anyTLSBean: AnyTLSBean? = null,
+    var chainBean: ChainBean? = null,
+    var nekoBean: NekoBean? = null,
+    var configBean: ConfigBean? = null,
+    var snellBean: SnellBean? = null,
+    var directBean: DirectBean? = null,
+    var tailscaleBean: TailscaleBean? = null,
+    var tailcatBean: TailcatBean? = null,
+    var masqueBean: MASQUEBean? = null,
+    var openVPNBean: OpenVPNBean? = null,
+    var openConnectBean: OpenConnectBean? = null,
+    var proxySetBean: ProxySetBean? = null,
+    var trustTunnelBean: TrustTunnelBean? = null,
+    var shadowQUICBean: ShadowQUICBean? = null,
+    var customPluginBean: CustomPluginBean? = null,
+) : Serializable() {
+
+    companion object {
+        const val TYPE_SOCKS = 0
+        const val TYPE_HTTP = 1
+        const val TYPE_SS = 2
+        const val TYPE_VMESS = 4
+        const val TYPE_TROJAN = 6
+
+        const val TYPE_SSH = 17
+        const val TYPE_WG = 18
+
+        const val TYPE_TROJAN_GO = 7
+        const val TYPE_NAIVE = 9
+        const val TYPE_HYSTERIA = 15
+        const val TYPE_SHADOWTLS = 19
+        const val TYPE_TUIC = 20
+        const val TYPE_MIERU = 21
+        const val TYPE_ANYTLS = 22
+        const val TYPE_JUICITY = 23
+        const val TYPE_SNELL = 24
+        const val TYPE_DIRECT = 25
+        const val TYPE_TAILSCALE = 26
+        const val TYPE_TAILCAT = 27
+        const val TYPE_MASQUE = 28
+        const val TYPE_OPENVPN = 29
+        const val TYPE_OPENCONNECT = 30
+        const val TYPE_PROXY_SET = 31
+        const val TYPE_TRUST_TUNNEL = 32
+        const val TYPE_SHADOWQUIC = 33
+        const val TYPE_CUSTOM_PLUGIN = 34
+        const val TYPE_AWG = 35
+        const val TYPE_MASTERDNSVPN = 36
+        const val TYPE_BYEDPI = 37
+
+        const val TYPE_CONFIG = 998
+        const val TYPE_NEKO = 999
+
+        const val TYPE_CHAIN = 8
+
+        val chainName by lazy { app.getString(R.string.proxy_chain) }
+
+        @JvmField
+        val CREATOR = object : CREATOR<ProxyEntity>() {
+
+            override fun newInstance(): ProxyEntity = ProxyEntity()
+
+            override fun newArray(size: Int): Array<ProxyEntity?> = arrayOfNulls(size)
+        }
+    }
+
+    @Ignore
+    @Transient
+    var dirty: Boolean = false
+
+    override fun initializeDefaultValues() {
+    }
+
+    override fun serializeToBuffer(output: ByteBufferOutput) {
+        output.writeInt(0)
+
+        output.writeLong(id)
+        output.writeLong(groupId)
+        output.writeInt(type)
+        output.writeLong(userOrder)
+        output.writeLong(tx)
+        output.writeLong(rx)
+        output.writeInt(status)
+        output.writeInt(ping)
+        output.writeString(uuid)
+        output.writeString(error)
+
+        val data = KryoConverters.serialize(requireBean())
+        output.writeVarInt(data.size, true)
+        output.writeBytes(data)
+
+        output.writeBoolean(dirty)
+    }
+
+    override fun deserializeFromBuffer(input: ByteBufferInput) {
+        val version = input.readInt()
+
+        id = input.readLong()
+        groupId = input.readLong()
+        type = input.readInt()
+        userOrder = input.readLong()
+        tx = input.readLong()
+        rx = input.readLong()
+        status = input.readInt()
+        ping = input.readInt()
+        uuid = input.readString()
+        error = input.readString()
+        putByteArray(input.readBytes(input.readVarInt(true)))
+
+        dirty = input.readBoolean()
+    }
+
+    fun putByteArray(byteArray: ByteArray) {
+        when (type) {
+            TYPE_SOCKS -> socksBean = KryoConverters.socksDeserialize(byteArray)
+            TYPE_HTTP -> httpBean = KryoConverters.httpDeserialize(byteArray)
+            TYPE_SS -> ssBean = KryoConverters.shadowsocksDeserialize(byteArray)
+            TYPE_VMESS -> vmessBean = KryoConverters.vmessDeserialize(byteArray)
+            TYPE_TROJAN -> trojanBean = KryoConverters.trojanDeserialize(byteArray)
+            TYPE_TROJAN_GO -> trojanGoBean = KryoConverters.trojanGoDeserialize(byteArray)
+            TYPE_MIERU -> mieruBean = KryoConverters.mieruDeserialize(byteArray)
+            TYPE_NAIVE -> naiveBean = KryoConverters.naiveDeserialize(byteArray)
+            TYPE_HYSTERIA -> hysteriaBean = KryoConverters.hysteriaDeserialize(byteArray)
+            TYPE_SSH -> sshBean = KryoConverters.sshDeserialize(byteArray)
+            TYPE_WG -> wgBean = KryoConverters.wireguardDeserialize(byteArray)
+            TYPE_AWG -> awgBean = KryoConverters.amneziaWGDeserialize(byteArray)
+            TYPE_MASTERDNSVPN -> masterDnsVPNBean = KryoConverters.masterDnsVPNDeserialize(byteArray)
+            TYPE_BYEDPI -> byeDPIBean = KryoConverters.byeDPIDeserialize(byteArray)
+            TYPE_TUIC -> tuicBean = KryoConverters.tuicDeserialize(byteArray)
+            TYPE_JUICITY -> juicityBean = KryoConverters.juicityDeserialize(byteArray)
+            TYPE_SHADOWTLS -> shadowTLSBean = KryoConverters.shadowTLSDeserialize(byteArray)
+            TYPE_ANYTLS -> anyTLSBean = KryoConverters.anyTLSDeserialize(byteArray)
+            TYPE_CHAIN -> chainBean = KryoConverters.chainDeserialize(byteArray)
+            TYPE_NEKO -> nekoBean = KryoConverters.nekoDeserialize(byteArray)
+            TYPE_CONFIG -> configBean = KryoConverters.configDeserialize(byteArray)
+            TYPE_SNELL -> snellBean = KryoConverters.snellDeserialize(byteArray)
+            TYPE_DIRECT -> directBean = KryoConverters.directDeserialize(byteArray)
+            TYPE_TAILSCALE -> tailscaleBean = KryoConverters.tailscaleDeserialize(byteArray)
+            TYPE_TAILCAT -> tailcatBean = KryoConverters.tailcatDeserialize(byteArray)
+            TYPE_MASQUE -> masqueBean = KryoConverters.masqueDeserialize(byteArray)
+            TYPE_OPENVPN -> openVPNBean = KryoConverters.openVPNDeserialize(byteArray)
+            TYPE_OPENCONNECT -> openConnectBean = KryoConverters.openConnectDeserialize(byteArray)
+            TYPE_PROXY_SET -> proxySetBean = KryoConverters.proxySetDeserialize(byteArray)
+            TYPE_TRUST_TUNNEL -> trustTunnelBean = KryoConverters.trustTunnelDeserialize(byteArray)
+            TYPE_SHADOWQUIC -> shadowQUICBean = KryoConverters.shadowQUICDeserialize(byteArray)
+            TYPE_CUSTOM_PLUGIN -> customPluginBean = KryoConverters.customPluginDeserialize(byteArray)
+        }
+    }
+
+    fun displayType(): String = when (type) {
+        TYPE_SOCKS -> socksBean!!.protocolName()
+
+        TYPE_HTTP -> if (httpBean!!.isTLS()) "HTTPS" else "HTTP"
+
+        TYPE_SS -> "Shadowsocks"
+
+        TYPE_VMESS -> if (vmessBean!!.isVLESS) "VLESS" else "VMess"
+
+        TYPE_TROJAN -> "Trojan"
+
+        TYPE_TROJAN_GO -> "Trojan-Go"
+
+        TYPE_MIERU -> "Mieru"
+
+        TYPE_NAIVE -> "Naïve"
+
+        TYPE_HYSTERIA -> "Hysteria" + hysteriaBean!!.protocolVersion
+
+        TYPE_SSH -> "SSH"
+
+        TYPE_WG -> "WireGuard"
+
+        TYPE_AWG -> when {
+            awgBean?.hasAmneziaWG31Options() == true -> "AmneziaWG 3.1"
+            awgBean?.hasAmneziaWG3Options() == true -> "AmneziaWG 3.0"
+            else -> "AmneziaWG"
+        }
+
+        TYPE_MASTERDNSVPN -> "MasterDnsVPN"
+
+        TYPE_BYEDPI -> "ByeDPI"
+
+        TYPE_TUIC -> "TUIC"
+
+        TYPE_JUICITY -> "Juicity"
+
+        TYPE_SHADOWTLS -> "ShadowTLS"
+
+        TYPE_ANYTLS -> "AnyTLS"
+
+        TYPE_CHAIN -> chainName
+
+        TYPE_NEKO -> nekoBean!!.displayType()
+
+        TYPE_CONFIG -> configBean!!.displayType()
+
+        TYPE_SNELL -> "Snell"
+
+        TYPE_DIRECT -> "Direct"
+
+        TYPE_TAILSCALE -> "Tailscale"
+
+        TYPE_TAILCAT -> "Tailcat"
+
+        TYPE_MASQUE -> "MASQUE"
+
+        TYPE_OPENVPN -> "OpenVPN"
+
+        TYPE_OPENCONNECT -> "OpenConnect"
+
+        TYPE_PROXY_SET -> proxySetBean?.displayType() ?: "Proxy Set"
+
+        TYPE_TRUST_TUNNEL -> "TrustTunnel"
+
+        TYPE_SHADOWQUIC -> if (shadowQUICBean?.subProtocol == ShadowQUICBean.SUB_PROTOCOL_SUNNY_QUIC) "SunnyQUIC" else "ShadowQUIC"
+
+        TYPE_CUSTOM_PLUGIN -> "Custom Plugin"
+
+        else -> "Undefined type $type"
+    }
+
+    fun displayName() = requireBean().displayName()
+    fun displayAddress() = requireBean().displayAddress()
+
+    fun requireBean(): AbstractBean = when (type) {
+        TYPE_SOCKS -> socksBean
+        TYPE_HTTP -> httpBean
+        TYPE_SS -> ssBean
+        TYPE_VMESS -> vmessBean
+        TYPE_TROJAN -> trojanBean
+        TYPE_TROJAN_GO -> trojanGoBean
+        TYPE_MIERU -> mieruBean
+        TYPE_NAIVE -> naiveBean
+        TYPE_HYSTERIA -> hysteriaBean
+        TYPE_SSH -> sshBean
+        TYPE_WG -> wgBean
+        TYPE_AWG -> awgBean
+        TYPE_MASTERDNSVPN -> masterDnsVPNBean
+        TYPE_BYEDPI -> byeDPIBean
+        TYPE_TUIC -> tuicBean
+        TYPE_JUICITY -> juicityBean
+        TYPE_SHADOWTLS -> shadowTLSBean
+        TYPE_ANYTLS -> anyTLSBean
+        TYPE_CHAIN -> chainBean
+        TYPE_NEKO -> nekoBean
+        TYPE_CONFIG -> configBean
+        TYPE_SNELL -> snellBean
+        TYPE_DIRECT -> directBean
+        TYPE_TAILSCALE -> tailscaleBean
+        TYPE_TAILCAT -> tailcatBean
+        TYPE_MASQUE -> masqueBean
+        TYPE_OPENVPN -> openVPNBean
+        TYPE_OPENCONNECT -> openConnectBean
+        TYPE_PROXY_SET -> proxySetBean
+        TYPE_TRUST_TUNNEL -> trustTunnelBean
+        TYPE_SHADOWQUIC -> shadowQUICBean
+        TYPE_CUSTOM_PLUGIN -> customPluginBean
+        else -> error("Undefined type $type")
+    } ?: error("Null ${displayType()} profile")
+
+    fun haveLink(): Boolean = when (type) {
+        TYPE_CHAIN -> false
+        else -> true
+    }
+
+    fun haveStandardLink(): Boolean = when (requireBean()) {
+        is SSHBean -> false
+        is WireGuardBean -> false
+        is ShadowTLSBean -> false
+        is NekoBean -> false
+        is ConfigBean -> false
+        is DirectBean -> false
+        is TailscaleBean -> false
+        is TailcatBean -> false
+        is MASQUEBean -> false
+        is OpenVPNBean -> false
+        is OpenConnectBean -> false
+        is CustomPluginBean -> false
+        is ByeDPIBean -> false
+        else -> true
+    }
+
+    fun toStdLink(compact: Boolean = false): String = with(requireBean()) {
+        when (this) {
+            is SOCKSBean -> toUri()
+            is HttpBean -> toUri()
+            is ShadowsocksBean -> toUri()
+            is VMessBean -> toUriVMessVLESSTrojan(false)
+            is TrojanBean -> toUriVMessVLESSTrojan(true)
+            is TrojanGoBean -> toUri()
+            is NaiveBean -> toUri()
+            is HysteriaBean -> toUri()
+            is TuicBean -> toUri()
+            is JuicityBean -> toUri()
+            is AnyTLSBean -> toUri()
+            is SnellBean -> toUri()
+            is TrustTunnelBean -> toUri()
+            is AmneziaWGBean -> toAmneziaWGUri()
+            is MasterDnsVPNBean -> toUri()
+            is ByeDPIBean -> ""
+            is ShadowQUICBean -> if (subProtocol == ShadowQUICBean.SUB_PROTOCOL_SHADOW_QUIC) toUri() else toUniversalLink()
+            is NekoBean -> ""
+            else -> toUniversalLink()
+        }
+    }
+
+    fun exportConfig(): Pair<String, String> {
+        var name = "${requireBean().displayName()}.json"
+        if (XrayConfigBuilder.shouldUseXrayPlugin(this)) {
+            return XrayConfigBuilder.exportV2rayNGConfig(this) to name
+        }
+
+        return with(requireBean()) {
+            if (this is AmneziaWGBean) {
+                return buildAmneziaWGConfig() to "${displayName()}.conf"
+            }
+            StringBuilder().apply {
+                val config = buildConfig(this@ProxyEntity, forExport = true)
+                append(config.config)
+
+                if (!config.externalIndex.all { it.chain.isEmpty() }) {
+                    name = "profiles.txt"
+                }
+
+                for ((chain) in config.externalIndex) {
+                    chain.entries.forEachIndexed { index, (port, profile) ->
+                        val bean = profile.requireBean()
+                        if (XrayConfigBuilder.shouldUseXrayPlugin(profile)) {
+                            append("\n\n")
+                            append(XrayConfigBuilder.buildConfig(bean, port))
+                            return@forEachIndexed
+                        }
+                        when (bean) {
+                            is TrojanGoBean -> {
+                                append("\n\n")
+                                append(bean.buildTrojanGoConfig(port))
+                            }
+
+                            is MieruBean -> {
+                                append("\n\n")
+                                append(bean.buildMieruConfig(port))
+                            }
+
+                            is ShadowQUICBean -> {
+                                append("\n\n")
+                                append(bean.buildShadowQUICConfig(port))
+                            }
+
+                            is CustomPluginBean -> {
+                                append("\n\n")
+                                append(bean.buildCustomPluginConfig(port))
+                            }
+
+                            is NaiveBean -> {
+                                append("\n\n")
+                                append(bean.buildNaiveConfig(port))
+                            }
+
+                            is HysteriaBean -> {
+                                append("\n\n")
+                                append(bean.buildHysteria1Config(port, null))
+                            }
+                        }
+                    }
+                }
+            }.toString()
+        } to name
+    }
+
+    fun needExternal(): Boolean {
+        if (XrayConfigBuilder.shouldUseXrayPlugin(this)) return true
+        return when (type) {
+        TYPE_TROJAN_GO -> true
+        TYPE_MIERU -> true
+        TYPE_SHADOWQUIC -> true
+        TYPE_JUICITY -> DataStore.providerJuicity == 1
+        TYPE_CUSTOM_PLUGIN -> true
+        TYPE_NAIVE -> DataStore.providerNaive != 0
+        TYPE_HYSTERIA -> !hysteriaBean!!.canUseSingBox()
+        TYPE_NEKO -> true
+        else -> false
+        }
+    }
+
+    fun singMux(): MultiplexOptions? = when (type) {
+        TYPE_VMESS -> MultiplexOptions().apply {
+            enabled = vmessBean!!.enableMux
+            padding = vmessBean!!.muxPadding
+            protocol = when (vmessBean!!.muxType) {
+                1 -> "smux"
+                2 -> "yamux"
+                else -> "h2mux"
+            }
+            // muxMode 0: max_streams mode, 1: connections mode
+            if (vmessBean!!.muxMode == 1) {
+                max_connections = vmessBean!!.muxMaxConnections
+                min_streams = vmessBean!!.muxMinStreams
+            } else {
+                max_streams = vmessBean!!.muxConcurrency
+            }
+            if (vmessBean!!.muxBrutal == true) {
+                brutal = BrutalOptions().apply {
+                    enabled = true
+                    up_mbps = vmessBean!!.muxBrutalUpMbps
+                    down_mbps = vmessBean!!.muxBrutalDownMbps
+                }
+            }
+        }
+
+        TYPE_TROJAN -> MultiplexOptions().apply {
+            enabled = trojanBean!!.enableMux
+            padding = trojanBean!!.muxPadding
+            protocol = when (trojanBean!!.muxType) {
+                1 -> "smux"
+                2 -> "yamux"
+                else -> "h2mux"
+            }
+            // muxMode 0: max_streams mode, 1: connections mode
+            if (trojanBean!!.muxMode == 1) {
+                max_connections = trojanBean!!.muxMaxConnections
+                min_streams = trojanBean!!.muxMinStreams
+            } else {
+                max_streams = trojanBean!!.muxConcurrency
+            }
+            if (trojanBean!!.muxBrutal == true) {
+                brutal = BrutalOptions().apply {
+                    enabled = true
+                    up_mbps = trojanBean!!.muxBrutalUpMbps
+                    down_mbps = trojanBean!!.muxBrutalDownMbps
+                }
+            }
+        }
+
+        TYPE_SS -> MultiplexOptions().apply {
+            enabled = ssBean!!.enableMux
+            padding = ssBean!!.muxPadding
+            protocol = when (ssBean!!.muxType) {
+                1 -> "smux"
+                2 -> "yamux"
+                else -> "h2mux"
+            }
+            // muxMode 0: max_streams mode, 1: connections mode
+            if (ssBean!!.muxMode == 1) {
+                max_connections = ssBean!!.muxMaxConnections
+                min_streams = ssBean!!.muxMinStreams
+            } else {
+                max_streams = ssBean!!.muxConcurrency
+            }
+            if (ssBean!!.muxBrutal == true) {
+                brutal = BrutalOptions().apply {
+                    enabled = true
+                    up_mbps = ssBean!!.muxBrutalUpMbps
+                    down_mbps = ssBean!!.muxBrutalDownMbps
+                }
+            }
+        }
+
+        else -> null
+    }
+
+    fun putBean(bean: AbstractBean): ProxyEntity {
+        socksBean = null
+        httpBean = null
+        ssBean = null
+        vmessBean = null
+        trojanBean = null
+        trojanGoBean = null
+        mieruBean = null
+        naiveBean = null
+        hysteriaBean = null
+        sshBean = null
+        wgBean = null
+        awgBean = null
+        masterDnsVPNBean = null
+        byeDPIBean = null
+        tuicBean = null
+        juicityBean = null
+        shadowTLSBean = null
+        anyTLSBean = null
+        chainBean = null
+        configBean = null
+        nekoBean = null
+        trustTunnelBean = null
+        shadowQUICBean = null
+        customPluginBean = null
+
+        when (bean) {
+            is SOCKSBean -> {
+                type = TYPE_SOCKS
+                socksBean = bean
+            }
+
+            is HttpBean -> {
+                type = TYPE_HTTP
+                httpBean = bean
+            }
+
+            is ShadowsocksBean -> {
+                type = TYPE_SS
+                ssBean = bean
+            }
+
+            is VMessBean -> {
+                type = TYPE_VMESS
+                vmessBean = bean
+            }
+
+            is TrojanBean -> {
+                type = TYPE_TROJAN
+                trojanBean = bean
+            }
+
+            is TrojanGoBean -> {
+                type = TYPE_TROJAN_GO
+                trojanGoBean = bean
+            }
+
+            is MieruBean -> {
+                type = TYPE_MIERU
+                mieruBean = bean
+            }
+
+            is NaiveBean -> {
+                type = TYPE_NAIVE
+                naiveBean = bean
+            }
+
+            is HysteriaBean -> {
+                type = TYPE_HYSTERIA
+                hysteriaBean = bean
+            }
+
+            is SSHBean -> {
+                type = TYPE_SSH
+                sshBean = bean
+            }
+
+            is WireGuardBean -> {
+                type = TYPE_WG
+                wgBean = bean
+            }
+
+            is AmneziaWGBean -> {
+                type = TYPE_AWG
+                awgBean = bean
+            }
+
+            is MasterDnsVPNBean -> {
+                type = TYPE_MASTERDNSVPN
+                masterDnsVPNBean = bean
+            }
+
+            is ByeDPIBean -> {
+                type = TYPE_BYEDPI
+                byeDPIBean = bean
+            }
+
+            is TuicBean -> {
+                type = TYPE_TUIC
+                tuicBean = bean
+            }
+
+            is JuicityBean -> {
+                type = TYPE_JUICITY
+                juicityBean = bean
+            }
+
+            is ShadowTLSBean -> {
+                type = TYPE_SHADOWTLS
+                shadowTLSBean = bean
+            }
+
+            is AnyTLSBean -> {
+                type = TYPE_ANYTLS
+                anyTLSBean = bean
+            }
+
+            is SnellBean -> {
+                type = TYPE_SNELL
+                snellBean = bean
+            }
+
+            is DirectBean -> {
+                type = TYPE_DIRECT
+                directBean = bean
+            }
+
+            is TailscaleBean -> {
+                type = TYPE_TAILSCALE
+                tailscaleBean = bean
+            }
+
+            is TailcatBean -> {
+                type = TYPE_TAILCAT
+                tailcatBean = bean
+            }
+
+            is MASQUEBean -> {
+                type = TYPE_MASQUE
+                masqueBean = bean
+            }
+
+            is OpenVPNBean -> {
+                type = TYPE_OPENVPN
+                openVPNBean = bean
+            }
+
+            is OpenConnectBean -> {
+                type = TYPE_OPENCONNECT
+                openConnectBean = bean
+            }
+
+            is ProxySetBean -> {
+                type = TYPE_PROXY_SET
+                proxySetBean = bean
+            }
+
+            is TrustTunnelBean -> {
+                type = TYPE_TRUST_TUNNEL
+                trustTunnelBean = bean
+            }
+
+            is ShadowQUICBean -> {
+                type = TYPE_SHADOWQUIC
+                shadowQUICBean = bean
+            }
+
+            is CustomPluginBean -> {
+                type = TYPE_CUSTOM_PLUGIN
+                customPluginBean = bean
+            }
+
+            is ChainBean -> {
+                type = TYPE_CHAIN
+                chainBean = bean
+            }
+
+            is NekoBean -> {
+                type = TYPE_NEKO
+                nekoBean = bean
+            }
+
+            is ConfigBean -> {
+                type = TYPE_CONFIG
+                configBean = bean
+            }
+
+            else -> error("Undefined type $type")
+        }
+        return this
+    }
+
+    fun settingIntent(ctx: Context, isSubscription: Boolean): Intent = Intent(
+        ctx,
+        when (type) {
+            TYPE_SOCKS -> SocksSettingsActivity::class.java
+            TYPE_HTTP -> HttpSettingsActivity::class.java
+            TYPE_SS -> ShadowsocksSettingsActivity::class.java
+            TYPE_VMESS -> VMessSettingsActivity::class.java
+            TYPE_TROJAN -> TrojanSettingsActivity::class.java
+            TYPE_TROJAN_GO -> TrojanGoSettingsActivity::class.java
+            TYPE_MIERU -> MieruSettingsActivity::class.java
+            TYPE_NAIVE -> NaiveSettingsActivity::class.java
+            TYPE_HYSTERIA -> HysteriaSettingsActivity::class.java
+            TYPE_SSH -> SSHSettingsActivity::class.java
+            TYPE_WG -> WireGuardSettingsActivity::class.java
+            TYPE_AWG -> AmneziaWGSettingsActivity::class.java
+            TYPE_MASTERDNSVPN -> MasterDnsVPNSettingsActivity::class.java
+            TYPE_BYEDPI -> ByeDPISettingsActivity::class.java
+            TYPE_TUIC -> TuicSettingsActivity::class.java
+            TYPE_JUICITY -> JuicitySettingsActivity::class.java
+            TYPE_SHADOWTLS -> ShadowTLSSettingsActivity::class.java
+            TYPE_ANYTLS -> AnyTLSSettingsActivity::class.java
+            TYPE_CHAIN -> ChainSettingsActivity::class.java
+            TYPE_CONFIG -> ConfigSettingActivity::class.java
+            TYPE_SNELL -> SnellSettingsActivity::class.java
+            TYPE_DIRECT -> DirectSettingsActivity::class.java
+            TYPE_TAILSCALE -> TailscaleSettingsActivity::class.java
+            TYPE_TAILCAT -> TailcatSettingsActivity::class.java
+            TYPE_MASQUE -> MASQUESettingsActivity::class.java
+            TYPE_OPENVPN -> OpenVPNSettingsActivity::class.java
+            TYPE_OPENCONNECT -> OpenConnectSettingsActivity::class.java
+            TYPE_PROXY_SET -> ProxySetSettingsActivity::class.java
+            TYPE_TRUST_TUNNEL -> TrustTunnelSettingsActivity::class.java
+            TYPE_SHADOWQUIC -> ShadowQUICSettingsActivity::class.java
+            TYPE_CUSTOM_PLUGIN -> CustomPluginSettingsActivity::class.java
+            else -> throw IllegalArgumentException()
+        },
+    ).apply {
+        putExtra(ProfileSettingsActivity.EXTRA_PROFILE_ID, id)
+        putExtra(ProfileSettingsActivity.EXTRA_IS_SUBSCRIPTION, isSubscription)
+    }
+
+    @androidx.room.Dao
+    interface Dao {
+
+        @Query("select * from proxy_entities")
+        fun getAll(): List<ProxyEntity>
+
+        @Query("SELECT id FROM proxy_entities WHERE groupId = :groupId ORDER BY userOrder")
+        fun getIdsByGroup(groupId: Long): List<Long>
+
+        @Query("SELECT * FROM proxy_entities WHERE groupId = :groupId ORDER BY userOrder")
+        fun getByGroup(groupId: Long): List<ProxyEntity>
+
+        @Query("SELECT * FROM proxy_entities WHERE groupId = :groupId ORDER BY userOrder")
+        fun getByGroupFlow(groupId: Long): Flow<List<ProxyEntity>>
+
+        @Query("SELECT * FROM proxy_entities WHERE id in (:proxyIds)")
+        fun getEntities(proxyIds: List<Long>): List<ProxyEntity>
+
+        @Query("SELECT COUNT(*) FROM proxy_entities WHERE groupId = :groupId")
+        fun countByGroup(groupId: Long): Long
+
+        @Query("SELECT  MAX(userOrder) + 1 FROM proxy_entities WHERE groupId = :groupId")
+        fun nextOrder(groupId: Long): Long?
+
+        @Query("SELECT * FROM proxy_entities WHERE id = :proxyId")
+        fun getById(proxyId: Long): ProxyEntity?
+
+        @Query("DELETE FROM proxy_entities WHERE id IN (:proxyId)")
+        fun deleteById(proxyId: Long): Int
+
+        @Query("DELETE FROM proxy_entities WHERE groupId = :groupId")
+        fun deleteByGroup(groupId: Long)
+
+        @Query("DELETE FROM proxy_entities WHERE groupId in (:groupId)")
+        fun deleteByGroup(groupId: LongArray)
+
+        @Delete
+        fun deleteProxy(proxy: ProxyEntity): Int
+
+        @Delete
+        fun deleteProxy(proxies: List<ProxyEntity>): Int
+
+        @Update
+        fun updateProxy(proxy: ProxyEntity): Int
+
+        @Update
+        fun updateProxy(proxies: List<ProxyEntity>): Int
+
+        @Query("UPDATE proxy_entities SET rx = :rx, tx = :tx WHERE id = :proxyId")
+        fun updateTraffic(proxyId: Long, rx: Long, tx: Long): Int
+
+        @Query("UPDATE proxy_entities SET rx = 0, tx = 0 WHERE id IN (:profileIds)")
+        fun resetTraffic(profileIds: LongArray): Int
+
+        @Insert
+        fun addProxy(proxy: ProxyEntity): Long
+
+        @Insert
+        fun insert(proxies: List<ProxyEntity>)
+
+        @Query("DELETE FROM proxy_entities WHERE groupId = :groupId")
+        fun deleteAll(groupId: Long): Int
+
+        @Query("DELETE FROM proxy_entities")
+        fun reset()
+    }
+
+    override fun describeContents(): Int = 0
+}

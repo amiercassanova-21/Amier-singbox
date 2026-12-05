@@ -1,0 +1,130 @@
+<?xml version="1.0" encoding="utf-8"?>
+<animated-vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt">
+    <aapt:attr name="android:drawable">
+        <vector
+            android:width="288dp"
+            android:height="288dp"
+            android:viewportWidth="108"
+            android:viewportHeight="108">
+            <group
+                android:name="bg_circle_group"
+                android:pivotX="54"
+                android:pivotY="54"
+                android:scaleX="0.82"
+                android:scaleY="0.82">
+                <!-- App icon circular background (#A4BBDB) -->
+                <path
+                    android:name="bg_circle"
+                    android:fillColor="#FFA4BBDB"
+                    android:pathData="M54,18a36,36 0,1 0,0 72a36,36 0,1 0,0 -72z" />
+            </group>
+            <group
+                android:translateX="28.8"
+                android:translateY="28.8"
+                android:scaleX="2.1"
+                android:scaleY="2.1">
+                <!-- Cat head dome -->
+                <path
+                    android:name="cat_head"
+                    android:pathData="M5.65,11.1A6.45,6.45 0,0 1,18.35 11.1"
+                    android:strokeWidth="1.45"
+                    android:strokeColor="@color/meowbox_splash_icon"
+                    android:strokeLineCap="round"
+                    android:strokeLineJoin="round"
+                    android:trimPathEnd="0" />
+                <!-- Left ear -->
+                <path
+                    android:name="cat_ear_left"
+                    android:pathData="M6.15,8.25Q6.05,5.5 6.6,3.35Q6.75,2.95 7.1,3.2Q8.6,4.3 9.85,5.75"
+                    android:strokeWidth="1.45"
+                    android:strokeColor="@color/meowbox_splash_icon"
+                    android:strokeLineCap="round"
+                    android:strokeLineJoin="round"
+                    android:trimPathEnd="0" />
+                <!-- Right ear -->
+                <path
+                    android:name="cat_ear_right"
+                    android:pathData="M17.85,8.25Q17.95,5.5 17.4,3.35Q17.25,2.95 16.9,3.2Q15.4,4.3 14.15,5.75"
+                    android:strokeWidth="1.45"
+                    android:strokeColor="@color/meowbox_splash_icon"
+                    android:strokeLineCap="round"
+                    android:strokeLineJoin="round"
+                    android:trimPathEnd="0" />
+                <!-- Eyes & nose -->
+                <path
+                    android:name="cat_eye_left"
+                    android:fillColor="@color/meowbox_splash_icon"
+                    android:fillAlpha="0"
+                    android:pathData="M9.5,8.65A0.85,0.85 0,1 0,9.5 10.35A0.85,0.85 0,1 0,9.5 8.65Z" />
+                <path
+                    android:name="cat_eye_right"
+                    android:fillColor="@color/meowbox_splash_icon"
+                    android:fillAlpha="0"
+                    android:pathData="M14.5,8.65A0.85,0.85 0,1 0,14.5 10.35A0.85,0.85 0,1 0,14.5 8.65Z" />
+                <path
+                    android:name="cat_nose"
+                    android:fillColor="@color/meowbox_splash_icon"
+                    android:fillAlpha="0"
+                    android:pathData="M11.4,10.25Q12,10.2 12.6,10.25Q12.8,10.35 12.65,10.55L12.15,11.0Q12,11.12 11.85,11.0L11.35,10.55Q11.2,10.35 11.4,10.25Z" />
+                <!-- Box top rim -->
+                <path
+                    android:name="box_rim"
+                    android:pathData="M4.5,11.1L19.5,11.1"
+                    android:strokeWidth="1.45"
+                    android:strokeColor="@color/meowbox_splash_icon"
+                    android:strokeLineCap="round"
+                    android:strokeLineJoin="round"
+                    android:trimPathEnd="0" />
+                <!-- Left flap -->
+                <path
+                    android:name="box_flap_left"
+                    android:pathData="M4.5,11.1C3.7,11.1 3.15,11.6 2.65,12.45L2.15,13.35C1.75,14.05 2.15,14.95 3.0,14.95L10.15,14.95C11.15,14.95 11.8,14.45 12.35,13.65L14.1,11.1"
+                    android:strokeWidth="1.45"
+                    android:strokeColor="@color/meowbox_splash_icon"
+                    android:strokeLineCap="round"
+                    android:strokeLineJoin="round"
+                    android:trimPathEnd="0" />
+                <!-- Right flap -->
+                <path
+                    android:name="box_flap_right"
+                    android:pathData="M14.1,11.1L15.65,13.65C16.2,14.45 16.85,14.95 17.85,14.95L21.0,14.95C21.85,14.95 22.25,14.05 21.85,13.35L21.35,12.45C20.85,11.6 20.3,11.1 19.5,11.1"
+                    android:strokeWidth="1.45"
+                    android:strokeColor="@color/meowbox_splash_icon"
+                    android:strokeLineCap="round"
+                    android:strokeLineJoin="round"
+                    android:trimPathEnd="0" />
+                <!-- Box body -->
+                <path
+                    android:name="box_body"
+                    android:pathData="M3.7,14.95L3.7,18.2A2.25,2.25 0,0 0,5.95 20.45L18.05,20.45A2.25,2.25 0,0 0,20.3 18.2L20.3,14.95"
+                    android:strokeWidth="1.45"
+                    android:strokeColor="@color/meowbox_splash_icon"
+                    android:strokeLineCap="round"
+                    android:strokeLineJoin="round"
+                    android:trimPathEnd="0" />
+                <!-- Box center vertical seam -->
+                <path
+                    android:name="box_seam"
+                    android:pathData="M14.2,11.1L14.2,18.2A2.25,2.25 0,0 1,11.95 20.45"
+                    android:strokeWidth="1.45"
+                    android:strokeColor="@color/meowbox_splash_icon"
+                    android:strokeLineCap="round"
+                    android:strokeLineJoin="round"
+                    android:trimPathEnd="0" />
+            </group>
+        </vector>
+    </aapt:attr>
+    <target android:name="bg_circle_group" android:animation="@animator/meowbox_splash_bg" />
+    <target android:name="box_rim" android:animation="@animator/meowbox_splash_box" />
+    <target android:name="box_flap_left" android:animation="@animator/meowbox_splash_box" />
+    <target android:name="box_flap_right" android:animation="@animator/meowbox_splash_box" />
+    <target android:name="box_body" android:animation="@animator/meowbox_splash_box" />
+    <target android:name="box_seam" android:animation="@animator/meowbox_splash_box" />
+    <target android:name="cat_head" android:animation="@animator/meowbox_splash_cat" />
+    <target android:name="cat_ear_left" android:animation="@animator/meowbox_splash_cat" />
+    <target android:name="cat_ear_right" android:animation="@animator/meowbox_splash_cat" />
+    <target android:name="cat_eye_left" android:animation="@animator/meowbox_splash_face" />
+    <target android:name="cat_eye_right" android:animation="@animator/meowbox_splash_face" />
+    <target android:name="cat_nose" android:animation="@animator/meowbox_splash_face" />
+</animated-vector>

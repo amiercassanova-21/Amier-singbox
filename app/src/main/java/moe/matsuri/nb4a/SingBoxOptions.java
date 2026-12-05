@@ -1,0 +1,5450 @@
+package moe.matsuri.nb4a;
+
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonSerializationContext;
+import com.google.gson.JsonSerializer;
+import com.google.gson.ToNumberPolicy;
+import com.google.gson.TypeAdapter;
+import com.google.gson.TypeAdapterFactory;
+import com.google.gson.annotations.SerializedName;
+import com.google.gson.reflect.TypeToken;
+
+import java.lang.reflect.Type;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+import moe.matsuri.nb4a.utils.Util;
+
+public class SingBoxOptions {
+
+    // base
+
+    private static final Gson gsonSingbox = new GsonBuilder()
+            .registerTypeHierarchyAdapter(SingBoxOption.class, new SingBoxOptionSerializer())
+            .setPrettyPrinting()
+            .setNumberToNumberStrategy(ToNumberPolicy.LONG_OR_DOUBLE)
+            .setObjectToNumberStrategy(ToNumberPolicy.LONG_OR_DOUBLE)
+            .setLenient()
+            .disableHtmlEscaping()
+            .create();
+
+    private static final Type MAP_TYPE = TypeToken.getParameterized(Map.class, String.class, Object.class).getType();
+
+    public static class SingBoxOption {
+
+        public transient Map<String, Object> _hack_config_map; // 仍然用普通json方式合并，所以Object内不要使用 _hack
+
+        public transient String _hack_custom_config;
+
+        public SingBoxOption() {
+            _hack_config_map = new HashMap<>();
+        }
+
+        public Map<String, Object> asMap() {
+            return gsonSingbox.fromJson(gsonSingbox.toJson(this), MAP_TYPE);
+        }
+
+    }
+
+    public static final class CustomSingBoxOption extends SingBoxOption {
+
+        public transient String config;
+
+        public CustomSingBoxOption(String config) {
+            super();
+            this.config = config;
+        }
+
+        public Map<String, Object> getBasicMap() {
+            Map<String, Object> map = gsonSingbox.fromJson(config, MAP_TYPE);
+            if (map == null) {
+                map = new HashMap<>();
+            }
+            return map;
+        }
+    }
+
+    // 自定义序列化器
+    public static class SingBoxOptionSerializer implements JsonSerializer<SingBoxOption> {
+        @Override
+        @SuppressWarnings("unchecked")
+        public JsonElement serialize(SingBoxOption src, Type typeOfSrc, JsonSerializationContext context) {
+            // 拿到原始的 delegate（默认序列化器）
+            TypeAdapter<?> delegate = gsonSingbox.getDelegateAdapter(
+                    new TypeAdapterFactory() {
+                        @Override
+                        public <T> TypeAdapter<T> create(Gson gson, TypeToken<T> type) {
+                            return null; // 返回 null，表示只作为“跳过当前自定义”的 marker
+                        }
+                    },
+                    TypeToken.get(src.getClass())
+            );
+            Map<String, Object> map;
+            if (src instanceof CustomSingBoxOption) {
+                map = ((CustomSingBoxOption) src).getBasicMap();
+            } else {
+                map = gsonSingbox.fromJson(((TypeAdapter<SingBoxOption>) delegate).toJson(src), MAP_TYPE);
+            }
+            if (src._hack_config_map != null && !src._hack_config_map.isEmpty()) {
+                Util.INSTANCE.mergeMap(map, src._hack_config_map);
+            }
+            if (src._hack_custom_config != null && !src._hack_custom_config.isBlank()) {
+                Util.INSTANCE.mergeJSON(map, src._hack_custom_config);
+            }
+            return gsonSingbox.toJsonTree(map);
+        }
+    }
+
+    // custom classes
+
+    public static class User {
+        public String username;
+        public String password;
+    }
+
+    public static class MyOptions extends SingBoxOption {
+        public LogOptions log;
+
+        public DNSOptions dns;
+
+        public NTPOptions ntp;
+
+        public List<Inbound> inbounds;
+
+        public List<SingBoxOption> outbounds;
+
+        public List<SingBoxOption> endpoints;
+
+        public RouteOptions route;
+
+        public ExperimentalOptions experimental;
+
+    }
+
+    // paste generate output here
+
+    public static class ClashAPIOptions extends SingBoxOption {
+
+        public String external_controller;
+
+        public String external_ui;
+
+        public String external_ui_download_url;
+
+        public String external_ui_download_detour;
+
+        public String secret;
+
+        public String default_mode;
+
+        // Generate note: option type:  public List<String> ModeList;
+
+    }
+
+    public static class SelectorOutboundOptions extends SingBoxOption {
+
+        public List<String> outbounds;
+
+        @SerializedName("default")
+        public String default_;
+
+    }
+
+    public static class URLTestOutboundOptions extends SingBoxOption {
+
+        public List<String> outbounds;
+
+        public String url;
+
+        public Long interval;
+
+        public Integer tolerance;
+
+    }
+
+
+    public static class Options extends SingBoxOption {
+
+        public String $schema;
+
+        public LogOptions log;
+
+        public DNSOptions dns;
+
+        public NTPOptions ntp;
+
+        public List<Inbound> inbounds;
+
+        public List<Outbound> outbounds;
+
+        public RouteOptions route;
+
+        public ExperimentalOptions experimental;
+
+    }
+
+    public static class LogOptions extends SingBoxOption {
+
+        public Boolean disabled;
+
+        public String level;
+
+        public String output;
+
+        public Boolean timestamp;
+
+        // Generate note: option type:  public Boolean DisableColor;
+
+    }
+
+    public static class DebugOptions extends SingBoxOption {
+
+        public String listen;
+
+        public Integer gc_percent;
+
+        public Integer max_stack;
+
+        public Integer max_threads;
+
+        public Boolean panic_on_fault;
+
+        public String trace_back;
+
+        public Long memory_limit;
+
+        public Boolean oom_killer;
+
+    }
+
+
+    public static class DirectInboundOptions extends SingBoxOption {
+
+        // Generate note: nested type ListenOptions
+        public String listen;
+
+        public Integer listen_port;
+
+        public Boolean tcp_fast_open;
+
+        public Boolean tcp_multi_path;
+
+        public Boolean udp_fragment;
+
+        // Generate note: option type:  public Boolean UDPFragmentDefault;
+
+        public Long udp_timeout;
+        public String detour;
+
+        // Generate note: nested type InboundOptions
+        public Boolean sniff;
+
+        public Boolean sniff_override_destination;
+
+        public Long sniff_timeout;
+
+        public String domain_strategy;
+
+        // End of public InboundOptions ;
+
+        // End of public ListenOptions ;
+
+        public String network;
+
+        public String override_address;
+
+        public Integer override_port;
+
+    }
+
+    public static class DirectOutboundOptions extends SingBoxOption {
+
+        // Generate note: nested type DialerOptions
+        public String detour;
+
+        public String bind_interface;
+
+        public String inet4_bind_address;
+
+        public String inet6_bind_address;
+
+        public String protect_path;
+
+        public Integer routing_mark;
+
+        public Boolean reuse_addr;
+
+        public Long connect_timeout;
+
+        public Boolean tcp_fast_open;
+
+        public Boolean tcp_multi_path;
+
+        public Boolean udp_fragment;
+
+        // Generate note: option type:  public Boolean UDPFragmentDefault;
+
+        public String domain_strategy;
+
+        public Long fallback_delay;
+
+        // End of public DialerOptions ;
+
+    }
+
+    public static class DNSOptions extends SingBoxOption {
+
+        public List<DNSServerOptions> servers;
+
+        public List<DNSRule> rules;
+
+        @SerializedName("final")
+        public String final_;
+
+        public Boolean reverse_mapping;
+
+        public DNSFakeIPOptions fakeip;
+
+        // Generate note: nested type DNSClientOptions
+        public String strategy;
+
+        public Boolean disable_cache;
+
+        public Boolean disable_expire;
+        // End of public DNSClientOptions ;
+
+        public Integer cache_capacity;
+
+        public String client_subnet;
+
+        public OptimisticDNSOptions optimistic;
+
+        public String timeout;
+
+    }
+
+    public static class DNSServerOptions extends SingBoxOption {
+
+        public String tag;
+
+        public String address;
+
+        public String address_resolver;
+
+        public String address_strategy;
+
+        public Long address_fallback_delay;
+
+        public String strategy;
+
+        public String detour;
+
+    }
+
+    public static class DNSClientOptions extends SingBoxOption {
+
+        public String strategy;
+
+        public Boolean disable_cache;
+
+        public Boolean disable_expire;
+    }
+
+    public static class DNSFakeIPOptions extends SingBoxOption {
+
+        public Boolean enabled;
+
+        public String inet4_range;
+
+        public String inet6_range;
+
+    }
+
+    public static class ExperimentalOptions extends SingBoxOption {
+
+        public ClashAPIOptions clash_api;
+
+        public V2RayAPIOptions v2ray_api;
+
+        public CacheFile cache_file;
+
+        public DebugOptions debug;
+
+    }
+
+    public static class CacheFile extends SingBoxOption {
+
+        public Boolean enabled;
+
+        public Boolean store_fakeip;
+
+        public String path;
+
+        public String cache_id;
+
+    }
+
+    public static class HysteriaInboundOptions extends SingBoxOption {
+
+        // Generate note: nested type ListenOptions
+        public String listen;
+
+        public Integer listen_port;
+
+        public Boolean tcp_fast_open;
+
+        public Boolean tcp_multi_path;
+
+        public Boolean udp_fragment;
+
+        // Generate note: option type:  public Boolean UDPFragmentDefault;
+
+        public Long udp_timeout;
+        public String detour;
+
+        // Generate note: nested type InboundOptions
+        public Boolean sniff;
+
+        public Boolean sniff_override_destination;
+
+        public Long sniff_timeout;
+
+        public String domain_strategy;
+
+        // End of public InboundOptions ;
+
+        // End of public ListenOptions ;
+
+        public String up;
+
+        public Integer up_mbps;
+
+        public String down;
+
+        public Integer down_mbps;
+
+        public String obfs;
+
+        public List<HysteriaUser> users;
+
+        public Long recv_window_conn;
+
+        public Long recv_window_client;
+
+        public Integer max_conn_client;
+
+        public Boolean disable_mtu_discovery;
+
+        public InboundTLSOptions tls;
+
+    }
+
+    public static class HysteriaUser extends SingBoxOption {
+
+        public String name;
+
+        // Generate note: Base64 String
+        public String auth;
+
+        public String auth_str;
+
+    }
+
+    public static class HysteriaOutboundOptions extends SingBoxOption {
+
+        // Generate note: nested type DialerOptions
+        public String detour;
+
+        public String bind_interface;
+
+        public String inet4_bind_address;
+
+        public String inet6_bind_address;
+
+        public String protect_path;
+
+        public Integer routing_mark;
+
+        public Boolean reuse_addr;
+
+        public Long connect_timeout;
+
+        public Boolean tcp_fast_open;
+
+        public Boolean tcp_multi_path;
+
+        public Boolean udp_fragment;
+
+        // Generate note: option type:  public Boolean UDPFragmentDefault;
+
+        public String domain_strategy;
+
+        public Long fallback_delay;
+
+        // End of public DialerOptions ;
+
+        // Generate note: nested type ServerOptions
+        public String server;
+
+        public Integer server_port;
+
+        // End of public ServerOptions ;
+
+        public String up;
+
+        public Integer up_mbps;
+
+        public String down;
+
+        public Integer down_mbps;
+
+        public String obfs;
+
+        // Generate note: Base64 String
+        public String auth;
+
+        public String auth_str;
+
+        public Long recv_window_conn;
+
+        public Long recv_window;
+
+        public Boolean disable_mtu_discovery;
+
+        public String network;
+
+        public OutboundTLSOptions tls;
+
+        public List<String> server_ports;
+
+        public String hop_interval;
+
+    }
+
+    public static class Hysteria2InboundOptions extends SingBoxOption {
+
+        // Generate note: nested type ListenOptions
+        public String listen;
+
+        public Integer listen_port;
+
+        public Boolean tcp_fast_open;
+
+        public Boolean tcp_multi_path;
+
+        public Boolean udp_fragment;
+
+        // Generate note: option type:  public Boolean UDPFragmentDefault;
+
+        public Long udp_timeout;
+        public String detour;
+
+        // Generate note: nested type InboundOptions
+        public Boolean sniff;
+
+        public Boolean sniff_override_destination;
+
+        public Long sniff_timeout;
+
+        public String domain_strategy;
+
+        // End of public InboundOptions ;
+
+        // End of public ListenOptions ;
+
+        public Integer up_mbps;
+
+        public Integer down_mbps;
+
+        public Hysteria2Obfs obfs;
+
+        public List<Hysteria2User> users;
+
+        public Boolean ignore_client_bandwidth;
+
+        public InboundTLSOptions tls;
+
+        public String masquerade;
+
+    }
+
+    public static class Hysteria2Obfs extends SingBoxOption {
+
+        public String type;
+
+        public String password;
+
+    }
+
+    public static class Hysteria2User extends SingBoxOption {
+
+        public String name;
+
+        public String password;
+
+    }
+
+    public static class Hysteria2OutboundOptions extends SingBoxOption {
+
+        // Generate note: nested type DialerOptions
+        public String detour;
+
+        public String bind_interface;
+
+        public String inet4_bind_address;
+
+        public String inet6_bind_address;
+
+        public String protect_path;
+
+        public Integer routing_mark;
+
+        public Boolean reuse_addr;
+
+        public Long connect_timeout;
+
+        public Boolean tcp_fast_open;
+
+        public Boolean tcp_multi_path;
+
+        public Boolean udp_fragment;
+
+        // Generate note: option type:  public Boolean UDPFragmentDefault;
+
+        public String domain_strategy;
+
+        public Long fallback_delay;
+
+        // End of public DialerOptions ;
+
+        // Generate note: nested type ServerOptions
+        public String server;
+
+        public Integer server_port;
+
+        // End of public ServerOptions ;
+
+        public Integer up_mbps;
+
+        public Integer down_mbps;
+
+        public Hysteria2Obfs obfs;
+
+        public String password;
+
+        public String network;
+
+        public OutboundTLSOptions tls;
+
+        public List<String> server_ports;
+
+        public String hop_interval;
+
+    }
+
+
+    public static class Inbound extends SingBoxOption {
+
+        public String type;
+
+        public String tag;
+
+        // Generate note: option type:  public TunInboundOptions TunOptions;
+
+        // Generate note: option type:  public RedirectInboundOptions RedirectOptions;
+
+        // Generate note: option type:  public TProxyInboundOptions TProxyOptions;
+
+        // Generate note: option type:  public DirectInboundOptions DirectOptions;
+
+        // Generate note: option type:  public SocksInboundOptions SocksOptions;
+
+        // Generate note: option type:  public HTTPMixedInboundOptions HTTPOptions;
+
+        // Generate note: option type:  public HTTPMixedInboundOptions MixedOptions;
+
+        // Generate note: option type:  public ShadowsocksInboundOptions ShadowsocksOptions;
+
+        // Generate note: option type:  public VMessInboundOptions VMessOptions;
+
+        // Generate note: option type:  public TrojanInboundOptions TrojanOptions;
+
+        // Generate note: option type:  public NaiveInboundOptions NaiveOptions;
+
+        // Generate note: option type:  public HysteriaInboundOptions HysteriaOptions;
+
+        // Generate note: option type:  public ShadowTLSInboundOptions ShadowTLSOptions;
+
+        // Generate note: option type:  public VLESSInboundOptions VLESSOptions;
+
+        // Generate note: option type:  public TUICInboundOptions TUICOptions;
+
+        // Generate note: option type:  public Hysteria2InboundOptions Hysteria2Options;
+
+    }
+
+    public static class InboundOptions extends SingBoxOption {
+
+        public Boolean sniff;
+
+        public Boolean sniff_override_destination;
+
+        public Long sniff_timeout;
+
+        public String domain_strategy;
+
+    }
+
+    public static class ListenOptions extends SingBoxOption {
+
+        public String listen;
+
+        public Integer listen_port;
+
+        public Boolean tcp_fast_open;
+
+        public Boolean tcp_multi_path;
+
+        public Boolean udp_fragment;
+
+        // Generate note: option type:  public Boolean UDPFragmentDefault;
+
+        public Long udp_timeout;
+        public String detour;
+
+        // Generate note: nested type InboundOptions
+        public Boolean sniff;
+
+        public Boolean sniff_override_destination;
+
+        public Long sniff_timeout;
+
+        public String domain_strategy;
+
+        // End of public InboundOptions ;
+
+    }
+
+    public static class NaiveInboundOptions extends SingBoxOption {
+
+        // Generate note: nested type ListenOptions
+        public String listen;
+
+        public Integer listen_port;
+
+        public Boolean tcp_fast_open;
+
+        public Boolean tcp_multi_path;
+
+        public Boolean udp_fragment;
+
+        // Generate note: option type:  public Boolean UDPFragmentDefault;
+
+        public Long udp_timeout;
+        public String detour;
+
+        // Generate note: nested type InboundOptions
+        public Boolean sniff;
+
+        public Boolean sniff_override_destination;
+
+        public Long sniff_timeout;
+
+        public String domain_strategy;
+
+        // End of public InboundOptions ;
+
+        // End of public ListenOptions ;
+
+        public List<User> users;
+
+        public String network;
+
+        public InboundTLSOptions tls;
+
+    }
+
+    public static class NTPOptions extends SingBoxOption {
+
+        public Boolean enabled;
+
+        public Long interval;
+
+        public Boolean write_to_system;
+
+        // Generate note: nested type ServerOptions
+        public String server;
+
+        public Integer server_port;
+
+        // End of public ServerOptions ;
+
+        // Generate note: nested type DialerOptions
+        public String detour;
+
+        public String bind_interface;
+
+        public String inet4_bind_address;
+
+        public String inet6_bind_address;
+
+        public String protect_path;
+
+        public Integer routing_mark;
+
+        public Boolean reuse_addr;
+
+        public Long connect_timeout;
+
+        public Boolean tcp_fast_open;
+
+        public Boolean tcp_multi_path;
+
+        public Boolean udp_fragment;
+
+        // Generate note: option type:  public Boolean UDPFragmentDefault;
+
+        public String domain_strategy;
+
+        public Long fallback_delay;
+
+        // End of public DialerOptions ;
+
+    }
+
+
+    public static class Outbound extends SingBoxOption {
+
+        public String type;
+
+        public String tag;
+
+        // Generate note: option type:  public DirectOutboundOptions DirectOptions;
+
+        // Generate note: option type:  public SocksOutboundOptions SocksOptions;
+
+        // Generate note: option type:  public HTTPOutboundOptions HTTPOptions;
+
+        // Generate note: option type:  public ShadowsocksOutboundOptions ShadowsocksOptions;
+
+        // Generate note: option type:  public VMessOutboundOptions VMessOptions;
+
+        // Generate note: option type:  public TrojanOutboundOptions TrojanOptions;
+
+        // Generate note: option type:  public WireGuardOutboundOptions WireGuardOptions;
+
+        // Generate note: option type:  public HysteriaOutboundOptions HysteriaOptions;
+
+        // Generate note: option type:  public TorOutboundOptions TorOptions;
+
+        // Generate note: option type:  public SSHOutboundOptions SSHOptions;
+
+        // Generate note: option type:  public ShadowTLSOutboundOptions ShadowTLSOptions;
+
+        // Generate note: option type:  public ShadowsocksROutboundOptions ShadowsocksROptions;
+
+        // Generate note: option type:  public VLESSOutboundOptions VLESSOptions;
+
+        // Generate note: option type:  public TUICOutboundOptions TUICOptions;
+
+        // Generate note: option type:  public Hysteria2OutboundOptions Hysteria2Options;
+
+        // Generate note: option type:  public SelectorOutboundOptions SelectorOptions;
+
+        // Generate note: option type:  public URLTestOutboundOptions URLTestOptions;
+
+    }
+
+public static class DialerOptions extends SingBoxOption {
+
+        public String detour;
+
+        public String bind_interface;
+
+        public String inet4_bind_address;
+
+        public String inet6_bind_address;
+
+        public String protect_path;
+
+        public Integer routing_mark;
+
+        public Boolean reuse_addr;
+
+        public Long connect_timeout;
+
+        public Boolean tcp_fast_open;
+
+        public Boolean tcp_multi_path;
+
+        public Boolean udp_fragment;
+
+        // Generate note: option type:  public Boolean UDPFragmentDefault;
+
+        public String domain_strategy;
+
+        public Long fallback_delay;
+
+        public Boolean bind_address_no_port;
+
+        public Boolean disable_tcp_keep_alive;
+
+        public Object domain_resolver;
+
+        public List<String> fallback_network_type;
+
+        public String netns;
+
+        public String network_strategy;
+
+        public List<String> network_type;
+
+        public String tcp_keep_alive;
+
+        public String tcp_keep_alive_interval;
+
+    }
+
+    public static class ServerOptions extends SingBoxOption {
+
+        public String server;
+
+        public Integer server_port;
+
+    }
+
+    public static class MultiplexOptions extends SingBoxOption {
+
+        public Boolean enabled;
+
+        public String protocol;
+
+        public Integer max_connections;
+
+        public Integer min_streams;
+
+        public Integer max_streams;
+
+        public Boolean padding;
+
+        public BrutalOptions brutal;
+
+    }
+
+    public static class BrutalOptions extends SingBoxOption {
+
+        public Boolean enabled;
+
+        public Integer up_mbps;
+
+        public Integer down_mbps;
+
+    }
+
+public static class RedirectInboundOptions extends SingBoxOption {
+
+        // Generate note: nested type ListenOptions
+        public String listen;
+
+        public Integer listen_port;
+
+        public Boolean tcp_fast_open;
+
+        public Boolean tcp_multi_path;
+
+        public Boolean udp_fragment;
+
+        // Generate note: option type:  public Boolean UDPFragmentDefault;
+
+        public Long udp_timeout;
+        public String detour;
+
+        // Generate note: nested type InboundOptions
+        public Boolean sniff;
+
+        public Boolean sniff_override_destination;
+
+        public Long sniff_timeout;
+
+        public String domain_strategy;
+
+        // End of public InboundOptions ;
+
+        // End of public ListenOptions ;
+
+    }
+
+    public static class TProxyInboundOptions extends SingBoxOption {
+
+        // Generate note: nested type ListenOptions
+        public String listen;
+
+        public Integer listen_port;
+
+        public Boolean tcp_fast_open;
+
+        public Boolean tcp_multi_path;
+
+        public Boolean udp_fragment;
+
+        // Generate note: option type:  public Boolean UDPFragmentDefault;
+
+        public Long udp_timeout;
+        public String detour;
+
+        // Generate note: nested type InboundOptions
+        public Boolean sniff;
+
+        public Boolean sniff_override_destination;
+
+        public Long sniff_timeout;
+
+        public String domain_strategy;
+
+        // End of public InboundOptions ;
+
+        // End of public ListenOptions ;
+
+        public String network;
+
+    }
+
+    public static class RouteOptions extends SingBoxOption {
+
+        public List<Rule> rules;
+
+        public List<RuleSet> rule_set;
+
+        @SerializedName("final")
+        public String final_;
+
+        public Boolean find_process;
+
+        public Boolean auto_detect_interface;
+
+        public Boolean override_android_vpn;
+
+        public String default_interface;
+
+        public Integer default_mark;
+
+
+        public Object default_domain_resolver;
+
+        public String default_network_strategy;
+
+        public List<String> default_network_type;
+
+        public List<String> default_fallback_network_type;
+
+        public String default_fallback_delay;
+
+        public String default_http_client;
+
+        public List<String> dhcp_lease_files;
+
+        public Boolean find_neighbor;
+
+    }
+
+
+    public static class Rule extends SingBoxOption {
+
+        public String type;
+
+        // Generate note: option type:  public DefaultRule DefaultOptions;
+
+        // Generate note: option type:  public LogicalRule LogicalOptions;
+
+    }
+
+    public static class RuleSet extends SingBoxOption {
+
+        public String type;
+
+        public String tag;
+
+        public String format;
+
+        public String path;
+
+        public String url;
+
+	public String update_interval;
+
+    }
+
+    public static class DefaultRule extends SingBoxOption {
+
+        // Generate note: Listable
+        public List<String> inbound;
+
+        public Integer ip_version;
+
+        // Generate note: Listable
+        public List<String> network;
+
+        // Generate note: Listable
+        public List<String> auth_user;
+
+        // Generate note: Listable
+        public List<String> protocol;
+
+        // Generate note: Listable
+        public List<String> domain;
+
+        // Generate note: Listable
+        public List<String> domain_suffix;
+
+        // Generate note: Listable
+        public List<String> domain_keyword;
+
+        // Generate note: Listable
+        public List<String> domain_regex;
+
+        // Generate note: Listable
+        public List<String> source_ip_cidr;
+
+        // Generate note: Listable
+        public List<String> ip_cidr;
+
+        // Generate note: Listable
+        public List<Integer> source_port;
+
+        // Generate note: Listable
+        public List<String> source_port_range;
+
+        // Generate note: Listable
+        public List<Integer> port;
+
+        // Generate note: Listable
+        public List<String> port_range;
+
+        // Generate note: Listable
+        public List<String> process_name;
+
+        // Generate note: Listable
+        public List<String> process_path;
+
+        // Generate note: Listable
+        public List<String> package_name;
+
+        // Generate note: Listable
+        public List<String> user;
+
+        // Generate note: Listable
+        public List<Integer> user_id;
+
+        public String clash_mode;
+
+        public Boolean invert;
+
+        public String outbound;
+
+    }
+
+
+    public static class DNSRule extends SingBoxOption {
+
+        public String type;
+
+        // Generate note: option type:  public DefaultDNSRule DefaultOptions;
+
+        // Generate note: option type:  public LogicalDNSRule LogicalOptions;
+
+    }
+
+    public static class DefaultDNSRule extends SingBoxOption {
+
+        // Generate note: Listable
+        public List<String> inbound;
+
+        public Integer ip_version;
+
+        // Generate note: Listable
+        public List<String> query_type;
+
+        // Generate note: Listable
+        public List<String> network;
+
+        // Generate note: Listable
+        public List<String> auth_user;
+
+        // Generate note: Listable
+        public List<String> protocol;
+
+        // Generate note: Listable
+        public List<String> domain;
+
+        // Generate note: Listable
+        public List<String> domain_suffix;
+
+        // Generate note: Listable
+        public List<String> domain_keyword;
+
+        // Generate note: Listable
+        public List<String> domain_regex;
+
+        // Generate note: Listable
+        public List<String> geosite;
+
+        // Generate note: Listable
+        public List<String> source_ip_cidr;
+
+        // Generate note: Listable
+        public List<Integer> source_port;
+
+        // Generate note: Listable
+        public List<String> source_port_range;
+
+        // Generate note: Listable
+        public List<Integer> port;
+
+        // Generate note: Listable
+        public List<String> port_range;
+
+        // Generate note: Listable
+        public List<String> process_name;
+
+        // Generate note: Listable
+        public List<String> process_path;
+
+        // Generate note: Listable
+        public List<String> package_name;
+
+        // Generate note: Listable
+        public List<String> user;
+
+        // Generate note: Listable
+        public List<Integer> user_id;
+
+        // Generate note: Listable
+        public List<String> outbound;
+
+        public String clash_mode;
+
+        public Boolean invert;
+
+        public String server;
+
+        public Boolean disable_cache;
+
+        public Integer rewrite_ttl;
+
+    }
+
+    public static class ShadowsocksInboundOptions extends SingBoxOption {
+
+        // Generate note: nested type ListenOptions
+        public String listen;
+
+        public Integer listen_port;
+
+        public Boolean tcp_fast_open;
+
+        public Boolean tcp_multi_path;
+
+        public Boolean udp_fragment;
+
+        // Generate note: option type:  public Boolean UDPFragmentDefault;
+
+        public Long udp_timeout;
+        public String detour;
+
+        // Generate note: nested type InboundOptions
+        public Boolean sniff;
+
+        public Boolean sniff_override_destination;
+
+        public Long sniff_timeout;
+
+        public String domain_strategy;
+
+        // End of public InboundOptions ;
+
+        // End of public ListenOptions ;
+
+        public String network;
+
+        public String method;
+
+        public String password;
+
+        public List<ShadowsocksUser> users;
+
+        public List<ShadowsocksDestination> destinations;
+
+    }
+
+    public static class ShadowsocksUser extends SingBoxOption {
+
+        public String name;
+
+        public String password;
+
+    }
+
+    public static class ShadowsocksDestination extends SingBoxOption {
+
+        public String name;
+
+        public String password;
+
+        // Generate note: nested type ServerOptions
+        public String server;
+
+        public Integer server_port;
+
+        // End of public ServerOptions ;
+
+    }
+
+    public static class ShadowsocksOutboundOptions extends SingBoxOption {
+
+        // Generate note: nested type DialerOptions
+        public String detour;
+
+        public String bind_interface;
+
+        public String inet4_bind_address;
+
+        public String inet6_bind_address;
+
+        public String protect_path;
+
+        public Integer routing_mark;
+
+        public Boolean reuse_addr;
+
+        public Long connect_timeout;
+
+        public Boolean tcp_fast_open;
+
+        public Boolean tcp_multi_path;
+
+        public Boolean udp_fragment;
+
+        // Generate note: option type:  public Boolean UDPFragmentDefault;
+
+        public String domain_strategy;
+
+        public Long fallback_delay;
+
+        // End of public DialerOptions ;
+
+        // Generate note: nested type ServerOptions
+        public String server;
+
+        public Integer server_port;
+
+        // End of public ServerOptions ;
+
+        public String method;
+
+        public String password;
+
+        public String plugin;
+
+        public String plugin_opts;
+
+        public String network;
+
+        public UDPOverTCPOptions udp_over_tcp;
+
+        public MultiplexOptions multiplex;
+
+    }
+
+    public static class ShadowsocksROutboundOptions extends SingBoxOption {
+
+        // Generate note: nested type DialerOptions
+        public String detour;
+
+        public String bind_interface;
+
+        public String inet4_bind_address;
+
+        public String inet6_bind_address;
+
+        public String protect_path;
+
+        public Integer routing_mark;
+
+        public Boolean reuse_addr;
+
+        public Long connect_timeout;
+
+        public Boolean tcp_fast_open;
+
+        public Boolean tcp_multi_path;
+
+        public Boolean udp_fragment;
+
+        // Generate note: option type:  public Boolean UDPFragmentDefault;
+
+        public String domain_strategy;
+
+        public Long fallback_delay;
+
+        // End of public DialerOptions ;
+
+        // Generate note: nested type ServerOptions
+        public String server;
+
+        public Integer server_port;
+
+        // End of public ServerOptions ;
+
+        public String method;
+
+        public String password;
+
+        public String obfs;
+
+        public String obfs_param;
+
+        public String protocol;
+
+        public String protocol_param;
+
+        public String network;
+
+    }
+
+    public static class ShadowTLSInboundOptions extends SingBoxOption {
+
+        // Generate note: nested type ListenOptions
+        public String listen;
+
+        public Integer listen_port;
+
+        public Boolean tcp_fast_open;
+
+        public Boolean tcp_multi_path;
+
+        public Boolean udp_fragment;
+
+        // Generate note: option type:  public Boolean UDPFragmentDefault;
+
+        public Long udp_timeout;
+        public String detour;
+
+        // Generate note: nested type InboundOptions
+        public Boolean sniff;
+
+        public Boolean sniff_override_destination;
+
+        public Long sniff_timeout;
+
+        public String domain_strategy;
+
+        // End of public InboundOptions ;
+
+        // End of public ListenOptions ;
+
+        public Integer version;
+
+        public String password;
+
+        public List<ShadowTLSUser> users;
+
+        public ShadowTLSHandshakeOptions handshake;
+
+        public Map<String, ShadowTLSHandshakeOptions> handshake_for_server_name;
+
+        public Boolean strict_mode;
+
+    }
+
+    public static class ShadowTLSUser extends SingBoxOption {
+
+        public String name;
+
+        public String password;
+
+    }
+
+    public static class ShadowTLSHandshakeOptions extends SingBoxOption {
+
+        // Generate note: nested type ServerOptions
+        public String server;
+
+        public Integer server_port;
+
+        // End of public ServerOptions ;
+
+        // Generate note: nested type DialerOptions
+        public String detour;
+
+        public String bind_interface;
+
+        public String inet4_bind_address;
+
+        public String inet6_bind_address;
+
+        public String protect_path;
+
+        public Integer routing_mark;
+
+        public Boolean reuse_addr;
+
+        public Long connect_timeout;
+
+        public Boolean tcp_fast_open;
+
+        public Boolean tcp_multi_path;
+
+        public Boolean udp_fragment;
+
+        // Generate note: option type:  public Boolean UDPFragmentDefault;
+
+        public String domain_strategy;
+
+        public Long fallback_delay;
+
+        // End of public DialerOptions ;
+
+    }
+
+    public static class ShadowTLSOutboundOptions extends SingBoxOption {
+
+        // Generate note: nested type DialerOptions
+        public String detour;
+
+        public String bind_interface;
+
+        public String inet4_bind_address;
+
+        public String inet6_bind_address;
+
+        public String protect_path;
+
+        public Integer routing_mark;
+
+        public Boolean reuse_addr;
+
+        public Long connect_timeout;
+
+        public Boolean tcp_fast_open;
+
+        public Boolean tcp_multi_path;
+
+        public Boolean udp_fragment;
+
+        // Generate note: option type:  public Boolean UDPFragmentDefault;
+
+        public String domain_strategy;
+
+        public Long fallback_delay;
+
+        // End of public DialerOptions ;
+
+        // Generate note: nested type ServerOptions
+        public String server;
+
+        public Integer server_port;
+
+        // End of public ServerOptions ;
+
+        public Integer version;
+
+        public String password;
+
+        public OutboundTLSOptions tls;
+
+    }
+
+    public static class SocksInboundOptions extends SingBoxOption {
+
+        // Generate note: nested type ListenOptions
+        public String listen;
+
+        public Integer listen_port;
+
+        public Boolean tcp_fast_open;
+
+        public Boolean tcp_multi_path;
+
+        public Boolean udp_fragment;
+
+        // Generate note: option type:  public Boolean UDPFragmentDefault;
+
+        public Long udp_timeout;
+        public String detour;
+
+        // Generate note: nested type InboundOptions
+        public Boolean sniff;
+
+        public Boolean sniff_override_destination;
+
+        public Long sniff_timeout;
+
+        public String domain_strategy;
+
+        // End of public InboundOptions ;
+
+        // End of public ListenOptions ;
+
+        public List<User> users;
+
+    }
+
+    public static class HTTPMixedInboundOptions extends SingBoxOption {
+
+        // Generate note: nested type ListenOptions
+        public String listen;
+
+        public Integer listen_port;
+
+        public Boolean tcp_fast_open;
+
+        public Boolean tcp_multi_path;
+
+        public Boolean udp_fragment;
+
+        // Generate note: option type:  public Boolean UDPFragmentDefault;
+
+        public Long udp_timeout;
+        public String detour;
+
+        // Generate note: nested type InboundOptions
+        public Boolean sniff;
+
+        public Boolean sniff_override_destination;
+
+        public Long sniff_timeout;
+
+        public String domain_strategy;
+
+        // End of public InboundOptions ;
+
+        // End of public ListenOptions ;
+
+        public List<User> users;
+
+        public Boolean set_system_proxy;
+
+        public InboundTLSOptions tls;
+
+    }
+
+    public static class SocksOutboundOptions extends SingBoxOption {
+
+        // Generate note: nested type DialerOptions
+        public String detour;
+
+        public String bind_interface;
+
+        public String inet4_bind_address;
+
+        public String inet6_bind_address;
+
+        public String protect_path;
+
+        public Integer routing_mark;
+
+        public Boolean reuse_addr;
+
+        public Long connect_timeout;
+
+        public Boolean tcp_fast_open;
+
+        public Boolean tcp_multi_path;
+
+        public Boolean udp_fragment;
+
+        // Generate note: option type:  public Boolean UDPFragmentDefault;
+
+        public String domain_strategy;
+
+        public Long fallback_delay;
+
+        // End of public DialerOptions ;
+
+        // Generate note: nested type ServerOptions
+        public String server;
+
+        public Integer server_port;
+
+        // End of public ServerOptions ;
+
+        public String version;
+
+        public String username;
+
+        public String password;
+
+        public String network;
+
+        public UDPOverTCPOptions udp_over_tcp;
+
+    }
+
+    public static class HTTPOutboundOptions extends SingBoxOption {
+
+        // Generate note: nested type DialerOptions
+        public String detour;
+
+        public String bind_interface;
+
+        public String inet4_bind_address;
+
+        public String inet6_bind_address;
+
+        public String protect_path;
+
+        public Integer routing_mark;
+
+        public Boolean reuse_addr;
+
+        public Long connect_timeout;
+
+        public Boolean tcp_fast_open;
+
+        public Boolean tcp_multi_path;
+
+        public Boolean udp_fragment;
+
+        // Generate note: option type:  public Boolean UDPFragmentDefault;
+
+        public String domain_strategy;
+
+        public Long fallback_delay;
+
+        // End of public DialerOptions ;
+
+        // Generate note: nested type ServerOptions
+        public String server;
+
+        public Integer server_port;
+
+        // End of public ServerOptions ;
+
+        public String username;
+
+        public String password;
+
+        public OutboundTLSOptions tls;
+
+        public String path;
+
+        public Map<String, String> headers;
+
+    }
+
+    public static class SSHOutboundOptions extends SingBoxOption {
+
+        // Generate note: nested type DialerOptions
+        public String detour;
+
+        public String bind_interface;
+
+        public String inet4_bind_address;
+
+        public String inet6_bind_address;
+
+        public String protect_path;
+
+        public Integer routing_mark;
+
+        public Boolean reuse_addr;
+
+        public Long connect_timeout;
+
+        public Boolean tcp_fast_open;
+
+        public Boolean tcp_multi_path;
+
+        public Boolean udp_fragment;
+
+        // Generate note: option type:  public Boolean UDPFragmentDefault;
+
+        public String domain_strategy;
+
+        public Long fallback_delay;
+
+        // End of public DialerOptions ;
+
+        // Generate note: nested type ServerOptions
+        public String server;
+
+        public Integer server_port;
+
+        // End of public ServerOptions ;
+
+        public String user;
+
+        public String password;
+
+        public String private_key;
+
+        public String private_key_path;
+
+        public String private_key_passphrase;
+
+        // Generate note: Listable
+        public List<String> host_key;
+
+        // Generate note: Listable
+        public List<String> host_key_algorithms;
+
+        public String client_version;
+
+    }
+
+    public static class InboundTLSOptions extends SingBoxOption {
+
+        public Boolean enabled;
+
+        public String server_name;
+
+        public Boolean insecure;
+
+        // Generate note: Listable
+        public List<String> alpn;
+
+        public String min_version;
+
+        public String max_version;
+
+        // Generate note: Listable
+        public List<String> cipher_suites;
+
+        // Generate note: Listable
+        public List<String> certificate;
+
+        public String certificate_path;
+
+        // Generate note: Listable
+        public List<String> key;
+
+        public String key_path;
+
+        public InboundACMEOptions acme;
+
+        public InboundECHOptions ech;
+
+        public InboundRealityOptions reality;
+
+    }
+
+    public static class OutboundTLSOptions extends SingBoxOption {
+
+        public Boolean enabled;
+
+        public Boolean disable_sni;
+
+        public String server_name;
+
+        public Boolean insecure;
+
+        // Generate note: Listable
+        public List<String> alpn;
+
+        public String min_version;
+
+        public String max_version;
+
+        // Generate note: Listable
+        public List<String> cipher_suites;
+
+        public String certificate;
+
+        public String certificate_path;
+
+        public OutboundECHOptions ech;
+
+        public OutboundUTLSOptions utls;
+
+        public OutboundRealityOptions reality;
+
+        public List<String> certificate_public_key_sha256;
+
+        public List<String> certificate_sha256;
+
+        public List<String> client_certificate;
+
+        public String client_certificate_path;
+
+        public List<String> client_key;
+
+        public String client_key_path;
+
+        public List<String> curve_preferences;
+
+        public String engine;
+
+        public Boolean fragment;
+
+        public String fragment_fallback_delay;
+
+        public String handshake_timeout;
+
+        public Boolean kernel_rx;
+
+        public Boolean kernel_tx;
+
+        public Boolean record_fragment;
+
+        public String spoof;
+
+        public String spoof_method;
+
+    }
+
+    public static class InboundRealityOptions extends SingBoxOption {
+
+        public Boolean enabled;
+
+        public InboundRealityHandshakeOptions handshake;
+
+        public String private_key;
+
+        // Generate note: Listable
+        public List<String> short_id;
+
+        public Long max_time_difference;
+
+    }
+
+    public static class InboundRealityHandshakeOptions extends SingBoxOption {
+
+        // Generate note: nested type ServerOptions
+        public String server;
+
+        public Integer server_port;
+
+        // End of public ServerOptions ;
+
+        // Generate note: nested type DialerOptions
+        public String detour;
+
+        public String bind_interface;
+
+        public String inet4_bind_address;
+
+        public String inet6_bind_address;
+
+        public String protect_path;
+
+        public Integer routing_mark;
+
+        public Boolean reuse_addr;
+
+        public Long connect_timeout;
+
+        public Boolean tcp_fast_open;
+
+        public Boolean tcp_multi_path;
+
+        public Boolean udp_fragment;
+
+        // Generate note: option type:  public Boolean UDPFragmentDefault;
+
+        public String domain_strategy;
+
+        public Long fallback_delay;
+
+        // End of public DialerOptions ;
+
+    }
+
+    public static class InboundECHOptions extends SingBoxOption {
+
+        public Boolean enabled;
+
+        // Generate note: Listable
+        public List<String> key;
+
+        public String key_path;
+
+    }
+
+
+    public static class Hysteria2Realm extends SingBoxOption {
+
+        public String server_url;
+
+        public String token;
+
+        public String realm_id;
+
+        public List<String> stun_servers;
+
+        public Integer ip_version;
+
+    }
+
+    public static class OpenConnectTokenOptions extends SingBoxOption {
+
+        public String mode;
+
+        public String secret;
+
+        public String secret_path;
+
+        public String pin;
+
+        public String password;
+
+        public String device_id;
+
+        public Long counter;
+
+    }
+
+    public static class OpenConnectMobileOptions extends SingBoxOption {
+
+        public String platform_version;
+
+        public String device_type;
+
+        public String device_unique_id;
+
+    }
+
+    public static class OpenConnectCSDOptions extends SingBoxOption {
+
+        public String wrapper_path;
+
+    }
+
+    public static class OpenConnectHIPOptions extends SingBoxOption {
+
+        public String wrapper_path;
+
+    }
+
+    public static class OpenConnectTNCCOptions extends SingBoxOption {
+
+        public String wrapper_path;
+
+        public String device_id;
+
+        public String user_agent;
+
+        public Boolean machine_identification_enabled;
+
+    }
+
+    public static class OpenConnectFortinetHostCheckOptions extends SingBoxOption {
+
+        public String hostcheck;
+
+        public String check_virtual_desktop;
+
+    }
+
+    public static class OpenConnectFormEntryOptions extends SingBoxOption {
+
+        public String form_id;
+
+        public String submission_key;
+
+        public String name;
+
+        public String value;
+
+        public Boolean promote;
+
+    }
+
+    public static class OutboundECHOptions extends SingBoxOption {
+
+        public Boolean enabled;
+
+        // Generate note: Listable
+        public List<String> config;
+
+        public String config_path;
+
+        public String query_server_name;
+    }
+
+    public static class OutboundUTLSOptions extends SingBoxOption {
+
+        public Boolean enabled;
+
+        public String fingerprint;
+
+    }
+
+    public static class OutboundRealityOptions extends SingBoxOption {
+
+        public Boolean enabled;
+
+        public String public_key;
+
+        public String short_id;
+
+    }
+
+    public static class InboundACMEOptions extends SingBoxOption {
+
+        // Generate note: Listable
+        public List<String> domain;
+
+        public String data_directory;
+
+        public String default_server_name;
+
+        public String email;
+
+        public String provider;
+
+        public Boolean disable_http_challenge;
+
+        public Boolean disable_tls_alpn_challenge;
+
+        public Integer alternative_http_port;
+
+        public Integer alternative_tls_port;
+
+        public ACMEExternalAccountOptions external_account;
+
+    }
+
+    public static class ACMEExternalAccountOptions extends SingBoxOption {
+
+        public String key_id;
+
+        public String mac_key;
+
+    }
+
+    public static class TorOutboundOptions extends SingBoxOption {
+
+        // Generate note: nested type DialerOptions
+        public String detour;
+
+        public String bind_interface;
+
+        public String inet4_bind_address;
+
+        public String inet6_bind_address;
+
+        public String protect_path;
+
+        public Integer routing_mark;
+
+        public Boolean reuse_addr;
+
+        public Long connect_timeout;
+
+        public Boolean tcp_fast_open;
+
+        public Boolean tcp_multi_path;
+
+        public Boolean udp_fragment;
+
+        // Generate note: option type:  public Boolean UDPFragmentDefault;
+
+        public String domain_strategy;
+
+        public Long fallback_delay;
+
+        // End of public DialerOptions ;
+
+        public String executable_path;
+
+        public List<String> extra_args;
+
+        public String data_directory;
+
+        public Map<String, String> torrc;
+
+    }
+
+    public static class TrojanInboundOptions extends SingBoxOption {
+
+        // Generate note: nested type ListenOptions
+        public String listen;
+
+        public Integer listen_port;
+
+        public Boolean tcp_fast_open;
+
+        public Boolean tcp_multi_path;
+
+        public Boolean udp_fragment;
+
+        // Generate note: option type:  public Boolean UDPFragmentDefault;
+
+        public Long udp_timeout;
+        public String detour;
+
+        // Generate note: nested type InboundOptions
+        public Boolean sniff;
+
+        public Boolean sniff_override_destination;
+
+        public Long sniff_timeout;
+
+        public String domain_strategy;
+
+        // End of public InboundOptions ;
+
+        // End of public ListenOptions ;
+
+        public List<TrojanUser> users;
+
+        public InboundTLSOptions tls;
+
+        public ServerOptions fallback;
+
+        public Map<String, ServerOptions> fallback_for_alpn;
+
+        public V2RayTransportOptions transport;
+
+    }
+
+    public static class TrojanUser extends SingBoxOption {
+
+        public String name;
+
+        public String password;
+
+    }
+
+    public static class TrojanOutboundOptions extends SingBoxOption {
+
+        // Generate note: nested type DialerOptions
+        public String detour;
+
+        public String bind_interface;
+
+        public String inet4_bind_address;
+
+        public String inet6_bind_address;
+
+        public String protect_path;
+
+        public Integer routing_mark;
+
+        public Boolean reuse_addr;
+
+        public Long connect_timeout;
+
+        public Boolean tcp_fast_open;
+
+        public Boolean tcp_multi_path;
+
+        public Boolean udp_fragment;
+
+        // Generate note: option type:  public Boolean UDPFragmentDefault;
+
+        public String domain_strategy;
+
+        public Long fallback_delay;
+
+        // End of public DialerOptions ;
+
+        // Generate note: nested type ServerOptions
+        public String server;
+
+        public Integer server_port;
+
+        // End of public ServerOptions ;
+
+        public String password;
+
+        public String network;
+
+        public OutboundTLSOptions tls;
+
+        public MultiplexOptions multiplex;
+
+        public V2RayTransportOptions transport;
+
+    }
+
+    public static class TUICInboundOptions extends SingBoxOption {
+
+        // Generate note: nested type ListenOptions
+        public String listen;
+
+        public Integer listen_port;
+
+        public Boolean tcp_fast_open;
+
+        public Boolean tcp_multi_path;
+
+        public Boolean udp_fragment;
+
+        // Generate note: option type:  public Boolean UDPFragmentDefault;
+
+        public Long udp_timeout;
+        public String detour;
+
+        // Generate note: nested type InboundOptions
+        public Boolean sniff;
+
+        public Boolean sniff_override_destination;
+
+        public Long sniff_timeout;
+
+        public String domain_strategy;
+
+        // End of public InboundOptions ;
+
+        // End of public ListenOptions ;
+
+        public List<TUICUser> users;
+
+        public String congestion_control;
+
+        public Long auth_timeout;
+
+        public Boolean zero_rtt_handshake;
+
+        public Long heartbeat;
+
+        public InboundTLSOptions tls;
+
+    }
+
+    public static class TUICUser extends SingBoxOption {
+
+        public String name;
+
+        public String uuid;
+
+        public String password;
+
+    }
+
+    public static class TUICOutboundOptions extends SingBoxOption {
+
+        // Generate note: nested type DialerOptions
+        public String detour;
+
+        public String bind_interface;
+
+        public String inet4_bind_address;
+
+        public String inet6_bind_address;
+
+        public String protect_path;
+
+        public Integer routing_mark;
+
+        public Boolean reuse_addr;
+
+        public Long connect_timeout;
+
+        public Boolean tcp_fast_open;
+
+        public Boolean tcp_multi_path;
+
+        public Boolean udp_fragment;
+
+        // Generate note: option type:  public Boolean UDPFragmentDefault;
+
+        public String domain_strategy;
+
+        public Long fallback_delay;
+
+        // End of public DialerOptions ;
+
+        // Generate note: nested type ServerOptions
+        public String server;
+
+        public Integer server_port;
+
+        // End of public ServerOptions ;
+
+        public String uuid;
+
+        public String password;
+
+        public String congestion_control;
+
+        public String udp_relay_mode;
+
+        public Boolean udp_over_stream;
+
+        public Boolean zero_rtt_handshake;
+
+        public Long heartbeat;
+
+        public String network;
+
+        public OutboundTLSOptions tls;
+
+    }
+
+    public static class TunInboundOptions extends SingBoxOption {
+
+        public String interface_name;
+
+        public Integer mtu;
+
+        // Generate note: Listable
+        public List<String> inet4_address;
+
+        // Generate note: Listable
+        public List<String> inet6_address;
+
+        public Boolean auto_route;
+
+        public Boolean strict_route;
+
+        // Generate note: Listable
+        public List<String> inet4_route_address;
+
+        // Generate note: Listable
+        public List<String> inet6_route_address;
+
+        // Generate note: Listable
+        public List<String> include_interface;
+
+        // Generate note: Listable
+        public List<String> exclude_interface;
+
+        // Generate note: Listable
+        public List<Integer> include_uid;
+
+        // Generate note: Listable
+        public List<String> include_uid_range;
+
+        // Generate note: Listable
+        public List<Integer> exclude_uid;
+
+        // Generate note: Listable
+        public List<String> exclude_uid_range;
+
+        // Generate note: Listable
+        public List<Integer> include_android_user;
+
+        // Generate note: Listable
+        public List<String> include_package;
+
+        // Generate note: Listable
+        public List<String> exclude_package;
+        public Long udp_timeout;
+
+        public String stack;
+
+        public TunPlatformOptions platform;
+
+        // Generate note: nested type InboundOptions
+        public Boolean sniff;
+
+        public Boolean sniff_override_destination;
+
+        public Long sniff_timeout;
+
+        public String domain_strategy;
+
+        // End of public InboundOptions ;
+
+    }
+
+    public static class TunPlatformOptions extends SingBoxOption {
+
+        public HTTPProxyOptions http_proxy;
+
+    }
+
+    public static class HTTPProxyOptions extends SingBoxOption {
+
+        public Boolean enabled;
+
+        // Generate note: nested type ServerOptions
+        public String server;
+
+        public Integer server_port;
+
+        public List<String> bypass_domain;
+
+        // End of public ServerOptions ;
+
+    }
+
+
+    public static class UDPOverTCPOptions extends SingBoxOption {
+
+        public Boolean enabled;
+
+        public Integer version;
+
+    }
+
+    public static class V2RayAPIOptions extends SingBoxOption {
+
+        public String listen;
+
+        public V2RayStatsServiceOptions stats;
+
+    }
+
+    public static class V2RayStatsServiceOptions extends SingBoxOption {
+
+        public Boolean enabled;
+
+        public List<String> inbounds;
+
+        public List<String> outbounds;
+
+        public List<String> users;
+
+    }
+
+
+    public static class V2RayTransportOptions extends SingBoxOption {
+
+        public String type;
+
+        // Generate note: option type:  public V2RayHTTPOptions HTTPOptions;
+
+        // Generate note: option type:  public V2RayWebsocketOptions WebsocketOptions;
+
+        // Generate note: option type:  public V2RayQUICOptions QUICOptions;
+
+        // Generate note: option type:  public V2RayGRPCOptions GRPCOptions;
+
+    }
+
+    public static class V2RayHTTPOptions extends SingBoxOption {
+
+        // Generate note: Listable
+        public List<String> host;
+
+        public String path;
+
+        public String method;
+
+        public Map<String, String> headers;
+
+        public Long idle_timeout;
+
+        public Long ping_timeout;
+
+    }
+
+    public static class V2RayWebsocketOptions extends SingBoxOption {
+
+        public String path;
+
+        public Map<String, String> headers;
+
+        public Integer max_early_data;
+
+        public String early_data_header_name;
+
+    }
+
+
+    public static class V2RayGRPCOptions extends SingBoxOption {
+
+        public String service_name;
+
+        public Long idle_timeout;
+
+        public Long ping_timeout;
+
+        public Boolean permit_without_stream;
+
+        // Generate note: option type:  public Boolean ForceLite;
+
+    }
+
+    public static class V2RayHTTPUpgradeOptions extends SingBoxOption {
+
+        public String host;
+
+        public String path;
+
+        public Map<String, String> headers;
+
+    }
+
+    public static class VLESSInboundOptions extends SingBoxOption {
+
+        // Generate note: nested type ListenOptions
+        public String listen;
+
+        public Integer listen_port;
+
+        public Boolean tcp_fast_open;
+
+        public Boolean tcp_multi_path;
+
+        public Boolean udp_fragment;
+
+        // Generate note: option type:  public Boolean UDPFragmentDefault;
+
+        public Long udp_timeout;
+        public String detour;
+
+        // Generate note: nested type InboundOptions
+        public Boolean sniff;
+
+        public Boolean sniff_override_destination;
+
+        public Long sniff_timeout;
+
+        public String domain_strategy;
+
+        // End of public InboundOptions ;
+
+        // End of public ListenOptions ;
+
+        public List<VLESSUser> users;
+
+        public InboundTLSOptions tls;
+
+        public V2RayTransportOptions transport;
+
+    }
+
+    public static class VLESSUser extends SingBoxOption {
+
+        public String name;
+
+        public String uuid;
+
+        public String flow;
+
+    }
+
+    public static class VLESSOutboundOptions extends SingBoxOption {
+
+        // Generate note: nested type DialerOptions
+        public String detour;
+
+        public String bind_interface;
+
+        public String inet4_bind_address;
+
+        public String inet6_bind_address;
+
+        public String protect_path;
+
+        public Integer routing_mark;
+
+        public Boolean reuse_addr;
+
+        public Long connect_timeout;
+
+        public Boolean tcp_fast_open;
+
+        public Boolean tcp_multi_path;
+
+        public Boolean udp_fragment;
+
+        // Generate note: option type:  public Boolean UDPFragmentDefault;
+
+        public String domain_strategy;
+
+        public Long fallback_delay;
+
+        // End of public DialerOptions ;
+
+        // Generate note: nested type ServerOptions
+        public String server;
+
+        public Integer server_port;
+
+        // End of public ServerOptions ;
+
+        public String uuid;
+
+        public String flow;
+
+        public String network;
+
+        public OutboundTLSOptions tls;
+
+        public MultiplexOptions multiplex;
+
+        public V2RayTransportOptions transport;
+
+        public String packet_encoding;
+
+    }
+
+    public static class VMessInboundOptions extends SingBoxOption {
+
+        // Generate note: nested type ListenOptions
+        public String listen;
+
+        public Integer listen_port;
+
+        public Boolean tcp_fast_open;
+
+        public Boolean tcp_multi_path;
+
+        public Boolean udp_fragment;
+
+        // Generate note: option type:  public Boolean UDPFragmentDefault;
+
+        public Long udp_timeout;
+        public String detour;
+
+        // Generate note: nested type InboundOptions
+        public Boolean sniff;
+
+        public Boolean sniff_override_destination;
+
+        public Long sniff_timeout;
+
+        public String domain_strategy;
+
+        // End of public InboundOptions ;
+
+        // End of public ListenOptions ;
+
+        public List<VMessUser> users;
+
+        public InboundTLSOptions tls;
+
+        public V2RayTransportOptions transport;
+
+    }
+
+    public static class VMessUser extends SingBoxOption {
+
+        public String name;
+
+        public String uuid;
+
+        public Integer alterId;
+
+    }
+
+    public static class VMessOutboundOptions extends SingBoxOption {
+
+        // Generate note: nested type DialerOptions
+        public String detour;
+
+        public String bind_interface;
+
+        public String inet4_bind_address;
+
+        public String inet6_bind_address;
+
+        public String protect_path;
+
+        public Integer routing_mark;
+
+        public Boolean reuse_addr;
+
+        public Long connect_timeout;
+
+        public Boolean tcp_fast_open;
+
+        public Boolean tcp_multi_path;
+
+        public Boolean udp_fragment;
+
+        // Generate note: option type:  public Boolean UDPFragmentDefault;
+
+        public String domain_strategy;
+
+        public Long fallback_delay;
+
+        // End of public DialerOptions ;
+
+        // Generate note: nested type ServerOptions
+        public String server;
+
+        public Integer server_port;
+
+        // End of public ServerOptions ;
+
+        public String uuid;
+
+        public String security;
+
+        public Integer alter_id;
+
+        public Boolean global_padding;
+
+        public Boolean authenticated_length;
+
+        public String network;
+
+        public OutboundTLSOptions tls;
+
+        public String packet_encoding;
+
+        public MultiplexOptions multiplex;
+
+        public V2RayTransportOptions transport;
+
+    }
+
+    public static class WireGuardOutboundOptions extends SingBoxOption {
+
+        // Generate note: nested type DialerOptions
+        public String detour;
+
+        public String bind_interface;
+
+        public String inet4_bind_address;
+
+        public String inet6_bind_address;
+
+        public String protect_path;
+
+        public Integer routing_mark;
+
+        public Boolean reuse_addr;
+
+        public Long connect_timeout;
+
+        public Boolean tcp_fast_open;
+
+        public Boolean tcp_multi_path;
+
+        public Boolean udp_fragment;
+
+        // Generate note: option type:  public Boolean UDPFragmentDefault;
+
+        public String domain_strategy;
+
+        public Long fallback_delay;
+
+        // End of public DialerOptions ;
+
+        public Boolean system_interface;
+
+        public String interface_name;
+
+        // Generate note: Listable
+        public List<String> local_address;
+
+        public String private_key;
+
+        public List<WireGuardPeer> peers;
+
+        // Generate note: nested type ServerOptions
+        public String server;
+
+        public Integer server_port;
+
+        // End of public ServerOptions ;
+
+        public String peer_public_key;
+
+        public String pre_shared_key;
+
+        // Generate note: Base64 String
+        public String reserved;
+
+        public Integer workers;
+
+        public Integer mtu;
+
+        public String network;
+
+    }
+
+    public static class WireGuardPeer extends SingBoxOption {
+
+        // Generate note: nested type ServerOptions
+        public String server;
+
+        public Integer server_port;
+
+        // End of public ServerOptions ;
+
+        public String public_key;
+
+        public String pre_shared_key;
+
+        // Generate note: Listable
+        public List<String> allowed_ips;
+
+        // Generate note: Base64 String
+        public String reserved;
+
+    }
+
+    public static class Inbound_TunOptions extends Inbound {
+
+        public String interface_name;
+
+        public Integer mtu;
+
+        // Generate note: Listable
+        public List<String> inet4_address;
+
+        // Generate note: Listable
+        public List<String> inet6_address;
+
+        public Boolean auto_route;
+
+        public Boolean strict_route;
+
+        // Generate note: Listable
+        public List<String> inet4_route_address;
+
+        // Generate note: Listable
+        public List<String> inet6_route_address;
+
+        // Generate note: Listable
+        public List<String> include_interface;
+
+        // Generate note: Listable
+        public List<String> exclude_interface;
+
+        // Generate note: Listable
+        public List<Integer> include_uid;
+
+        // Generate note: Listable
+        public List<String> include_uid_range;
+
+        // Generate note: Listable
+        public List<Integer> exclude_uid;
+
+        // Generate note: Listable
+        public List<String> exclude_uid_range;
+
+        // Generate note: Listable
+        public List<Integer> include_android_user;
+
+        // Generate note: Listable
+        public List<String> include_package;
+
+        // Generate note: Listable
+        public List<String> exclude_package;
+        public Long udp_timeout;
+
+        public String stack;
+
+        public TunPlatformOptions platform;
+
+        // Generate note: nested type InboundOptions
+        public Boolean sniff;
+
+        public Boolean sniff_override_destination;
+
+        public Long sniff_timeout;
+
+        public String domain_strategy;
+
+        // End of public InboundOptions ;
+
+        public List<String> address;
+
+        public String dns_mode;
+
+        public List<String> dns_address;
+        public Boolean udp_mapping;
+
+        public String udp_filtering;
+
+        public Integer udp_nat_max;
+
+        public Boolean udp_disable_domain_unmapping;
+
+        public List<String> route_address;
+
+        public List<String> route_exclude_address;
+
+        public List<String> route_address_set;
+
+        public List<String> route_exclude_address_set;
+
+        public List<String> loopback_address;
+
+        public Boolean multi_queue;
+
+        public Boolean auto_redirect;
+
+    }
+
+    public static class Inbound_RedirectOptions extends Inbound {
+
+        // Generate note: nested type ListenOptions
+        public String listen;
+
+        public Integer listen_port;
+
+        public Boolean tcp_fast_open;
+
+        public Boolean tcp_multi_path;
+
+        public Boolean udp_fragment;
+
+
+        public Long udp_timeout;
+        public String detour;
+
+        // Generate note: nested type InboundOptions
+        public Boolean sniff;
+
+        public Boolean sniff_override_destination;
+
+        public Long sniff_timeout;
+
+        public String domain_strategy;
+
+        // End of public InboundOptions ;
+
+        // End of public ListenOptions ;
+
+    }
+
+    public static class Inbound_TProxyOptions extends Inbound {
+
+        // Generate note: nested type ListenOptions
+        public String listen;
+
+        public Integer listen_port;
+
+        public Boolean tcp_fast_open;
+
+        public Boolean tcp_multi_path;
+
+        public Boolean udp_fragment;
+
+
+        public Long udp_timeout;
+        public String detour;
+
+        // Generate note: nested type InboundOptions
+        public Boolean sniff;
+
+        public Boolean sniff_override_destination;
+
+        public Long sniff_timeout;
+
+        public String domain_strategy;
+
+        // End of public InboundOptions ;
+
+        // End of public ListenOptions ;
+
+        public String network;
+
+    }
+
+    public static class Inbound_DirectOptions extends Inbound {
+
+        // Generate note: nested type ListenOptions
+        public String listen;
+
+        public Integer listen_port;
+
+        public Boolean tcp_fast_open;
+
+        public Boolean tcp_multi_path;
+
+        public Boolean udp_fragment;
+
+
+        public Long udp_timeout;
+        public String detour;
+
+        // Generate note: nested type InboundOptions
+        public Boolean sniff;
+
+        public Boolean sniff_override_destination;
+
+        public Long sniff_timeout;
+
+        public String domain_strategy;
+
+        // End of public InboundOptions ;
+
+        // End of public ListenOptions ;
+
+        public String network;
+
+        public String override_address;
+
+        public Integer override_port;
+
+    }
+
+    public static class Inbound_SocksOptions extends Inbound {
+
+        // Generate note: nested type ListenOptions
+        public String listen;
+
+        public Integer listen_port;
+
+        public Boolean tcp_fast_open;
+
+        public Boolean tcp_multi_path;
+
+        public Boolean udp_fragment;
+
+
+        public Long udp_timeout;
+        public String detour;
+
+        // Generate note: nested type InboundOptions
+        public Boolean sniff;
+
+        public Boolean sniff_override_destination;
+
+        public Long sniff_timeout;
+
+        public String domain_strategy;
+
+        // End of public InboundOptions ;
+
+        // End of public ListenOptions ;
+
+        public List<User> users;
+
+    }
+
+    public static class Inbound_HTTPOptions extends Inbound {
+
+        // Generate note: nested type ListenOptions
+        public String listen;
+
+        public Integer listen_port;
+
+        public Boolean tcp_fast_open;
+
+        public Boolean tcp_multi_path;
+
+        public Boolean udp_fragment;
+
+
+        public Long udp_timeout;
+        public String detour;
+
+        // Generate note: nested type InboundOptions
+        public Boolean sniff;
+
+        public Boolean sniff_override_destination;
+
+        public Long sniff_timeout;
+
+        public String domain_strategy;
+
+        // End of public InboundOptions ;
+
+        // End of public ListenOptions ;
+
+        public List<User> users;
+
+        public Boolean set_system_proxy;
+
+        public InboundTLSOptions tls;
+
+    }
+
+    public static class Inbound_MixedOptions extends Inbound {
+
+        // Generate note: nested type ListenOptions
+        public String listen;
+
+        public Integer listen_port;
+
+        public Boolean tcp_fast_open;
+
+        public Boolean tcp_multi_path;
+
+        public Boolean udp_fragment;
+
+
+        public Long udp_timeout;
+        public String detour;
+
+        // Generate note: nested type InboundOptions
+        public Boolean sniff;
+
+        public Boolean sniff_override_destination;
+
+        public Long sniff_timeout;
+
+        public String domain_strategy;
+
+        // End of public InboundOptions ;
+
+        // End of public ListenOptions ;
+
+        public List<User> users;
+
+        public Boolean set_system_proxy;
+
+        public InboundTLSOptions tls;
+
+    }
+
+    public static class Inbound_ShadowsocksOptions extends Inbound {
+
+        // Generate note: nested type ListenOptions
+        public String listen;
+
+        public Integer listen_port;
+
+        public Boolean tcp_fast_open;
+
+        public Boolean tcp_multi_path;
+
+        public Boolean udp_fragment;
+
+
+        public Long udp_timeout;
+        public String detour;
+
+        // Generate note: nested type InboundOptions
+        public Boolean sniff;
+
+        public Boolean sniff_override_destination;
+
+        public Long sniff_timeout;
+
+        public String domain_strategy;
+
+        // End of public InboundOptions ;
+
+        // End of public ListenOptions ;
+
+        public String network;
+
+        public String method;
+
+        public String password;
+
+        public List<ShadowsocksUser> users;
+
+        public List<ShadowsocksDestination> destinations;
+
+    }
+
+    public static class Inbound_VMessOptions extends Inbound {
+
+        // Generate note: nested type ListenOptions
+        public String listen;
+
+        public Integer listen_port;
+
+        public Boolean tcp_fast_open;
+
+        public Boolean tcp_multi_path;
+
+        public Boolean udp_fragment;
+
+
+        public Long udp_timeout;
+        public String detour;
+
+        // Generate note: nested type InboundOptions
+        public Boolean sniff;
+
+        public Boolean sniff_override_destination;
+
+        public Long sniff_timeout;
+
+        public String domain_strategy;
+
+        // End of public InboundOptions ;
+
+        // End of public ListenOptions ;
+
+        public List<VMessUser> users;
+
+        public InboundTLSOptions tls;
+
+        public V2RayTransportOptions transport;
+
+    }
+
+    public static class Inbound_TrojanOptions extends Inbound {
+
+        // Generate note: nested type ListenOptions
+        public String listen;
+
+        public Integer listen_port;
+
+        public Boolean tcp_fast_open;
+
+        public Boolean tcp_multi_path;
+
+        public Boolean udp_fragment;
+
+
+        public Long udp_timeout;
+        public String detour;
+
+        // Generate note: nested type InboundOptions
+        public Boolean sniff;
+
+        public Boolean sniff_override_destination;
+
+        public Long sniff_timeout;
+
+        public String domain_strategy;
+
+        // End of public InboundOptions ;
+
+        // End of public ListenOptions ;
+
+        public List<TrojanUser> users;
+
+        public InboundTLSOptions tls;
+
+        public ServerOptions fallback;
+
+        public Map<String, ServerOptions> fallback_for_alpn;
+
+        public V2RayTransportOptions transport;
+
+    }
+
+    public static class Inbound_NaiveOptions extends Inbound {
+
+        // Generate note: nested type ListenOptions
+        public String listen;
+
+        public Integer listen_port;
+
+        public Boolean tcp_fast_open;
+
+        public Boolean tcp_multi_path;
+
+        public Boolean udp_fragment;
+
+
+        public Long udp_timeout;
+        public String detour;
+
+        // Generate note: nested type InboundOptions
+        public Boolean sniff;
+
+        public Boolean sniff_override_destination;
+
+        public Long sniff_timeout;
+
+        public String domain_strategy;
+
+        // End of public InboundOptions ;
+
+        // End of public ListenOptions ;
+
+        public List<User> users;
+
+        public String network;
+
+        public InboundTLSOptions tls;
+
+    }
+
+    public static class Inbound_HysteriaOptions extends Inbound {
+
+        // Generate note: nested type ListenOptions
+        public String listen;
+
+        public Integer listen_port;
+
+        public Boolean tcp_fast_open;
+
+        public Boolean tcp_multi_path;
+
+        public Boolean udp_fragment;
+
+
+        public Long udp_timeout;
+        public String detour;
+
+        // Generate note: nested type InboundOptions
+        public Boolean sniff;
+
+        public Boolean sniff_override_destination;
+
+        public Long sniff_timeout;
+
+        public String domain_strategy;
+
+        // End of public InboundOptions ;
+
+        // End of public ListenOptions ;
+
+        public String up;
+
+        public Integer up_mbps;
+
+        public String down;
+
+        public Integer down_mbps;
+
+        public String obfs;
+
+        public List<HysteriaUser> users;
+
+        public Long recv_window_conn;
+
+        public Long recv_window_client;
+
+        public Integer max_conn_client;
+
+        public Boolean disable_mtu_discovery;
+
+        public InboundTLSOptions tls;
+
+    }
+
+    public static class Inbound_ShadowTLSOptions extends Inbound {
+
+        // Generate note: nested type ListenOptions
+        public String listen;
+
+        public Integer listen_port;
+
+        public Boolean tcp_fast_open;
+
+        public Boolean tcp_multi_path;
+
+        public Boolean udp_fragment;
+
+
+        public Long udp_timeout;
+        public String detour;
+
+        // Generate note: nested type InboundOptions
+        public Boolean sniff;
+
+        public Boolean sniff_override_destination;
+
+        public Long sniff_timeout;
+
+        public String domain_strategy;
+
+        // End of public InboundOptions ;
+
+        // End of public ListenOptions ;
+
+        public Integer version;
+
+        public String password;
+
+        public List<ShadowTLSUser> users;
+
+        public ShadowTLSHandshakeOptions handshake;
+
+        public Map<String, ShadowTLSHandshakeOptions> handshake_for_server_name;
+
+        public Boolean strict_mode;
+
+    }
+
+    public static class Inbound_VLESSOptions extends Inbound {
+
+        // Generate note: nested type ListenOptions
+        public String listen;
+
+        public Integer listen_port;
+
+        public Boolean tcp_fast_open;
+
+        public Boolean tcp_multi_path;
+
+        public Boolean udp_fragment;
+
+
+        public Long udp_timeout;
+        public String detour;
+
+        // Generate note: nested type InboundOptions
+        public Boolean sniff;
+
+        public Boolean sniff_override_destination;
+
+        public Long sniff_timeout;
+
+        public String domain_strategy;
+
+        // End of public InboundOptions ;
+
+        // End of public ListenOptions ;
+
+        public List<VLESSUser> users;
+
+        public InboundTLSOptions tls;
+
+        public V2RayTransportOptions transport;
+
+    }
+
+    public static class Inbound_TUICOptions extends Inbound {
+
+        // Generate note: nested type ListenOptions
+        public String listen;
+
+        public Integer listen_port;
+
+        public Boolean tcp_fast_open;
+
+        public Boolean tcp_multi_path;
+
+        public Boolean udp_fragment;
+
+
+        public Long udp_timeout;
+        public String detour;
+
+        // Generate note: nested type InboundOptions
+        public Boolean sniff;
+
+        public Boolean sniff_override_destination;
+
+        public Long sniff_timeout;
+
+        public String domain_strategy;
+
+        // End of public InboundOptions ;
+
+        // End of public ListenOptions ;
+
+        public List<TUICUser> users;
+
+        public String congestion_control;
+
+        public Long auth_timeout;
+
+        public Boolean zero_rtt_handshake;
+
+        public Long heartbeat;
+
+        public InboundTLSOptions tls;
+
+    }
+
+    public static class Inbound_Hysteria2Options extends Inbound {
+
+        // Generate note: nested type ListenOptions
+        public String listen;
+
+        public Integer listen_port;
+
+        public Boolean tcp_fast_open;
+
+        public Boolean tcp_multi_path;
+
+        public Boolean udp_fragment;
+
+
+        public Long udp_timeout;
+        public String detour;
+
+        // Generate note: nested type InboundOptions
+        public Boolean sniff;
+
+        public Boolean sniff_override_destination;
+
+        public Long sniff_timeout;
+
+        public String domain_strategy;
+
+        // End of public InboundOptions ;
+
+        // End of public ListenOptions ;
+
+        public Integer up_mbps;
+
+        public Integer down_mbps;
+
+        public Hysteria2Obfs obfs;
+
+        public List<Hysteria2User> users;
+
+        public Boolean ignore_client_bandwidth;
+
+        public InboundTLSOptions tls;
+
+        public String masquerade;
+
+    }
+
+    public static class Outbound_DirectOptions extends Outbound {
+
+        // Generate note: nested type DialerOptions
+        public String detour;
+
+        public String bind_interface;
+
+        public String inet4_bind_address;
+
+        public String inet6_bind_address;
+
+        public String protect_path;
+
+        public Integer routing_mark;
+
+        public Boolean reuse_addr;
+
+        public Long connect_timeout;
+
+        public Boolean tcp_fast_open;
+
+        public Boolean tcp_multi_path;
+
+        public Boolean udp_fragment;
+
+
+        public String domain_strategy;
+
+        public Long fallback_delay;
+
+        // End of public DialerOptions ;
+
+        public String override_address;
+
+        public Integer override_port;
+
+        public Integer proxy_protocol;
+
+    }
+
+    public static class Outbound_SocksOptions extends Outbound {
+
+        // Generate note: nested type DialerOptions
+        public String detour;
+
+        public String bind_interface;
+
+        public String inet4_bind_address;
+
+        public String inet6_bind_address;
+
+        public String protect_path;
+
+        public Integer routing_mark;
+
+        public Boolean reuse_addr;
+
+        public Long connect_timeout;
+
+        public Boolean tcp_fast_open;
+
+        public Boolean tcp_multi_path;
+
+        public Boolean udp_fragment;
+
+
+        public String domain_strategy;
+
+        public Long fallback_delay;
+
+        // End of public DialerOptions ;
+
+        // Generate note: nested type ServerOptions
+        public String server;
+
+        public Integer server_port;
+
+        // End of public ServerOptions ;
+
+        public String version;
+
+        public String username;
+
+        public String password;
+
+        public String network;
+
+        public UDPOverTCPOptions udp_over_tcp;
+
+    }
+
+    public static class Outbound_HTTPOptions extends Outbound {
+
+        // Generate note: nested type DialerOptions
+        public String detour;
+
+        public String bind_interface;
+
+        public String inet4_bind_address;
+
+        public String inet6_bind_address;
+
+        public String protect_path;
+
+        public Integer routing_mark;
+
+        public Boolean reuse_addr;
+
+        public Long connect_timeout;
+
+        public Boolean tcp_fast_open;
+
+        public Boolean tcp_multi_path;
+
+        public Boolean udp_fragment;
+
+
+        public String domain_strategy;
+
+        public Long fallback_delay;
+
+        // End of public DialerOptions ;
+
+        // Generate note: nested type ServerOptions
+        public String server;
+
+        public Integer server_port;
+
+        // End of public ServerOptions ;
+
+        public String username;
+
+        public String password;
+
+        public OutboundTLSOptions tls;
+
+        public String path;
+
+        public Map<String, String> headers;
+
+    }
+
+    public static class Outbound_ShadowsocksOptions extends Outbound {
+
+        // Generate note: nested type DialerOptions
+        public String detour;
+
+        public String bind_interface;
+
+        public String inet4_bind_address;
+
+        public String inet6_bind_address;
+
+        public String protect_path;
+
+        public Integer routing_mark;
+
+        public Boolean reuse_addr;
+
+        public Long connect_timeout;
+
+        public Boolean tcp_fast_open;
+
+        public Boolean tcp_multi_path;
+
+        public Boolean udp_fragment;
+
+
+        public String domain_strategy;
+
+        public Long fallback_delay;
+
+        // End of public DialerOptions ;
+
+        // Generate note: nested type ServerOptions
+        public String server;
+
+        public Integer server_port;
+
+        // End of public ServerOptions ;
+
+        public String method;
+
+        public String password;
+
+        public String plugin;
+
+        public String plugin_opts;
+
+        public String network;
+
+        public UDPOverTCPOptions udp_over_tcp;
+
+        public MultiplexOptions multiplex;
+
+    }
+
+    public static class Outbound_VMessOptions extends Outbound {
+
+        // Generate note: nested type DialerOptions
+        public String detour;
+
+        public String bind_interface;
+
+        public String inet4_bind_address;
+
+        public String inet6_bind_address;
+
+        public String protect_path;
+
+        public Integer routing_mark;
+
+        public Boolean reuse_addr;
+
+        public Long connect_timeout;
+
+        public Boolean tcp_fast_open;
+
+        public Boolean tcp_multi_path;
+
+        public Boolean udp_fragment;
+
+
+        public String domain_strategy;
+
+        public Long fallback_delay;
+
+        // End of public DialerOptions ;
+
+        // Generate note: nested type ServerOptions
+        public String server;
+
+        public Integer server_port;
+
+        // End of public ServerOptions ;
+
+        public String uuid;
+
+        public String security;
+
+        public Integer alter_id;
+
+        public Boolean global_padding;
+
+        public Boolean authenticated_length;
+
+        public String network;
+
+        public OutboundTLSOptions tls;
+
+        public String packet_encoding;
+
+        public MultiplexOptions multiplex;
+
+        public V2RayTransportOptions transport;
+
+    }
+
+    public static class Outbound_TrojanOptions extends Outbound {
+
+        // Generate note: nested type DialerOptions
+        public String detour;
+
+        public String bind_interface;
+
+        public String inet4_bind_address;
+
+        public String inet6_bind_address;
+
+        public String protect_path;
+
+        public Integer routing_mark;
+
+        public Boolean reuse_addr;
+
+        public Long connect_timeout;
+
+        public Boolean tcp_fast_open;
+
+        public Boolean tcp_multi_path;
+
+        public Boolean udp_fragment;
+
+
+        public String domain_strategy;
+
+        public Long fallback_delay;
+
+        // End of public DialerOptions ;
+
+        // Generate note: nested type ServerOptions
+        public String server;
+
+        public Integer server_port;
+
+        // End of public ServerOptions ;
+
+        public String password;
+
+        public String network;
+
+        public OutboundTLSOptions tls;
+
+        public MultiplexOptions multiplex;
+
+        public V2RayTransportOptions transport;
+
+    }
+
+    public static class Outbound_WireGuardOptions extends Outbound {
+
+        // Generate note: nested type DialerOptions
+        public String detour;
+
+        public String bind_interface;
+
+        public String inet4_bind_address;
+
+        public String inet6_bind_address;
+
+        public String protect_path;
+
+        public Integer routing_mark;
+
+        public Boolean reuse_addr;
+
+        public Long connect_timeout;
+
+        public Boolean tcp_fast_open;
+
+        public Boolean tcp_multi_path;
+
+        public Boolean udp_fragment;
+
+
+        public String domain_strategy;
+
+        public Long fallback_delay;
+
+        // End of public DialerOptions ;
+
+        public Boolean system_interface;
+
+        public String interface_name;
+
+        // Generate note: Listable
+        public List<String> local_address;
+
+        public String private_key;
+
+        public List<WireGuardPeer> peers;
+
+        // Generate note: nested type ServerOptions
+        public String server;
+
+        public Integer server_port;
+
+        // End of public ServerOptions ;
+
+        public String peer_public_key;
+
+        public String pre_shared_key;
+
+        // Generate note: Base64 String
+        public String reserved;
+
+        public Integer workers;
+
+        public Integer mtu;
+
+        public String network;
+
+
+        public Integer listen_port;
+
+        public String udp_timeout;
+
+        public String udp_mapping;
+
+        public String udp_filtering;
+
+        public Integer udp_nat_max;
+
+        public Boolean on_demand;
+
+    }
+
+
+    public static class AwgEndpointOptions extends SingBoxOption {
+
+        public String type;
+
+        public String tag;
+
+        // Generate note: nested type DialerOptions
+        public String detour;
+
+        public String bind_interface;
+
+        public String inet4_bind_address;
+
+        public String inet6_bind_address;
+
+        public String protect_path;
+
+        public Integer routing_mark;
+
+        public Boolean reuse_addr;
+
+        public Long connect_timeout;
+
+        public Boolean tcp_fast_open;
+
+        public Boolean tcp_multi_path;
+
+        public Boolean udp_fragment;
+
+        public String domain_strategy;
+
+        public Long fallback_delay;
+
+        // End of public DialerOptions ;
+
+        public Boolean useIntegratedTun;
+
+        // Generate note: Listable
+        public List<String> address;
+
+        public String private_key;
+
+        public Integer mtu;
+
+        public Integer listen_port;
+
+        // AWG 1.0 obfuscation parameters
+        public Integer jc;
+
+        public Integer jmin;
+
+        public Integer jmax;
+
+        public Integer s1;
+
+        public Integer s2;
+
+        public String h1;
+
+        public String h2;
+
+        public String h3;
+
+        public String h4;
+
+        // AWG 1.5 signature chain parameters
+        public String i1;
+
+        public String i2;
+
+        public String i3;
+
+        public String i4;
+
+        public String i5;
+
+        // AWG 2.0 additional packet padding parameters
+        public Integer s3;
+
+        public Integer s4;
+
+        // AWG 3.0 parameters
+        public String header_protection_key;
+
+        public String content_padding_addition;
+
+        public String rekey_after_time;
+
+        public String rekey_timeout;
+
+        public String reject_after_time;
+
+        public String keepalive_timeout;
+
+        public String max_handshake_attempts;
+
+        // AWG 3.1 parameters
+        public Boolean random_trailers;
+
+        public Boolean disable_cookies;
+
+        public List<AwgPeer> peers;
+
+    }
+
+    public static class AwgPeer {
+
+        // Generate note: nested type ServerOptions
+        public String address;
+
+        public Integer port;
+
+        // End of public ServerOptions ;
+
+        public String public_key;
+
+        public String preshared_key;
+
+        // Generate note: Listable
+        public List<String> allowed_ips;
+
+        public String persistent_keepalive_interval;
+
+        // Generate note: uint8 array
+        public List<Integer> reserved;
+
+    }
+
+
+    public static class Outbound_MasterDnsVPNOptions extends Outbound {
+
+        public String config;
+
+        public List<String> resolvers;
+
+        public String profile_dir;
+
+    }
+
+
+    public static class Outbound_ByeDPIOptions extends Outbound {
+
+        public String cli;
+
+    }
+
+    public static class Outbound_HysteriaOptions extends Outbound {
+
+        // Generate note: nested type DialerOptions
+        public String detour;
+
+        public String bind_interface;
+
+        public String inet4_bind_address;
+
+        public String inet6_bind_address;
+
+        public String protect_path;
+
+        public Integer routing_mark;
+
+        public Boolean reuse_addr;
+
+        public Long connect_timeout;
+
+        public Boolean tcp_fast_open;
+
+        public Boolean tcp_multi_path;
+
+        public Boolean udp_fragment;
+
+
+        public String domain_strategy;
+
+        public Long fallback_delay;
+
+        // End of public DialerOptions ;
+
+        // Generate note: nested type ServerOptions
+        public String server;
+
+        public Integer server_port;
+
+        // End of public ServerOptions ;
+
+        public String up;
+
+        public Integer up_mbps;
+
+        public String down;
+
+        public Integer down_mbps;
+
+        public String obfs;
+
+        // Generate note: Base64 String
+        public String auth;
+
+        public String auth_str;
+
+        public Long recv_window_conn;
+
+        public Long recv_window;
+
+        public Boolean disable_mtu_discovery;
+
+        public String network;
+
+        public OutboundTLSOptions tls;
+
+        public List<String> server_ports;
+
+        public String hop_interval;
+
+    }
+
+    public static class Outbound_TorOptions extends Outbound {
+
+        // Generate note: nested type DialerOptions
+        public String detour;
+
+        public String bind_interface;
+
+        public String inet4_bind_address;
+
+        public String inet6_bind_address;
+
+        public String protect_path;
+
+        public Integer routing_mark;
+
+        public Boolean reuse_addr;
+
+        public Long connect_timeout;
+
+        public Boolean tcp_fast_open;
+
+        public Boolean tcp_multi_path;
+
+        public Boolean udp_fragment;
+
+
+        public String domain_strategy;
+
+        public Long fallback_delay;
+
+        // End of public DialerOptions ;
+
+        public String executable_path;
+
+        public List<String> extra_args;
+
+        public String data_directory;
+
+        public Map<String, String> torrc;
+
+    }
+
+    public static class Outbound_SSHOptions extends Outbound {
+
+        // Generate note: nested type DialerOptions
+        public String detour;
+
+        public String bind_interface;
+
+        public String inet4_bind_address;
+
+        public String inet6_bind_address;
+
+        public String protect_path;
+
+        public Integer routing_mark;
+
+        public Boolean reuse_addr;
+
+        public Long connect_timeout;
+
+        public Boolean tcp_fast_open;
+
+        public Boolean tcp_multi_path;
+
+        public Boolean udp_fragment;
+
+
+        public String domain_strategy;
+
+        public Long fallback_delay;
+
+        // End of public DialerOptions ;
+
+        // Generate note: nested type ServerOptions
+        public String server;
+
+        public Integer server_port;
+
+        // End of public ServerOptions ;
+
+        public String user;
+
+        public String password;
+
+        public String private_key;
+
+        public String private_key_path;
+
+        public String private_key_passphrase;
+
+        // Generate note: Listable
+        public List<String> host_key;
+
+        // Generate note: Listable
+        public List<String> host_key_algorithms;
+
+        public String client_version;
+
+
+        public List<String> cipher;
+
+        public List<String> mac;
+
+        public List<String> kex_algorithm;
+
+    }
+
+    public static class Outbound_ShadowTLSOptions extends Outbound {
+
+        // Generate note: nested type DialerOptions
+        public String detour;
+
+        public String bind_interface;
+
+        public String inet4_bind_address;
+
+        public String inet6_bind_address;
+
+        public String protect_path;
+
+        public Integer routing_mark;
+
+        public Boolean reuse_addr;
+
+        public Long connect_timeout;
+
+        public Boolean tcp_fast_open;
+
+        public Boolean tcp_multi_path;
+
+        public Boolean udp_fragment;
+
+
+        public String domain_strategy;
+
+        public Long fallback_delay;
+
+        // End of public DialerOptions ;
+
+        // Generate note: nested type ServerOptions
+        public String server;
+
+        public Integer server_port;
+
+        // End of public ServerOptions ;
+
+        public Integer version;
+
+        public String password;
+
+        public OutboundTLSOptions tls;
+
+    }
+
+    public static class Outbound_ShadowsocksROptions extends Outbound {
+
+        // Generate note: nested type DialerOptions
+        public String detour;
+
+        public String bind_interface;
+
+        public String inet4_bind_address;
+
+        public String inet6_bind_address;
+
+        public String protect_path;
+
+        public Integer routing_mark;
+
+        public Boolean reuse_addr;
+
+        public Long connect_timeout;
+
+        public Boolean tcp_fast_open;
+
+        public Boolean tcp_multi_path;
+
+        public Boolean udp_fragment;
+
+
+        public String domain_strategy;
+
+        public Long fallback_delay;
+
+        // End of public DialerOptions ;
+
+        // Generate note: nested type ServerOptions
+        public String server;
+
+        public Integer server_port;
+
+        // End of public ServerOptions ;
+
+        public String method;
+
+        public String password;
+
+        public String obfs;
+
+        public String obfs_param;
+
+        public String protocol;
+
+        public String protocol_param;
+
+        public String network;
+
+    }
+
+    public static class Outbound_VLESSOptions extends Outbound {
+
+        // Generate note: nested type DialerOptions
+        public String detour;
+
+        public String bind_interface;
+
+        public String inet4_bind_address;
+
+        public String inet6_bind_address;
+
+        public String protect_path;
+
+        public Integer routing_mark;
+
+        public Boolean reuse_addr;
+
+        public Long connect_timeout;
+
+        public Boolean tcp_fast_open;
+
+        public Boolean tcp_multi_path;
+
+        public Boolean udp_fragment;
+
+
+        public String domain_strategy;
+
+        public Long fallback_delay;
+
+        // End of public DialerOptions ;
+
+        // Generate note: nested type ServerOptions
+        public String server;
+
+        public Integer server_port;
+
+        // End of public ServerOptions ;
+
+        public String uuid;
+
+        public String flow;
+        public String network;
+
+        public OutboundTLSOptions tls;
+
+        public MultiplexOptions multiplex;
+
+        public V2RayTransportOptions transport;
+
+        public String packet_encoding;
+
+    }
+
+    public static class Outbound_TUICOptions extends Outbound {
+
+        // Generate note: nested type DialerOptions
+        public String detour;
+
+        public String bind_interface;
+
+        public String inet4_bind_address;
+
+        public String inet6_bind_address;
+
+        public String protect_path;
+
+        public Integer routing_mark;
+
+        public Boolean reuse_addr;
+
+        public Long connect_timeout;
+
+        public Boolean tcp_fast_open;
+
+        public Boolean tcp_multi_path;
+
+        public Boolean udp_fragment;
+
+
+        public String domain_strategy;
+
+        public Long fallback_delay;
+
+        // End of public DialerOptions ;
+
+        // Generate note: nested type ServerOptions
+        public String server;
+
+        public Integer server_port;
+
+        // End of public ServerOptions ;
+
+        public String uuid;
+
+        public String password;
+
+        public String congestion_control;
+
+        public String udp_relay_mode;
+
+        public Boolean udp_over_stream;
+
+        public Boolean zero_rtt_handshake;
+
+        public Long heartbeat;
+
+        public String network;
+
+        public OutboundTLSOptions tls;
+
+        public Boolean disable_path_mtu_discovery;
+
+        public String idle_timeout;
+
+        public String keep_alive_period;
+
+        public Integer initial_packet_size;
+
+        public Integer max_concurrent_streams;
+
+        public Long stream_receive_window;
+
+        public Long connection_receive_window;
+
+        public Boolean bind_address_no_port;
+
+        public Boolean disable_tcp_keep_alive;
+
+        public Object domain_resolver;
+
+        public List<String> fallback_network_type;
+
+        public String netns;
+
+        public String network_strategy;
+
+        public List<String> network_type;
+
+        public String tcp_keep_alive;
+
+        public String tcp_keep_alive_interval;
+
+    }
+
+    public static class Outbound_JuicityOptions extends Outbound {
+
+        // Generate note: nested type DialerOptions
+        public String detour;
+
+        public String bind_interface;
+
+        public String inet4_bind_address;
+
+        public String inet6_bind_address;
+
+        public String protect_path;
+
+        public Integer routing_mark;
+
+        public Boolean reuse_addr;
+
+        public Long connect_timeout;
+
+        public Boolean tcp_fast_open;
+
+        public Boolean tcp_multi_path;
+
+        public Boolean udp_fragment;
+
+        public String domain_strategy;
+
+        public Long fallback_delay;
+
+        // End of public DialerOptions ;
+
+        // Generate note: nested type ServerOptions
+        public String server;
+
+        public Integer server_port;
+
+        // End of public ServerOptions ;
+
+        public String uuid;
+
+        public String password;
+
+        public String network;
+
+        public String pin_cert_sha256;
+
+        public OutboundTLSOptions tls;
+
+        public Boolean bind_address_no_port;
+
+        public Boolean disable_tcp_keep_alive;
+
+        public Object domain_resolver;
+
+        public List<String> fallback_network_type;
+
+        public String netns;
+
+        public String network_strategy;
+
+        public List<String> network_type;
+
+        public String tcp_keep_alive;
+
+        public String tcp_keep_alive_interval;
+
+    }
+
+    public static class Outbound_Hysteria2Options extends Outbound {
+
+        // Generate note: nested type DialerOptions
+        public String detour;
+
+        public String bind_interface;
+
+        public String inet4_bind_address;
+
+        public String inet6_bind_address;
+
+        public String protect_path;
+
+        public Integer routing_mark;
+
+        public Boolean reuse_addr;
+
+        public Long connect_timeout;
+
+        public Boolean tcp_fast_open;
+
+        public Boolean tcp_multi_path;
+
+        public Boolean udp_fragment;
+
+
+        public String domain_strategy;
+
+        public Long fallback_delay;
+
+        // End of public DialerOptions ;
+
+        // Generate note: nested type ServerOptions
+        public String server;
+
+        public Integer server_port;
+
+        // End of public ServerOptions ;
+
+        public Integer up_mbps;
+
+        public Integer down_mbps;
+
+        public Hysteria2Obfs obfs;
+
+        public String password;
+
+        public String network;
+
+        public OutboundTLSOptions tls;
+
+        public List<String> server_ports;
+
+        public String hop_interval;
+
+        public String bbr_profile;
+
+        public Boolean brutal_debug;
+
+        public Boolean disable_chrome_parrot;
+
+        public Boolean disable_path_mtu_discovery;
+
+        public String hop_interval_max;
+
+        public String idle_timeout;
+
+        public String keep_alive_period;
+
+        public Integer initial_packet_size;
+
+        public Integer max_concurrent_streams;
+
+        public Long stream_receive_window;
+
+        public Long connection_receive_window;
+
+        public Boolean bind_address_no_port;
+
+        public Boolean disable_tcp_keep_alive;
+
+        public Object domain_resolver;
+
+        public List<String> fallback_network_type;
+
+        public String netns;
+
+        public String network_strategy;
+
+        public List<String> network_type;
+
+        public String tcp_keep_alive;
+
+        public String tcp_keep_alive_interval;
+
+
+        public Hysteria2Realm realm;
+
+    }
+
+    public static class Outbound_SelectorOptions extends Outbound {
+
+        public List<String> outbounds;
+
+        @SerializedName("default")
+        public String default_;
+
+    }
+
+    public static class Outbound_URLTestOptions extends Outbound {
+
+        public List<String> outbounds;
+
+        public String url;
+
+        public Long interval;
+
+        public Integer tolerance;
+
+    }
+
+    public static class Rule_DefaultOptions extends Rule {
+
+        // Generate note: Listable
+        public List<String> inbound;
+
+        public Integer ip_version;
+
+        // Generate note: Listable
+        public List<String> network;
+
+        // Generate note: Listable
+        public List<String> auth_user;
+
+        // Generate note: Listable
+        public List<String> protocol;
+
+        // Generate note: Listable
+        public List<String> domain;
+
+        // Generate note: Listable
+        public List<String> domain_suffix;
+
+        // Generate note: Listable
+        public List<String> domain_keyword;
+
+        // Generate note: Listable
+        public List<String> domain_regex;
+
+        public List<String> rule_set;
+
+        public Boolean source_ip_is_private;
+
+        public Boolean ip_is_private;
+
+        // Generate note: Listable
+        public List<String> source_ip_cidr;
+
+        // Generate note: Listable
+        public List<String> ip_cidr;
+
+        // Generate note: Listable
+        public List<Integer> source_port;
+
+        // Generate note: Listable
+        public List<String> source_port_range;
+
+        // Generate note: Listable
+        public List<Integer> port;
+
+        // Generate note: Listable
+        public List<String> port_range;
+
+        // Generate note: Listable
+        public List<String> process_name;
+
+        // Generate note: Listable
+        public List<String> process_path;
+
+        // Generate note: Listable
+        public List<String> package_name;
+
+        // Generate note: Listable
+        public List<String> user;
+
+        // Generate note: Listable
+        public List<Integer> user_id;
+
+        public String clash_mode;
+
+        public Boolean invert;
+
+        public String action;
+
+        public String outbound;
+
+    }
+
+    public static class DNSRule_DefaultOptions extends DNSRule {
+
+        // Generate note: Listable
+        public List<String> inbound;
+
+        public Integer ip_version;
+
+        // Generate note: Listable
+        public List<String> query_type;
+
+        // Generate note: Listable
+        public List<String> network;
+
+        // Generate note: Listable
+        public List<String> auth_user;
+
+        // Generate note: Listable
+        public List<String> protocol;
+
+        // Generate note: Listable
+        public List<String> domain;
+
+        // Generate note: Listable
+        public List<String> domain_suffix;
+
+        // Generate note: Listable
+        public List<String> domain_keyword;
+
+        // Generate note: Listable
+        public List<String> domain_regex;
+
+        public List<String> rule_set;
+
+        // Generate note: Listable
+        public List<String> source_ip_cidr;
+
+        // Generate note: Listable
+        public List<Integer> source_port;
+
+        // Generate note: Listable
+        public List<String> source_port_range;
+
+        // Generate note: Listable
+        public List<Integer> port;
+
+        // Generate note: Listable
+        public List<String> port_range;
+
+        // Generate note: Listable
+        public List<String> process_name;
+
+        // Generate note: Listable
+        public List<String> process_path;
+
+        // Generate note: Listable
+        public List<String> package_name;
+
+        // Generate note: Listable
+        public List<String> user;
+
+        // Generate note: Listable
+        public List<Integer> user_id;
+
+        // Generate note: Listable
+        public List<String> outbound;
+
+        public String clash_mode;
+
+        public Boolean invert;
+
+        public String server;
+
+        public Boolean disable_cache;
+
+        public Integer rewrite_ttl;
+
+    }
+
+    public static class V2RayTransportOptions_HTTPOptions extends V2RayTransportOptions {
+
+        // Generate note: Listable
+        public List<String> host;
+
+        public String path;
+
+        public String method;
+
+        public Map<String, String> headers;
+
+        public Long idle_timeout;
+
+        public Long ping_timeout;
+
+    }
+
+    public static class V2RayTransportOptions_WebsocketOptions extends V2RayTransportOptions {
+
+        public String path;
+
+        public Map<String, String> headers;
+
+        public Integer max_early_data;
+
+        public String early_data_header_name;
+
+    }
+
+
+    public static class V2RayTransportOptions_GRPCOptions extends V2RayTransportOptions {
+
+        public String service_name;
+
+        public Long idle_timeout;
+
+        public Long ping_timeout;
+
+        public Boolean permit_without_stream;
+
+
+    }
+
+    public static class V2RayTransportOptions_HTTPUpgradeOptions extends V2RayTransportOptions {
+
+        public String host;
+
+        public String path;
+
+
+    }
+
+// sing-box Options 生成器已经坏了，以下是从 husi 抄的
+
+    public static class Outbound_AnyTLSOptions extends Outbound {
+
+        // Generate note: nested type DialerOptions
+        public String detour;
+
+        public String bind_interface;
+
+        public String inet4_bind_address;
+
+        public String inet6_bind_address;
+
+        public String protect_path;
+
+        public Integer routing_mark;
+
+        public Boolean reuse_addr;
+
+        public String connect_timeout;
+
+        public Boolean tcp_fast_open;
+
+        public Boolean tcp_multi_path;
+
+        public Boolean udp_fragment;
+
+        public String domain_strategy;
+
+        public String network_strategy;
+
+        public List<String> network_type;
+
+        public List<String> fallback_network_type;
+
+        public String fallback_delay;
+
+        // Generate note: nested type ServerOptions
+        public String server;
+
+        public Integer server_port;
+
+        // Generate note: nested type OutboundTLSOptionsContainer
+        public OutboundTLSOptions tls;
+
+        public String password;
+
+        public String idle_session_check_interval;
+
+        public String idle_session_timeout;
+
+        public Integer min_idle_session;
+
+        public Object client_metadata;
+
+        public Boolean bind_address_no_port;
+
+        public Boolean disable_tcp_keep_alive;
+
+        public Object domain_resolver;
+
+        public String netns;
+
+        public String tcp_keep_alive;
+
+        public String tcp_keep_alive_interval;
+
+    }
+
+    public static class Outbound_SnellOptions extends Outbound {
+
+        // Generate note: nested type DialerOptions
+        public String detour;
+
+        public String bind_interface;
+
+        public String inet4_bind_address;
+
+        public String inet6_bind_address;
+
+        public String protect_path;
+
+        public Integer routing_mark;
+
+        public Boolean reuse_addr;
+
+        public String connect_timeout;
+
+        public Boolean tcp_fast_open;
+
+        public Boolean tcp_multi_path;
+
+        public Boolean udp_fragment;
+
+        public String domain_strategy;
+
+        public String network_strategy;
+
+        public List<String> network_type;
+
+        public List<String> fallback_network_type;
+
+        public String fallback_delay;
+
+        // Generate note: nested type ServerOptions
+        public String server;
+
+        public Integer server_port;
+
+        // Snell specific options
+        public String psk;
+
+        public String userkey;
+
+        public Integer version;
+
+        public String network;
+
+        public String obfs_mode;
+
+        public String obfs_host;
+
+        public String mode;
+        public Boolean reuse;
+
+    }
+
+
+    public static class OptimisticDNSOptions extends SingBoxOption {
+
+        public Boolean enabled;
+
+        public String timeout;
+
+    }
+
+    public static class DomainResolveOptions extends SingBoxOption {
+
+        public String server;
+
+        public String strategy;
+
+        public Boolean disable_cache;
+
+        public Integer rewrite_ttl;
+
+        public String client_subnet;
+
+    }
+
+    public static class Outbound_NaiveOptions extends Outbound {
+
+        public String server;
+
+        public Integer server_port;
+
+        public String username;
+
+        public String password;
+
+        public Integer insecure_concurrency;
+
+        public Map<String, String> extra_headers;
+
+        public Boolean udp_over_tcp;
+
+        public Boolean quic;
+
+        public String quic_congestion_control;
+
+        public Long stream_receive_window;
+
+        public Long quic_session_receive_window;
+
+        public OutboundTLSOptions tls;
+
+        public String detour;
+
+        public String bind_interface;
+
+        public String inet4_bind_address;
+
+        public String inet6_bind_address;
+
+        public String protect_path;
+
+        public Integer routing_mark;
+
+        public Boolean reuse_addr;
+
+        public Boolean bind_address_no_port;
+
+        public String connect_timeout;
+
+        public Boolean tcp_fast_open;
+
+        public Boolean tcp_multi_path;
+
+        public String tcp_keep_alive;
+
+        public String tcp_keep_alive_interval;
+
+        public Boolean disable_tcp_keep_alive;
+
+        public Boolean udp_fragment;
+
+        public Object domain_resolver;
+
+        public String domain_strategy;
+
+        public String network_strategy;
+
+        public List<String> network_type;
+
+        public List<String> fallback_network_type;
+
+        public String fallback_delay;
+
+    }
+
+    public static class Outbound_TrustTunnelOptions extends Outbound {
+
+        public String server;
+
+        public Integer server_port;
+
+        public Object network;
+
+        public String username;
+
+        public String password;
+
+        public Boolean health_check;
+
+        public Boolean quic;
+
+        public String quic_congestion_control;
+
+        public OutboundTLSOptions tls;
+
+        public String detour;
+
+        public String bind_interface;
+
+        public String inet4_bind_address;
+
+        public String inet6_bind_address;
+
+        public String protect_path;
+
+        public Integer routing_mark;
+
+        public Boolean reuse_addr;
+
+        public Boolean bind_address_no_port;
+
+        public String connect_timeout;
+
+        public Boolean tcp_fast_open;
+
+        public Boolean tcp_multi_path;
+
+        public String tcp_keep_alive;
+
+        public String tcp_keep_alive_interval;
+
+        public Boolean disable_tcp_keep_alive;
+
+        public Boolean udp_fragment;
+
+        public Object domain_resolver;
+
+        public String domain_strategy;
+
+        public String network_strategy;
+
+        public List<String> network_type;
+
+        public List<String> fallback_network_type;
+
+        public String fallback_delay;
+
+    }
+
+public static class Endpoint extends SingBoxOption {
+
+        public String type;
+
+        public String tag;
+
+    }
+
+    public static class TailscaleSSHServerOptions extends SingBoxOption {
+
+        public Boolean enabled;
+
+    }
+
+    public static class Endpoint_TailscaleOptions extends Endpoint {
+
+        public String state_directory;
+
+        public String auth_key;
+
+        public String control_url;
+
+        public Boolean ephemeral;
+
+        public String hostname;
+
+        public Boolean accept_routes;
+
+        public String exit_node;
+
+        public Boolean exit_node_allow_lan_access;
+
+        public List<String> advertise_routes;
+
+        public Boolean advertise_exit_node;
+
+        public List<String> advertise_tags;
+
+        public Integer listen_port;
+
+        public String taildrop_directory;
+
+        public TailscaleSSHServerOptions ssh_server;
+
+        public Boolean system_interface;
+
+        public String system_interface_name;
+
+        public Integer system_interface_mtu;
+
+        public String udp_timeout;
+
+        public String detour;
+
+        public Object domain_resolver;
+
+
+        public Integer relay_server_port;
+
+        public List<String> relay_server_static_endpoints;
+
+        public Boolean on_demand;
+
+    }
+
+public static class OpenVPNControlWrapOptions extends SingBoxOption {
+
+        public String type;
+
+        public String key;
+
+        public Integer direction;
+
+    }
+
+    public static class OpenVPNOutboundTLSOptions extends SingBoxOption {
+
+        public Boolean enabled;
+
+        public String server_name;
+
+        public String server_name_type;
+
+        public List<String> remote_certificate_ku;
+
+        public List<String> remote_certificate_eku;
+
+        public String certificate;
+
+        public String client_certificate;
+
+        public String client_key;
+
+        public String peer_fingerprint;
+
+        public OpenVPNControlWrapOptions control_wrap;
+
+    }
+
+    public static class Endpoint_OpenVPNClientOptions extends Endpoint {
+
+        public String server;
+
+        public Integer server_port;
+
+        public String network;
+
+        public String username;
+
+        public String password;
+
+        public String cipher;
+
+        public List<String> data_ciphers;
+
+        public String auth;
+
+        public String compression;
+
+        public Boolean redirect_gateway;
+
+        public OpenVPNOutboundTLSOptions tls;
+
+        public String detour;
+
+        public Object domain_resolver;
+
+
+        public String udp_mapping;
+
+        public String udp_filtering;
+
+        public Integer udp_nat_max;
+
+        public Boolean on_demand;
+
+    }
+
+    public static class OpenConnectTLSOptions extends SingBoxOption {
+
+        public String peer_fingerprint;
+
+        public String certificate_authority;
+
+        public String client_certificate;
+
+        public String client_key;
+
+        public String client_key_password;
+
+        public String mca_certificate;
+
+        public String mca_key;
+
+        public String mca_key_password;
+
+    }
+
+    public static class Endpoint_OpenConnectOptions extends Endpoint {
+
+        public String server;
+
+        public String flavor;
+
+        public String username;
+
+        public String password;
+
+        public String auth_group;
+
+        public String reported_os;
+
+        public String user_agent;
+
+        public String local_hostname;
+
+        public Boolean allow_insecure_crypto;
+
+        public OpenConnectTLSOptions tls;
+
+        public String detour;
+
+        public Object domain_resolver;
+
+
+        public String cookie;
+
+        public OpenConnectTokenOptions token;
+
+        public String version;
+
+        public OpenConnectMobileOptions mobile;
+
+        public OpenConnectCSDOptions csd;
+
+        public OpenConnectHIPOptions hip;
+
+        public OpenConnectTNCCOptions tncc;
+
+        public OpenConnectFortinetHostCheckOptions fortinet_host_check;
+
+        public Boolean no_udp;
+
+        public Integer dtls_local_port;
+
+        public Boolean compression_disabled;
+
+        public String compression_mode;
+
+        public Boolean ipv6_disabled;
+
+        public Boolean http_keepalive_disabled;
+
+        public Boolean xml_post_disabled;
+
+        public Boolean external_auth_disabled;
+
+        public Boolean password_authentication_disabled;
+
+        public Boolean tcp_keep_alive_enabled;
+
+        public Boolean pfs;
+
+        public Integer mtu;
+
+        public Integer base_mtu;
+
+        public String dpd_interval;
+
+        public String reconnect_timeout;
+
+        public String trojan_interval;
+
+        public Integer queue_length;
+
+        public List<OpenConnectFormEntryOptions> form_entries;
+
+        public String udp_timeout;
+
+        public String udp_mapping;
+
+        public String udp_filtering;
+
+        public Integer udp_nat_max;
+
+        public Boolean on_demand;
+
+    }
+
+}

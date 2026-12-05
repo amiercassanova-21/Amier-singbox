@@ -1,0 +1,103 @@
+name: Format & Lint (ktlint & Go)
+
+on:
+  workflow_dispatch:
+    inputs:
+      auto_commit:
+        description: "Auto-commit formatted Kotlin and Go changes"
+        required: false
+        type: boolean
+        default: true
+  pull_request:
+    paths:
+      - "**/*.kt"
+      - "**/*.kts"
+      - "libcore/**/*.go"
+      - ".editorconfig"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: format-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  format:
+    name: Format Kotlin (ktlint) & Go (gofmt)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event_name == 'pull_request' && github.head_ref || github.ref_name }}
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Setup Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Load Go Version
+        run: |
+          source buildScript/lib/core/get_source_env.sh
+          echo "GO_VERSION=${GO_VERSION}" >> "$GITHUB_ENV"
+
+      - name: Setup Go
+        uses: actions/setup-go@v7
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          cache: false
+
+      - name: Install ktlint
+        run: |
+          curl -sSL "https://github.com/pinterest/ktlint/releases/latest/download/ktlint" -o /usr/local/bin/ktlint
+          chmod +x /usr/local/bin/ktlint
+          ktlint --version
+
+      - name: Format or Check Kotlin (ktlint)
+        run: |
+          TARGETS=(
+            "app/src/**/*.kt"
+            "buildSrc/src/**/*.kt"
+            "plugin/**/*.kt"
+            "**/*.kts"
+            "!**/build/**"
+          )
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            ktlint --format --editorconfig=.editorconfig "${TARGETS[@]}" || true
+          else
+            ktlint --editorconfig=.editorconfig "${TARGETS[@]}"
+          fi
+
+      - name: Format or Check Go (gofmt)
+        run: |
+          mapfile -t GO_FILES < <(find libcore -name '*.go' -not -path 'libcore/third_party/*' | sort)
+          if [ "${#GO_FILES[@]}" -eq 0 ]; then
+            echo "No Go files found."
+            exit 0
+          fi
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            gofmt -s -w "${GO_FILES[@]}"
+          else
+            UNFORMATTED=$(gofmt -s -l "${GO_FILES[@]}")
+            if [ -n "$UNFORMATTED" ]; then
+              echo "Unformatted Go files:"
+              echo "$UNFORMATTED"
+              exit 1
+            fi
+          fi
+
+      - name: Commit formatted changes
+        if: github.event_name == 'workflow_dispatch' && inputs.auto_commit
+        run: |
+          if [ -z "$(git status --porcelain)" ]; then
+            echo "No formatting changes to commit."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "style: format Kotlin and Go sources"
+          git push

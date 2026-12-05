@@ -1,0 +1,158 @@
+name: Build Xray Plugin APK
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'plugin/xray/**'
+      - 'buildScript/compile-xray.sh'
+      - 'buildScript/lib/core/get_source_env.sh'
+      - '.github/workflows/plugin-xray.yml'
+  workflow_dispatch:
+    inputs:
+      xray_version:
+        description: "Override XRAY_CORE_VERSION tag/commit (blank = use get_source_env.sh)"
+        required: false
+        type: string
+        default: ""
+      publish:
+        description: "Publish APK to GitHub Releases"
+        required: false
+        type: boolean
+        default: false
+
+concurrency:
+  group: plugin-xray-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build Xray Plugin APK
+    runs-on: ubuntu-latest
+    outputs:
+      artifact_name: ${{ steps.gradle_build.outputs.artifact_name }}
+      release_tag: ${{ steps.gradle_build.outputs.release_tag }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Resolve Xray Version
+        id: xray_ver
+        run: |
+          source buildScript/lib/core/get_source_env.sh
+          VER="${{ inputs.xray_version }}"
+          if [ -z "$VER" ]; then
+            VER="${XRAY_CORE_VERSION}"
+          fi
+          echo "version=${VER}" >> "$GITHUB_OUTPUT"
+          echo "go_version=${GO_VERSION:-stable}" >> "$GITHUB_OUTPUT"
+          echo ">> Xray version: ${VER} (Go: ${GO_VERSION:-stable})"
+
+      - name: Setup Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Xray Binary Cache
+        id: xray_cache
+        uses: actions/cache@v6
+        with:
+          path: |
+            plugin/xray/src/main/jniLibs/arm64-v8a/libxray.so
+            plugin/xray/src/main/jniLibs/armeabi-v7a/libxray.so
+            plugin/xray/src/main/jniLibs/x86/libxray.so
+            plugin/xray/src/main/jniLibs/x86_64/libxray.so
+          key: xray-plugin-bin-${{ steps.xray_ver.outputs.version }}-${{ hashFiles('buildScript/compile-xray.sh', 'buildScript/lib/core/get_source_env.sh') }}
+
+      - name: Setup Go
+        if: steps.xray_cache.outputs.cache-hit != 'true'
+        uses: actions/setup-go@v5
+        with:
+          go-version: ${{ steps.xray_ver.outputs.go_version }}
+
+      - name: Build Xray-core Binaries
+        if: steps.xray_cache.outputs.cache-hit != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          XRAY_CORE_VERSION: ${{ steps.xray_ver.outputs.version }}
+        run: |
+          bash buildScript/compile-xray.sh
+
+      - name: Gradle Dependencies Cache
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.gradle/caches/modules-2/files-2.1
+            ~/.gradle/wrapper
+          key: gradle-deps-${{ hashFiles('**/*.gradle.kts', 'gradle/wrapper/gradle-wrapper.properties') }}
+
+      - name: Build Plugin APK
+        id: gradle_build
+        env:
+          GH_TOKEN: ${{ github.token }}
+          XRAY_CORE_VERSION: ${{ steps.xray_ver.outputs.version }}
+        run: |
+          echo "sdk.dir=${ANDROID_HOME}" > local.properties
+          export LOCAL_PROPERTIES="${{ secrets.LOCAL_PROPERTIES }}"
+          if [ -n "${{ secrets.KEYSTORE_BASE64 }}" ]; then
+            printf '%s' "${{ secrets.KEYSTORE_BASE64 }}" | tr -d '\r\n ' | base64 --decode > release.keystore
+          fi
+          chmod +x gradlew
+          KEYSTORE_PASS="${{ secrets.KEYSTORE_PASS }}" ALIAS_NAME="${{ secrets.ALIAS_NAME }}" ALIAS_PASS="${{ secrets.ALIAS_PASS }}" ./gradlew :plugin:xray:assembleRelease
+          CLEAN_VER="${XRAY_CORE_VERSION#v}"
+          RELEASE_TAG="plugin-xray-${CLEAN_VER}"
+          ARTIFACT_NAME="MeowBox-Xray-Plugin-${CLEAN_VER}"
+          mkdir -p upload_apks
+          while IFS= read -r -d '' apk; do
+            base=$(basename "$apk")
+            case "$base" in
+              *arm64-v8a*) abi="arm64-v8a" ;;
+              *armeabi-v7a*) abi="armeabi-v7a" ;;
+              *x86_64*) abi="x86_64" ;;
+              *x86*) abi="x86" ;;
+              *) abi="universal" ;;
+            esac
+            cp "$apk" "upload_apks/MeowBox-Xray-Plugin-${CLEAN_VER}-${abi}.apk"
+          done < <(find plugin/xray/build/outputs/apk/release -name '*.apk' -print0)
+          ls -la upload_apks/*.apk
+          echo "artifact_name=${ARTIFACT_NAME}" >> "$GITHUB_OUTPUT"
+          echo "release_tag=${RELEASE_TAG}" >> "$GITHUB_OUTPUT"
+
+      - name: Upload Artifacts
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ steps.gradle_build.outputs.artifact_name }}
+          path: upload_apks/*.apk
+
+  publish:
+    name: Publish Xray Plugin Release
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.publish }}
+    runs-on: ubuntu-latest
+    needs: build
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Download Artifacts
+        uses: actions/download-artifact@v8
+        with:
+          name: ${{ needs.build.outputs.artifact_name }}
+          path: apks
+      - name: Publish Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ needs.build.outputs.release_tag }}
+        run: |
+          set -euo pipefail
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            gh release upload "$RELEASE_TAG" apks/*.apk --clobber
+          else
+            gh release create "$RELEASE_TAG" apks/*.apk \
+              --title "MeowBox Xray Plugin ${RELEASE_TAG#plugin-xray-}" \
+              --notes "Standalone Xray-core plugin APK for MeowBox (built from XTLS/Xray-core via get_source_env.sh)."
+          fi

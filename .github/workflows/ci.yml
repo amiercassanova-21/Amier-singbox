@@ -1,0 +1,95 @@
+name: CI
+on:
+  workflow_dispatch:
+jobs:
+  libcore:
+    name: Native Build (LibCore)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          submodules: recursive
+      - name: Setup Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+      - name: Build LibCore
+        uses: ./.github/actions/libcore
+  build:
+    name: Build OSS APK
+    runs-on: ubuntu-latest
+    needs:
+      - libcore
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          submodules: recursive
+      - name: Setup Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+      - name: Download LibCore Artifact
+        uses: actions/download-artifact@v8
+        with:
+          name: libcore-aar
+          path: app/libs
+      - name: HevTun Status
+        run: |
+          git submodule status hev-socks5-tunnel > hev_status
+          cat buildScript/compile-hevtun.sh | sha1sum >> hev_status
+      - name: HevTun Cache
+        uses: actions/cache@v6
+        with:
+          path: |
+            app/src/main/jniLibs/arm64-v8a/libhev-socks5-tunnel.so
+            app/src/main/jniLibs/armeabi-v7a/libhev-socks5-tunnel.so
+            app/src/main/jniLibs/x86/libhev-socks5-tunnel.so
+            app/src/main/jniLibs/x86_64/libhev-socks5-tunnel.so
+            app/src/main/jniLibs/arm64-v8a/libroottun.so
+            app/src/main/jniLibs/armeabi-v7a/libroottun.so
+            app/src/main/jniLibs/x86/libroottun.so
+            app/src/main/jniLibs/x86_64/libroottun.so
+          key: hevtun-${{ hashFiles('hev_status') }}
+      - name: Gradle Dependencies Cache
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.gradle/caches/modules-2/files-2.1
+            ~/.gradle/wrapper
+          key: gradle-deps-${{ hashFiles('**/*.gradle.kts', 'gradle/wrapper/gradle-wrapper.properties') }}
+      - name: Gradle Build
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ github.token }}
+          BUILD_PLUGIN: none
+        run: |
+          echo "sdk.dir=${ANDROID_HOME}" > local.properties
+          export LOCAL_PROPERTIES="${{ secrets.LOCAL_PROPERTIES }}"
+          bash run init action gradle
+          chmod +x gradlew
+          ./gradlew app:assembleOssDebug
+          VERSION_NAME=$(grep -E '^VERSION_NAME=' nb4a.properties | cut -d'=' -f2- | tr -d '\r')
+          ARTIFACT_VERSION="v${VERSION_NAME#v}"
+          mkdir -p upload_apks
+          while IFS= read -r -d '' apk; do
+            base=$(basename "$apk")
+            case "$base" in
+              *arm64-v8a*) abi="arm64-v8a" ;;
+              *armeabi-v7a*) abi="armeabi-v7a" ;;
+              *x86_64*) abi="x86_64" ;;
+              *x86*) abi="x86" ;;
+              *) abi="universal" ;;
+            esac
+            cp "$apk" "upload_apks/MeowBox-${ARTIFACT_VERSION}-${abi}-debug.apk"
+          done < <(find app/build/outputs/apk -name '*.apk' -print0)
+          ls -la upload_apks/*.apk
+          echo "ARTIFACT_VERSION=${ARTIFACT_VERSION}" >> "$GITHUB_ENV"
+      - name: Upload Artifacts
+        uses: actions/upload-artifact@v7
+        with:
+          name: MeowBox-${{ env.ARTIFACT_VERSION }}-debug
+          path: upload_apks/*.apk

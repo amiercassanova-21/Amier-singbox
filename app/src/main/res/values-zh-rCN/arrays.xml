@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string-array name="masterdnsvpn_resolver_balancing_entry">
+        <item>轮询</item>
+        <item>随机</item>
+        <item>最低丢包</item>
+        <item>最低延迟</item>
+        <item>综合评分</item>
+        <item>先丢包后延迟</item>
+        <item>最低丢包前排随机</item>
+        <item>最低丢包前排轮询</item>
+    </string-array>
+
+    <string-array name="masterdnsvpn_compression_entry">
+        <item>关闭</item>
+        <item>ZSTD</item>
+        <item>LZ4</item>
+        <item>ZLIB</item>
+    </string-array>
+
+    <string-array name="masterdnsvpn_encryption_method_entry">
+        <item>无</item>
+        <item>XOR</item>
+        <item>ChaCha20</item>
+        <item>AES-128-GCM</item>
+        <item>AES-192-GCM</item>
+        <item>AES-256-GCM</item>
+    </string-array>
+</resources>

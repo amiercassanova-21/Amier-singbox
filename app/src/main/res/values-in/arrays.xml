@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string-array name="masterdnsvpn_resolver_balancing_entry">
+        <item>Bergilir (Round Robin)</item>
+        <item>Acak</item>
+        <item>Packet loss paling kecil</item>
+        <item>Latensi paling rendah</item>
+        <item>Skor terbaik</item>
+        <item>Loss terendah lalu latensi</item>
+        <item>Acak dari loss terendah</item>
+        <item>Bergilir dari loss terendah</item>
+    </string-array>
+
+    <string-array name="masterdnsvpn_compression_entry">
+        <item>Mati</item>
+        <item>ZSTD</item>
+        <item>LZ4</item>
+        <item>ZLIB</item>
+    </string-array>
+
+    <string-array name="masterdnsvpn_encryption_method_entry">
+        <item>Tanpa enkripsi</item>
+        <item>XOR</item>
+        <item>ChaCha20</item>
+        <item>AES-128-GCM</item>
+        <item>AES-192-GCM</item>
+        <item>AES-256-GCM</item>
+    </string-array>
+</resources>
