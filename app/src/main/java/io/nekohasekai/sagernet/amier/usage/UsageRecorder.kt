@@ -41,6 +41,7 @@ object UsageRecorder {
             SagerDatabase.dailyUsageDao.add(dayKey(nowMs, ZoneId.systemDefault()), pendingRx, pendingTx)
             pendingTx = 0L
             pendingRx = 0L
+            QuotaGuard.check()
         } catch (e: Exception) {
             Logs.w(e)
         }

@@ -12,7 +12,7 @@ object AmierMenu {
         MenuEntry("amier_hotspot", MenuSection.HOTSPOT, comingSoon = true),
         MenuEntry("amier_host_to_ip", MenuSection.FEATURED, comingSoon = true),
         MenuEntry("menu_dashboard", MenuSection.FEATURED),
-        MenuEntry("amier_quota_reset", MenuSection.FEATURED, comingSoon = true),
+        MenuEntry("amier_quota_reset", MenuSection.FEATURED),
         MenuEntry("speed_test", MenuSection.FEATURED),
         MenuEntry("amier_apps_vpn", MenuSection.FEATURED),
         MenuEntry("stun_test", MenuSection.NETWORK),
