@@ -135,7 +135,13 @@ import io.nekohasekai.sagernet.amier.usage.monthPrefix
 import io.nekohasekai.sagernet.ui.apps.AppManagerActivity
 import java.time.ZoneId
 import io.nekohasekai.sagernet.amier.ui.shell.AmierDock
-import io.nekohasekai.sagernet.amier.ui.shell.InterimToolsScreen
+import io.nekohasekai.sagernet.amier.ui.tools.AmierToolsScreen
+import io.nekohasekai.sagernet.ui.WebDAVSettingsActivity
+import io.nekohasekai.sagernet.ui.tools.CellularNetworkActivity
+import io.nekohasekai.sagernet.ui.tools.NetworkInterfacesActivity
+import io.nekohasekai.sagernet.ui.tools.RuleSetMatchActivity
+import io.nekohasekai.sagernet.ui.tools.SpeedTestActivity
+import io.nekohasekai.sagernet.ui.tools.StunActivity
 import io.nekohasekai.sagernet.database.SagerDatabase
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Language
@@ -227,6 +233,7 @@ class MainActivity :
     private val selectedProxyFlow = MutableStateFlow(DataStore.selectedProxy)
     private val rateHistoryFlow = MutableStateFlow<List<Pair<Long, Long>>>(emptyList())
     private val amierPrefTick = MutableStateFlow(0)
+    private val toolsTabFlow = MutableStateFlow(0)
     private val detectedIpFlow = MutableStateFlow<String?>(null)
     private val enableClashApiFlow = MutableStateFlow(DataStore.enableClashAPI)
     private val profileRefreshSignal = MutableStateFlow(0)
@@ -484,10 +491,45 @@ class MainActivity :
                                 onOpenGroups = { currentDestination.value = MainDestination.GROUP },
                             )
 
-                            MainDestination.AMIER_TOOLS -> InterimToolsScreen(
-                                onOpen = { currentDestination.value = it },
-                                onOpenAppearance = { showAppearanceSheet = true },
-                            )
+                            MainDestination.AMIER_TOOLS -> AmierToolsScreen(onEntry = { entry ->
+                                fun startTool(cls: Class<*>) = startActivity(Intent(this@MainActivity, cls))
+                                fun go(dest: MainDestination) {
+                                    currentDestination.value = dest
+                                }
+                                when (entry.id) {
+                                    "menu_dashboard" -> if (clashApiEnabled) {
+                                        go(MainDestination.TRAFFIC)
+                                    } else {
+                                        showComposeSnackbar(getString(R.string.amier_dashboard_needs_api))
+                                    }
+                                    "speed_test" -> startTool(SpeedTestActivity::class.java)
+                                    "amier_apps_vpn" -> startTool(AppManagerActivity::class.java)
+                                    "stun_test" -> startTool(StunActivity::class.java)
+                                    "ruleset_match_title" -> startTool(RuleSetMatchActivity::class.java)
+                                    "cellular_network_title" -> startTool(CellularNetworkActivity::class.java)
+                                    "network_interfaces_title" -> startTool(NetworkInterfacesActivity::class.java)
+                                    "webdav_settings" -> startTool(WebDAVSettingsActivity::class.java)
+                                    "backup_groups_and_configurations", "backup_rules", "backup_settings",
+                                    "backup_import", "backup_to_webdav", "restore_from_webdav",
+                                    -> {
+                                        toolsTabFlow.value = 1
+                                        go(MainDestination.TOOLS)
+                                    }
+                                    "settings" -> go(MainDestination.SETTINGS)
+                                    "menu_route" -> go(MainDestination.ROUTE)
+                                    "menu_group" -> go(MainDestination.GROUP)
+                                    "menu_configuration" -> go(MainDestination.CONFIGURATION)
+                                    "ui_customization" -> {
+                                        showAppearanceSheet = true
+                                    }
+                                    "menu_log" -> go(MainDestination.LOGCAT)
+                                    "menu_about" -> go(MainDestination.ABOUT)
+                                    else -> {
+                                        if (entry.comingSoon) showComposeSnackbar(getString(R.string.amier_coming_soon))
+                                    }
+                                }
+                                Unit
+                            })
 
                             MainDestination.CONFIGURATION -> ConfigurationScreen(
                                 refreshSignal = refreshTick,
@@ -505,7 +547,10 @@ class MainActivity :
 
                             MainDestination.SETTINGS -> SettingsScreen(
                                 clashApiEnabled = clashApiEnabled,
-                                onOpenTools = { currentDestination.value = MainDestination.TOOLS },
+                                onOpenTools = {
+                                    toolsTabFlow.value = 0
+                                    currentDestination.value = MainDestination.TOOLS
+                                },
                                 onOpenLogcat = { currentDestination.value = MainDestination.LOGCAT },
                                 onOpenDashboard = { currentDestination.value = MainDestination.TRAFFIC },
                                 onOpenAbout = { currentDestination.value = MainDestination.ABOUT },
@@ -523,6 +568,7 @@ class MainActivity :
                             MainDestination.TOOLS -> CompositionLocalProvider(LocalBottomInset provides navBarInset) {
                                 ToolsScreen(
                                     onBack = backToSettings,
+                                    initialTab = toolsTabFlow.value,
                                     onShowMessage = { showComposeSnackbar(it) },
                                 )
                             }

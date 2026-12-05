@@ -107,9 +107,10 @@ private enum class WebDAVListMode {
 fun ToolsScreen(
     onBack: () -> Unit,
     onShowMessage: (String) -> Unit,
+    initialTab: Int = 0,
 ) {
     val context = LocalContext.current
-    var selectedTab by remember { mutableIntStateOf(0) }
+    var selectedTab by remember { mutableIntStateOf(initialTab) }
     var backupGroups by remember { mutableStateOf(true) }
     var backupRules by remember { mutableStateOf(true) }
     var backupSettings by remember { mutableStateOf(true) }
