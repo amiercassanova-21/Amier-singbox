@@ -126,6 +126,12 @@ import io.nekohasekai.sagernet.ktx.onMainDispatcher
 import io.nekohasekai.sagernet.ktx.parseProxies
 import io.nekohasekai.sagernet.ktx.readableMessage
 import io.nekohasekai.sagernet.amier.ui.shell.AmierBottomBar
+import io.nekohasekai.sagernet.amier.ui.home.HomeScreen
+import io.nekohasekai.sagernet.amier.ui.home.HomeUiState
+import io.nekohasekai.sagernet.amier.usage.dayKey
+import io.nekohasekai.sagernet.amier.usage.monthPrefix
+import io.nekohasekai.sagernet.ui.apps.AppManagerActivity
+import java.time.ZoneId
 import io.nekohasekai.sagernet.amier.ui.shell.AmierDock
 import io.nekohasekai.sagernet.amier.ui.shell.InterimToolsScreen
 import io.nekohasekai.sagernet.database.SagerDatabase
@@ -217,6 +223,7 @@ class MainActivity :
     private val txRateFlow = MutableStateFlow(0L)
     private val rxRateFlow = MutableStateFlow(0L)
     private val selectedProxyFlow = MutableStateFlow(DataStore.selectedProxy)
+    private val rateHistoryFlow = MutableStateFlow<List<Pair<Long, Long>>>(emptyList())
     private val detectedIpFlow = MutableStateFlow<String?>(null)
     private val enableClashApiFlow = MutableStateFlow(DataStore.enableClashAPI)
     private val profileRefreshSignal = MutableStateFlow(0)
@@ -319,19 +326,35 @@ class MainActivity :
         val detectedIp by detectedIpFlow.collectAsState()
         val selectedId by selectedProxyFlow.collectAsState()
         var serverName by remember { mutableStateOf<String?>(null) }
+        var groupName by remember { mutableStateOf<String?>(null) }
+        val rateHistory by rateHistoryFlow.collectAsState()
+        val usageZone = remember { ZoneId.systemDefault() }
+        val usageNow = System.currentTimeMillis()
+        val todayKey = dayKey(usageNow, usageZone)
+        val monthKey = monthPrefix(usageNow, usageZone)
+        val todayUsage by remember(todayKey) { SagerDatabase.dailyUsageDao.observeDay(todayKey) }
+            .collectAsState(initial = null)
+        val monthUsage by remember(monthKey) { SagerDatabase.dailyUsageDao.observeMonth(monthKey) }
+            .collectAsState(initial = 0L)
         var dockTesting by remember { mutableStateOf(false) }
         var dockPingMs by remember { mutableStateOf<Int?>(null) }
         var connectedSince by remember { mutableStateOf<Long?>(null) }
         var elapsedText by remember { mutableStateOf<String?>(null) }
 
         LaunchedEffect(selectedId, refreshTick) {
-            serverName = withContext(Dispatchers.IO) {
-                runCatching { SagerDatabase.proxyDao.getById(selectedId)?.displayName() }.getOrNull()
+            val names = withContext(Dispatchers.IO) {
+                runCatching {
+                    val entity = SagerDatabase.proxyDao.getById(selectedId)
+                    entity?.displayName() to entity?.let { SagerDatabase.groupDao.getById(it.groupId)?.displayName() }
+                }.getOrNull()
             }
+            serverName = names?.first
+            groupName = names?.second
         }
         LaunchedEffect(isConnected) {
             if (!isConnected) {
                 detectedIpFlow.value = null
+                rateHistoryFlow.value = emptyList()
                 dockPingMs = null
                 connectedSince = null
                 elapsedText = null
@@ -422,7 +445,26 @@ class MainActivity :
                         modifier = Modifier.fillMaxSize(),
                     ) { target ->
                         when (target) {
-                            MainDestination.HOME -> Box(Modifier.fillMaxSize())
+                            MainDestination.HOME -> HomeScreen(
+                                state = HomeUiState(
+                                    connected = isConnected,
+                                    todayBytes = todayUsage?.let { it.rx + it.tx } ?: 0L,
+                                    monthBytes = monthUsage,
+                                    rxRate = rxRate,
+                                    txRate = txRate,
+                                    rateHistory = rateHistory,
+                                    modeLabel = stringResource(R.string.amier_mode_manual),
+                                    exitIp = detectedIp,
+                                    dnsLabel = DataStore.remoteDns.substringAfter("://").substringBefore("/").ifBlank { DataStore.remoteDns },
+                                    profileLabel = groupName ?: "—",
+                                ),
+                                onOpenSettings = { currentDestination.value = MainDestination.SETTINGS },
+                                onKillSwitch = {
+                                    runCatching { startActivity(Intent(android.provider.Settings.ACTION_VPN_SETTINGS)) }
+                                },
+                                onApps = { startActivity(Intent(this@MainActivity, AppManagerActivity::class.java)) },
+                                onAdvanced = { currentDestination.value = MainDestination.AMIER_TOOLS },
+                            )
 
                             MainDestination.PROXY -> ConfigurationScreen(
                                 refreshSignal = refreshTick,
@@ -861,6 +903,7 @@ class MainActivity :
     override fun cbSpeedUpdate(stats: SpeedDisplayData) {
         txRateFlow.value = stats.txRateProxy
         rxRateFlow.value = stats.rxRateProxy
+        rateHistoryFlow.value = (rateHistoryFlow.value + (stats.rxRateProxy to stats.txRateProxy)).takeLast(60)
     }
 
     override suspend fun cbTrafficUpdate(data: TrafficDataBatch) {

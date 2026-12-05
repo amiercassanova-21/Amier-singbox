@@ -1,0 +1,385 @@
+package io.nekohasekai.sagernet.amier.ui.home
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Apps
+import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.Shield
+import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import io.nekohasekai.sagernet.R
+import io.nekohasekai.sagernet.amier.format.formatAmount
+import io.nekohasekai.sagernet.amier.format.formatRate
+import io.nekohasekai.sagernet.amier.ui.theme.LocalAmierPalette
+import io.nekohasekai.sagernet.ui.components.dialogs.AppDialog
+import io.nekohasekai.sagernet.ui.components.dialogs.DialogCancelButton
+import io.nekohasekai.sagernet.ui.components.dialogs.DialogConfirmButton
+import io.nekohasekai.sagernet.ui.components.navigation.LocalBottomInset
+
+/** Data Beranda. `rateHistory` = pasangan (unduh, unggah) byte/detik, terlama dulu. */
+data class HomeUiState(
+    val connected: Boolean,
+    val todayBytes: Long,
+    val monthBytes: Long,
+    val rxRate: Long,
+    val txRate: Long,
+    val rateHistory: List<Pair<Long, Long>>,
+    val modeLabel: String,
+    val exitIp: String?,
+    val dnsLabel: String,
+    val profileLabel: String,
+)
+
+@Composable
+fun HomeScreen(
+    state: HomeUiState,
+    onOpenSettings: () -> Unit,
+    onKillSwitch: () -> Unit,
+    onApps: () -> Unit,
+    onAdvanced: () -> Unit,
+) {
+    val palette = LocalAmierPalette.current
+    var showKillSwitchInfo by remember { mutableStateOf(false) }
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(palette.background)
+            .statusBarsPadding()
+            .verticalScroll(rememberScrollState())
+            .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = LocalBottomInset.current + 12.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Header(onOpenSettings)
+        UsageCard(state)
+        SpeedCard(state)
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            InfoTile(stringResource(R.string.amier_mode_group), state.modeLabel, Modifier.weight(1f))
+            InfoTile(
+                stringResource(R.string.amier_exit_ip),
+                if (state.connected) state.exitIp ?: "—" else "—",
+                Modifier.weight(1f),
+            )
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            InfoTile(stringResource(R.string.amier_dns), state.dnsLabel, Modifier.weight(1f))
+            InfoTile(stringResource(R.string.amier_profile), state.profileLabel, Modifier.weight(1f))
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Shortcut(
+                Icons.Rounded.Shield,
+                stringResource(R.string.amier_kill_switch),
+                stringResource(R.string.amier_kill_switch_desc),
+                Modifier.weight(1f),
+            ) { showKillSwitchInfo = true }
+            Shortcut(
+                Icons.Rounded.Apps,
+                stringResource(R.string.amier_apps_vpn),
+                stringResource(R.string.amier_apps_vpn_desc),
+                Modifier.weight(1f),
+                onApps,
+            )
+            Shortcut(
+                Icons.Rounded.Tune,
+                stringResource(R.string.amier_tools_advanced),
+                stringResource(R.string.amier_advanced_desc),
+                Modifier.weight(1f),
+                onAdvanced,
+            )
+        }
+    }
+
+    if (showKillSwitchInfo) {
+        AppDialog(
+            icon = Icons.Rounded.Shield,
+            title = stringResource(R.string.amier_kill_switch),
+            onDismiss = { showKillSwitchInfo = false },
+            text = { Text(stringResource(R.string.amier_kill_switch_dialog)) },
+            confirmButton = {
+                DialogConfirmButton(
+                    label = stringResource(R.string.amier_open_settings),
+                    onClick = {
+                        showKillSwitchInfo = false
+                        onKillSwitch()
+                    },
+                )
+            },
+            dismissButton = {
+                DialogCancelButton(
+                    label = stringResource(android.R.string.cancel),
+                    onClick = { showKillSwitchInfo = false },
+                )
+            },
+        )
+    }
+}
+
+@Composable
+private fun Header(onOpenSettings: () -> Unit) {
+    val palette = LocalAmierPalette.current
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Image(
+            painter = painterResource(R.drawable.amier_logo),
+            contentDescription = null,
+            modifier = Modifier.size(34.dp),
+        )
+        Spacer(Modifier.width(10.dp))
+        Text(
+            text = stringResource(R.string.amier_brand),
+            color = palette.text,
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier.weight(1f),
+        )
+        Box(
+            modifier = Modifier
+                .size(44.dp)
+                .clip(RoundedCornerShape(14.dp))
+                .background(palette.card)
+                .clickable(onClick = onOpenSettings),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                Icons.Rounded.Settings,
+                contentDescription = stringResource(R.string.settings),
+                tint = palette.muted,
+                modifier = Modifier.size(22.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun Card(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    val palette = LocalAmierPalette.current
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(20.dp))
+            .background(palette.card)
+            .padding(16.dp),
+    ) { content() }
+}
+
+@Composable
+private fun UsageCard(state: HomeUiState) {
+    val palette = LocalAmierPalette.current
+    Card {
+        Column {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    stringResource(R.string.amier_data_usage),
+                    color = palette.muted,
+                    style = MaterialTheme.typography.labelLarge,
+                    modifier = Modifier.weight(1f),
+                )
+                StatusBadge(state.connected)
+            }
+            Spacer(Modifier.height(10.dp))
+            Row(verticalAlignment = Alignment.Bottom) {
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(R.string.amier_today), color = palette.muted, style = MaterialTheme.typography.labelMedium)
+                    val (num, unit) = formatAmount(state.todayBytes)
+                    Row(verticalAlignment = Alignment.Bottom) {
+                        Text(num, color = palette.text, style = MaterialTheme.typography.displayMedium, fontWeight = FontWeight.Bold)
+                        Spacer(Modifier.width(4.dp))
+                        Text(
+                            unit,
+                            color = palette.muted,
+                            style = MaterialTheme.typography.titleLarge,
+                            modifier = Modifier.padding(bottom = 6.dp),
+                        )
+                    }
+                }
+                Column(horizontalAlignment = Alignment.End) {
+                    Text(stringResource(R.string.amier_this_month), color = palette.muted, style = MaterialTheme.typography.labelMedium)
+                    val (num, unit) = formatAmount(state.monthBytes)
+                    Text(
+                        "$num $unit",
+                        color = palette.text,
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.padding(bottom = 6.dp),
+                    )
+                }
+            }
+            Spacer(Modifier.height(6.dp))
+            Text(stringResource(R.string.amier_usage_note), color = palette.muted, style = MaterialTheme.typography.labelSmall)
+        }
+    }
+}
+
+@Composable
+private fun StatusBadge(connected: Boolean) {
+    val palette = LocalAmierPalette.current
+    val color = if (connected) palette.success else palette.muted
+    Row(
+        modifier = Modifier
+            .clip(RoundedCornerShape(50))
+            .background(color.copy(alpha = 0.14f))
+            .padding(horizontal = 10.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.size(6.dp).clip(CircleShape).background(color))
+        Spacer(Modifier.width(6.dp))
+        Text(
+            stringResource(if (connected) R.string.amier_state_connected else R.string.amier_inactive),
+            color = color,
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = FontWeight.SemiBold,
+        )
+    }
+}
+
+@Composable
+private fun SpeedCard(state: HomeUiState) {
+    val palette = LocalAmierPalette.current
+    Card {
+        Column {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    stringResource(R.string.amier_speed),
+                    color = palette.muted,
+                    style = MaterialTheme.typography.labelLarge,
+                    modifier = Modifier.weight(1f),
+                )
+                if (state.connected) {
+                    RateLabel("↓ " + formatRate(state.rxRate), palette.chartDown)
+                    Spacer(Modifier.width(10.dp))
+                    RateLabel("↑ " + formatRate(state.txRate), palette.chartUp)
+                }
+            }
+            Spacer(Modifier.height(10.dp))
+            if (state.connected) {
+                SpeedChart(state.rateHistory, palette.chartDown, palette.chartUp)
+            } else {
+                Box(Modifier.fillMaxWidth().height(110.dp), contentAlignment = Alignment.Center) {
+                    Text(stringResource(R.string.amier_speed_idle), color = palette.muted, style = MaterialTheme.typography.bodyMedium)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun RateLabel(text: String, dot: Color) {
+    val palette = LocalAmierPalette.current
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(7.dp).clip(CircleShape).background(dot))
+        Spacer(Modifier.width(5.dp))
+        Text(text, color = palette.text, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+    }
+}
+
+/** Dua garis (unduh & unggah), skala bersama dari nilai tertinggi. */
+@Composable
+private fun SpeedChart(history: List<Pair<Long, Long>>, down: Color, up: Color) {
+    Canvas(Modifier.fillMaxWidth().height(110.dp)) {
+        if (history.size < 2) return@Canvas
+        val max = history.maxOf { maxOf(it.first, it.second) }.coerceAtLeast(1L).toFloat()
+        val stepX = size.width / (history.size - 1)
+        val stroke = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
+        fun line(pick: (Pair<Long, Long>) -> Long, color: Color) {
+            val path = Path()
+            history.forEachIndexed { i, p ->
+                val pt = Offset(i * stepX, size.height - pick(p) / max * size.height * 0.92f)
+                if (i == 0) path.moveTo(pt.x, pt.y) else path.lineTo(pt.x, pt.y)
+            }
+            drawPath(path, color, style = stroke)
+        }
+        line({ it.second }, up)
+        line({ it.first }, down)
+    }
+}
+
+@Composable
+private fun InfoTile(label: String, value: String, modifier: Modifier = Modifier) {
+    val palette = LocalAmierPalette.current
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(16.dp))
+            .background(palette.card)
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+    ) {
+        Text(label, color = palette.muted, style = MaterialTheme.typography.labelMedium)
+        Spacer(Modifier.height(2.dp))
+        Text(
+            value,
+            color = palette.text,
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+@Composable
+private fun Shortcut(
+    icon: ImageVector,
+    title: String,
+    desc: String,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
+    val palette = LocalAmierPalette.current
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(16.dp))
+            .background(palette.card)
+            .clickable(onClick = onClick)
+            .padding(12.dp),
+    ) {
+        Icon(icon, contentDescription = null, tint = palette.accent, modifier = Modifier.size(22.dp))
+        Spacer(Modifier.height(8.dp))
+        Text(
+            title,
+            color = palette.text,
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Text(desc, color = palette.muted, style = MaterialTheme.typography.labelSmall, maxLines = 2, minLines = 2)
+    }
+}

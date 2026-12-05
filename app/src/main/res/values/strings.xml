@@ -1852,4 +1852,24 @@
     <string name="amier_no_server">No server selected</string>
     <string name="amier_tools_advanced">Advanced</string>
     <string name="amier_appearance">Appearance</string>
+    <string name="amier_brand">amier·singbox</string>
+    <string name="amier_data_usage">Data usage</string>
+    <string name="amier_today">Today</string>
+    <string name="amier_this_month">This month</string>
+    <string name="amier_usage_note">Kept even after disconnecting</string>
+    <string name="amier_inactive">Inactive</string>
+    <string name="amier_speed">Speed</string>
+    <string name="amier_speed_idle">Connect to see live speed</string>
+    <string name="amier_mode_group">Group mode</string>
+    <string name="amier_exit_ip">Exit IP</string>
+    <string name="amier_dns">DNS</string>
+    <string name="amier_profile">Profile</string>
+    <string name="amier_mode_manual">Manual</string>
+    <string name="amier_kill_switch">Kill switch</string>
+    <string name="amier_kill_switch_desc">Block internet if VPN drops</string>
+    <string name="amier_kill_switch_dialog">Android manages the kill switch. On the next screen, tap the gear next to Amier Singbox, then turn on \"Always-on VPN\" and \"Block connections without VPN\".</string>
+    <string name="amier_open_settings">Open settings</string>
+    <string name="amier_apps_vpn">VPN apps</string>
+    <string name="amier_apps_vpn_desc">Pick apps that use VPN</string>
+    <string name="amier_advanced_desc">All tools &amp; settings</string>
 </resources>
