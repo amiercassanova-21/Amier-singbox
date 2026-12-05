@@ -1840,4 +1840,7 @@
     <string name="protocol_providers">Protocol Core Providers</string>
     <string name="protocol_providers_summary">Choose sing-box or plugin core (Xray-core, Hysteria2, Juicity, Naive) per protocol</string>
 
+    <!-- Amier Singbox -->
+    <string name="amier_accent">Amier</string>
+    <string name="amier_font_family">Amier (Sora + Inter)</string>
 </resources>

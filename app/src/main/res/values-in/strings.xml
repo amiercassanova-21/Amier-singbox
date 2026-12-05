@@ -1688,4 +1688,7 @@
     <string name="protocol_providers">Penyedia Core Protokol</string>
     <string name="protocol_providers_summary">Pilih core sing-box atau plugin (Xray-core, Hysteria2, Juicity, Naive) per protokol</string>
 
+    <!-- Amier Singbox -->
+    <string name="amier_accent">Amier</string>
+    <string name="amier_font_family">Amier (Sora + Inter)</string>
 </resources>

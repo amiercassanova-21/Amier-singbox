@@ -14,6 +14,7 @@ import java.io.FileOutputStream
 enum class AppFontFamily(
     @StringRes val labelRes: Int,
 ) {
+    AMIER(R.string.amier_font_family),
     SYSTEM(R.string.ui_font_family_system),
     SANS_SERIF(R.string.ui_font_family_sans),
     SERIF(R.string.ui_font_family_serif),
@@ -88,6 +89,7 @@ fun resolveComposeFontFamily(
     context: Context,
     family: AppFontFamily,
 ): FontFamily = when (family) {
+    AppFontFamily.AMIER -> io.nekohasekai.sagernet.amier.ui.theme.AmierInter
     AppFontFamily.SYSTEM -> FontFamily.Default
     AppFontFamily.SANS_SERIF -> FontFamily.SansSerif
     AppFontFamily.SERIF -> FontFamily.Serif

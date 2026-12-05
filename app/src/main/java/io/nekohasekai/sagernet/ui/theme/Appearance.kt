@@ -39,6 +39,7 @@ enum class AccentPalette(
     @StringRes val labelRes: Int,
     val seed: Color,
 ) {
+    AMIER(R.string.amier_accent, Color(0xFF7CC8FF)),
     DEFAULT(R.string.ui_accent_default, Color(0xFF415F91)),
     OLIVE(R.string.ui_accent_olive, Color(0xFF4A672D)),
     PINK(R.string.ui_accent_pink, Color(0xFFB94073)),
@@ -183,14 +184,14 @@ fun Float.contrastLabel(context: Context): String {
 }
 
 data class AppearanceSettings(
-    val mode: ThemeMode = ThemeMode.SYSTEM,
-    val dynamicColor: Boolean = true,
-    val accent: AccentPalette = AccentPalette.DEFAULT,
+    val mode: ThemeMode = ThemeMode.DARK,
+    val dynamicColor: Boolean = false,
+    val accent: AccentPalette = AccentPalette.AMIER,
     val amoled: Boolean = false,
     val blur: Boolean = true,
     val barEffect: BarEffect = BarEffect.BLUR,
     val navigationBarStyle: NavigationBarStyle = NavigationBarStyle.FLOATING,
-    val fontFamily: AppFontFamily = AppFontFamily.SYSTEM,
+    val fontFamily: AppFontFamily = AppFontFamily.AMIER,
     val customFontName: String = "",
     val customFontRevision: Int = 0,
     val iconStyle: IconStyle = IconStyle.FILLED,
