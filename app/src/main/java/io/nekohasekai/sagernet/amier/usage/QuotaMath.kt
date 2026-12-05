@@ -51,7 +51,9 @@ fun effectivePeriod(periodSum: Long, effectiveStart: String, base: ResetBase?): 
     if (base != null && base.day == effectiveStart) (periodSum - base.bytes).coerceAtLeast(0L) else periodSum
 
 /** true = periode sama dengan bulan kalender (label "Bulan ini"). */
-fun isCalendarMonth(resetDay: Int, periodStartKey: String, effectiveStartKey: String): Boolean = false
+fun isCalendarMonth(resetDay: Int, periodStartKey: String, effectiveStartKey: String): Boolean =
+    resetDay == 1 && periodStartKey == effectiveStartKey
 
 /** Teks isian batas dalam GB ("3", "0.5"); kosong = tanpa batas. */
-fun gbInputText(bytes: Long): String = "x"
+fun gbInputText(bytes: Long): String =
+    if (bytes <= 0L) "" else "%.2f".format(java.util.Locale.US, bytes / 1073741824.0).trimEnd('0').trimEnd('.')

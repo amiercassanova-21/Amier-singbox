@@ -131,6 +131,7 @@ import io.nekohasekai.sagernet.amier.ui.quota.AmierQuotaScreen
 import io.nekohasekai.sagernet.amier.usage.currentQuotaPeriod
 import io.nekohasekai.sagernet.amier.usage.effectivePeriod
 import io.nekohasekai.sagernet.amier.usage.effectiveToday
+import io.nekohasekai.sagernet.amier.usage.isCalendarMonth
 import androidx.compose.material.icons.rounded.BarChart
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -469,7 +470,7 @@ class MainActivity :
                                     monthBytes = effectivePeriod(periodUsage, quotaPeriod.effectiveStartKey, quotaPeriod.base),
                                     dailyLimit = DataStore.amierQuotaDailyLimit,
                                     monthlyLimit = DataStore.amierQuotaMonthlyLimit,
-                                    periodLabel = if (DataStore.amierQuotaResetDay == 1 && quotaPeriod.base == null) {
+                                    periodLabel = if (isCalendarMonth(DataStore.amierQuotaResetDay, quotaPeriod.periodStartKey, quotaPeriod.effectiveStartKey)) {
                                         null
                                     } else {
                                         stringResource(

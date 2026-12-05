@@ -42,6 +42,7 @@ import io.nekohasekai.sagernet.R
 import io.nekohasekai.sagernet.amier.format.formatAmount
 import io.nekohasekai.sagernet.amier.ui.theme.LocalAmierPalette
 import io.nekohasekai.sagernet.amier.usage.currentQuotaPeriod
+import io.nekohasekai.sagernet.amier.usage.gbInputText
 import io.nekohasekai.sagernet.database.DataStore
 import io.nekohasekai.sagernet.database.SagerDatabase
 import io.nekohasekai.sagernet.ktx.runOnDefaultDispatcher
@@ -52,13 +53,6 @@ import io.nekohasekai.sagernet.ui.components.dialogs.DialogDestructiveButton
 import io.nekohasekai.sagernet.ui.components.navigation.LocalBottomInset
 
 private const val GB = 1024L * 1024L * 1024L
-
-/** Teks GB untuk isian ("3", "0.5"); kosong = tanpa batas. */
-private fun gbText(bytes: Long): String {
-    if (bytes <= 0L) return ""
-    val gb = bytes.toDouble() / GB
-    return if (gb == Math.floor(gb)) gb.toLong().toString() else "%.2f".format(java.util.Locale.US, gb).trimEnd('0')
-}
 
 /** null = isian tidak sah; 0 = tanpa batas. Menerima koma atau titik desimal. */
 private fun parseGb(text: String): Long? {
@@ -157,7 +151,7 @@ fun AmierQuotaScreen(onShowMessage: (String) -> Unit) {
     }
 
     editLimit?.let { monthly ->
-        var text by remember(monthly) { mutableStateOf(gbText(if (monthly) monthlyLimit else dailyLimit)) }
+        var text by remember(monthly) { mutableStateOf(gbInputText(if (monthly) monthlyLimit else dailyLimit)) }
         var error by remember(monthly) { mutableStateOf(false) }
         AppDialog(
             title = stringResource(if (monthly) R.string.amier_quota_monthly_limit else R.string.amier_quota_daily_limit),
