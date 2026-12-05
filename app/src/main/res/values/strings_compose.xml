@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="search">Search</string>
+    <string name="not_set">Not set</string>
+    <string name="action_invert_selections">Invert selections</string>
+    <string name="connection_test_finished">Connection test finished</string>
+    <string name="duplicate">Duplicate</string>
+    <string name="removed">Removed %1$d</string>
+    <string name="backup_imported">Backup imported</string>
+    <string name="route_domain">Domain</string>
+    <string name="route_ip">Destination IP</string>
+    <string name="route_port">Destination Port</string>
+    <string name="route_source">Source IP</string>
+    <string name="route_source_port">Source Port</string>
+    <string name="route_ruleset">Rule-set</string>
+    <string name="route_network">Network</string>
+    <string name="route_protocol">Protocol</string>
+    <string name="route_outbound">Outbound</string>
+    <string name="service_mode_transproxy">Transparent Proxy</string>
+</resources>

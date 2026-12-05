@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <style name="Theme.MeowBox" parent="Theme.AppCompat.DayNight.NoActionBar">
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar" tools:targetApi="O_MR1">true</item>
+        <item name="android:enforceNavigationBarContrast" tools:targetApi="Q">false</item>
+        <item name="android:forceDarkAllowed" tools:targetApi="Q">false</item>
+        <item name="android:windowAnimationStyle">@style/MeowBoxActivityAnimation</item>
+    </style>
+
+    <style name="MeowBoxActivityAnimation" parent="@android:style/Animation.Activity">
+        <item name="android:activityOpenEnterAnimation">@anim/shared_axis_x_enter</item>
+        <item name="android:activityOpenExitAnimation">@anim/shared_axis_x_exit</item>
+        <item name="android:activityCloseEnterAnimation">@anim/shared_axis_x_pop_enter</item>
+        <item name="android:activityCloseExitAnimation">@anim/shared_axis_x_pop_exit</item>
+    </style>
+
+    <style name="Theme.MeowBox.Dialog" parent="Theme.AppCompat.DayNight.Dialog.Alert">
+        <item name="windowNoTitle">true</item>
+    </style>
+
+    <style name="Theme.MeowBox.Starting" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">?android:colorBackground</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_meowbox_splash</item>
+        <item name="windowSplashScreenAnimationDuration">600</item>
+        <item name="postSplashScreenTheme">@style/Theme.MeowBox</item>
+    </style>
+</resources>

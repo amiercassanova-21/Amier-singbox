@@ -1,0 +1,176 @@
+name: Release Build
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release Tag"
+        required: true
+      publish:
+        description: "Publish: If want ignore"
+        required: false
+jobs:
+  libcore:
+    name: Native Build (LibCore)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          submodules: recursive
+      - name: Build LibCore
+        uses: ./.github/actions/libcore
+  build:
+    name: Build OSS APK
+    runs-on: ubuntu-latest
+    needs:
+      - libcore
+    outputs:
+      artifact_name: ${{ steps.gradle_build.outputs.artifact_name }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          submodules: recursive
+      - name: Download LibCore Artifact
+        uses: actions/download-artifact@v8
+        with:
+          name: libcore-aar
+          path: app/libs
+      - name: HevTun Status
+        run: |
+          git submodule status hev-socks5-tunnel > hev_status
+          cat buildScript/compile-hevtun.sh | sha1sum >> hev_status
+      - name: HevTun Cache
+        uses: actions/cache@v6
+        with:
+          path: |
+            app/src/main/jniLibs/arm64-v8a/libhev-socks5-tunnel.so
+            app/src/main/jniLibs/arm64-v8a/libroottun.so
+          key: hevtun-${{ hashFiles('hev_status') }}
+      - name: Gradle Dependencies Cache
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.gradle/caches/modules-2/files-2.1
+            ~/.gradle/wrapper
+          key: gradle-deps-${{ hashFiles('**/*.gradle.kts', 'gradle/wrapper/gradle-wrapper.properties') }}
+      - name: Require signing secrets
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
+          ALIAS_NAME: ${{ secrets.ALIAS_NAME }}
+          ALIAS_PASS: ${{ secrets.ALIAS_PASS }}
+        run: |
+          missing=""
+          for v in KEYSTORE_BASE64 KEYSTORE_PASS ALIAS_NAME ALIAS_PASS; do
+            [ -n "${!v}" ] || missing="$missing $v"
+          done
+          if [ -n "$missing" ]; then
+            echo "::error::Secret tanda tangan belum diisi:$missing"
+            exit 1
+          fi
+      - name: Gradle Build
+        id: gradle_build
+        env:
+          BUILD_PLUGIN: none
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.event.inputs.tag }}
+        run: |
+          echo "sdk.dir=${ANDROID_HOME}" > local.properties
+          export LOCAL_PROPERTIES="${{ secrets.LOCAL_PROPERTIES }}"
+          bash run init action gradle
+          if [ -n "${{ secrets.KEYSTORE_BASE64 }}" ]; then
+            printf '%s' "${{ secrets.KEYSTORE_BASE64 }}" | tr -d '\r\n ' | base64 --decode > release.keystore
+          fi
+          chmod +x gradlew
+          KEYSTORE_PASS="${{ secrets.KEYSTORE_PASS }}" ALIAS_NAME="${{ secrets.ALIAS_NAME }}" ALIAS_PASS="${{ secrets.ALIAS_PASS }}" ./gradlew app:assembleOssRelease
+          VERSION_NAME=$(grep -E '^VERSION_NAME=' nb4a.properties | cut -d'=' -f2- | tr -d '\r')
+          VER="${RELEASE_TAG:-v${VERSION_NAME#v}}"
+          ARTIFACT_NAME="AmierSingbox-${VER}"
+          mkdir -p upload_apks
+          while IFS= read -r -d '' apk; do
+            base=$(basename "$apk")
+            case "$base" in
+              *arm64-v8a*) abi="arm64-v8a" ;;
+              *armeabi-v7a*) abi="armeabi-v7a" ;;
+              *x86_64*) abi="x86_64" ;;
+              *x86*) abi="x86" ;;
+              *) abi="universal" ;;
+            esac
+            cp "$apk" "upload_apks/AmierSingbox-${VER}-${abi}.apk"
+          done < <(find app/build/outputs/apk -name '*.apk' -print0)
+          ls -la upload_apks/*.apk
+          echo "artifact_name=${ARTIFACT_NAME}" >> "$GITHUB_OUTPUT"
+      - name: Verify APK
+        run: |
+          set -euo pipefail
+          BT="$(ls -d "${ANDROID_HOME}"/build-tools/* | sort -V | tail -1)"
+          for apk in upload_apks/*.apk; do
+            badging="$("$BT/aapt2" dump badging "$apk")"
+            pkg="$(grep -m1 '^package:' <<<"$badging")"
+            echo "$apk -> $pkg"
+            grep -qE "^package: name='com\.amier\.singbox'" <<<"$pkg"
+            abis="$(unzip -l "$apk" | awk '{print $4}' | grep '^lib/' | cut -d/ -f2 | sort -u | tr '\n' ' ')"
+            echo "$apk -> ABI: ${abis}"
+            test "$abis" = "arm64-v8a "
+            "$BT/apksigner" verify "$apk"
+          done
+      - name: Upload Artifacts
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ steps.gradle_build.outputs.artifact_name }}
+          path: upload_apks/*.apk
+  publish:
+    name: Publish Release
+    if: github.event.inputs.publish != 'y'
+    runs-on: ubuntu-latest
+    needs: build
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Download Artifacts
+        uses: actions/download-artifact@v8
+        with:
+          name: ${{ needs.build.outputs.artifact_name }}
+          path: artifacts
+      - name: Prepare APKs
+        run: |
+          mkdir -p apks
+          find artifacts -name "*.apk" -exec cp {} apks/ \;
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.event.inputs.tag }}
+        run: |
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            gh release delete "$RELEASE_TAG" --yes --cleanup-tag || true
+          fi
+          gh release create "$RELEASE_TAG" apks/*.apk \
+            --title "Amier Singbox $RELEASE_TAG" \
+            --generate-notes
+      - name: Kirim ke Telegram
+        continue-on-error: true
+        env:
+          TG_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TG_CHAT: ${{ secrets.TELEGRAM_CHAT_ID }}
+          RELEASE_TAG: ${{ github.event.inputs.tag }}
+          REPO: ${{ github.repository }}
+        run: |
+          if [ -z "$TG_TOKEN" ] || [ -z "$TG_CHAT" ]; then echo "Secret Telegram belum diisi: dilewati."; exit 0; fi
+          export RELEASE_URL="https://github.com/$REPO/releases/tag/$RELEASE_TAG"
+          export DL_BASE="https://github.com/$REPO/releases/download/$RELEASE_TAG"
+          export LINK="$RELEASE_URL"
+          PREV=$(git tag --sort=-creatordate | grep -E '^v[0-9]' | grep -vx "$RELEASE_TAG" | head -1 || true)
+          if [ -n "$PREV" ]; then
+            BODY=$(git log --no-merges --format='• %s' "$PREV..HEAD" | head -10)
+          else
+            BODY="• Rilis pertama Amier Singbox"
+          fi
+          export BODY
+          export TITLE="<b>Amier Singbox ${RELEASE_TAG}</b>"
+          export TAGS="#AmierSingbox"
+          bash .github/telegram-send.sh apks/*.apk
