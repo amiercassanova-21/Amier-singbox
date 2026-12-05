@@ -49,3 +49,9 @@ fun effectivePeriodStart(periodStartKey: String, base: ResetBase?): String =
 /** Pemakaian periode ([periodSum] = jumlah hari ≥ [effectiveStart]) setelah dikurangi dasar reset. */
 fun effectivePeriod(periodSum: Long, effectiveStart: String, base: ResetBase?): Long =
     if (base != null && base.day == effectiveStart) (periodSum - base.bytes).coerceAtLeast(0L) else periodSum
+
+/** true = periode sama dengan bulan kalender (label "Bulan ini"). */
+fun isCalendarMonth(resetDay: Int, periodStartKey: String, effectiveStartKey: String): Boolean = false
+
+/** Teks isian batas dalam GB ("3", "0.5"); kosong = tanpa batas. */
+fun gbInputText(bytes: Long): String = "x"

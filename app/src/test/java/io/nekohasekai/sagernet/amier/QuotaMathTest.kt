@@ -5,6 +5,8 @@ import io.nekohasekai.sagernet.amier.usage.ResetBase
 import io.nekohasekai.sagernet.amier.usage.effectivePeriod
 import io.nekohasekai.sagernet.amier.usage.effectivePeriodStart
 import io.nekohasekai.sagernet.amier.usage.effectiveToday
+import io.nekohasekai.sagernet.amier.usage.gbInputText
+import io.nekohasekai.sagernet.amier.usage.isCalendarMonth
 import io.nekohasekai.sagernet.amier.usage.nextReset
 import io.nekohasekai.sagernet.amier.usage.periodStart
 import io.nekohasekai.sagernet.amier.usage.quotaLevel
@@ -47,4 +49,14 @@ class QuotaMathTest {
     @Test fun resetLamaDiabaikan() = assertEquals("2026-12-15", effectivePeriodStart("2026-12-15", base))
     @Test fun periodeDikurangiDasar() = assertEquals(2_300L, effectivePeriod(3_000L, "2026-12-06", base))
     @Test fun periodeTanpaReset() = assertEquals(3_000L, effectivePeriod(3_000L, "2026-11-15", null))
+
+    // Review: label kembali "Bulan ini" setelah reset manual lama terlewati
+    @Test fun labelBulanIniSetelahResetLama() = assertEquals(true, isCalendarMonth(1, "2026-12-01", "2026-12-01"))
+    @Test fun labelPeriodeSaatResetBulanIni() = assertEquals(false, isCalendarMonth(1, "2026-12-01", "2026-12-06"))
+    @Test fun labelPeriodeTanggalLain() = assertEquals(false, isCalendarMonth(15, "2026-11-15", "2026-11-15"))
+
+    // Review: isian GB tidak tampil "2."
+    @Test fun gbBulat() = assertEquals("2", gbInputText(2L * 1024 * 1024 * 1024 - 1))
+    @Test fun gbDesimal() = assertEquals("0.5", gbInputText(512L * 1024 * 1024))
+    @Test fun gbKosong() = assertEquals("", gbInputText(0L))
 }
