@@ -1713,12 +1713,11 @@
     <string name="amier_dns">DNS</string>
     <string name="amier_profile">Profil</string>
     <string name="amier_mode_manual">Manual</string>
-    <string name="amier_kill_switch">Kill switch</string>
-    <string name="amier_kill_switch_desc">Blokir internet saat VPN putus</string>
-    <string name="amier_kill_switch_dialog">Kill switch diatur oleh Android. Di layar berikutnya, ketuk ikon gerigi di samping Amier Singbox, lalu aktifkan \"VPN selalu aktif\" dan \"Blokir koneksi tanpa VPN\".</string>
-    <string name="amier_open_settings">Buka pengaturan</string>
     <string name="amier_apps_vpn">Aplikasi VPN</string>
     <string name="amier_apps_vpn_desc">Pilih aplikasi lewat VPN</string>
+    <string name="amier_metacubexd">MetaCubeXD</string>
+    <string name="amier_metacubexd_desc">Pantau koneksi &amp; trafik</string>
+    <string name="amier_cellular_desc">Info sinyal &amp; tipe jaringan</string>
     <string name="amier_advanced_desc">Semua alat &amp; setelan</string>
     <string name="amier_select_mode">Mode pemilihan</string>
     <string name="amier_mode_best_ping">Best Ping</string>

@@ -31,7 +31,7 @@ Amier Singbox adalah aplikasi VPN Android yang memakai **mesin sing-box lengkap*
 - Host to IP.
 - Dashboard ala MetaCubeXD (tertanam).
 - Impor akun: tempel link, QR, URL langganan, file `.json`.
-- Pintasan cepat di Beranda: Kill switch, Aplikasi lewat VPN (split tunnel), Lanjutan.
+- Pintasan cepat di Beranda: MetaCubeXD, Menu jaringan seluler, Lanjutan.
 - Tema gelap & terang; bahasa Indonesia & Inggris.
 
 **Sasaran (Tahap 2)**
@@ -81,7 +81,7 @@ Fokus utama = **kuota**.
 - **Kartu kuota (hero):** angka besar **Hari ini** (kiri), angka kecil **Bulan ini** (kanan), badge status Terhubung/Tidak aktif. Bilah progres berlabel "Bulan ini · terpakai / batas" bila batas diatur; bila tidak ada batas, bilah disembunyikan dan hanya tampil angka (lihat §8.4). Keterangan: "reset tgl N · tetap tercatat walau diputus".
 - **Grafik kecepatan (lebar):** dua garis — unduh & unggah — dengan keterangan warna dan angka ↓/↑ (rata kanan, berdampingan). Saat terputus grafik disembunyikan.
 - **Tile status (2×2):** Mode grup, IP keluar, DNS, Profil.
-- **Pintasan cepat (3):** Kill switch, Aplikasi lewat VPN (split tunnel), Lanjutan. Ini jalan pintas ke fitur yang biasanya ada di Pengaturan.
+- **Pintasan cepat (3):** MetaCubeXD, Menu jaringan seluler, Lanjutan. Ini jalan pintas ke fitur yang biasanya ada di Pengaturan.
 - **Dock sambung** + navigasi.
 
 ### 7.2 Proxy
@@ -141,8 +141,9 @@ Diakses dari ikon gerigi di Beranda. Berisi: Tampilan (tema gelap/terang/ikuti s
 - Tempel link (vless/vmess/trojan/hysteria2), Pindai QR, URL langganan (perbarui otomatis), Impor file `.json`. Converter web **tidak** dimasukkan.
 
 ### 8.9 Pintasan Beranda
-- **Kill switch:** blokir internet bila VPN putus. Android tidak mengizinkan aplikasi menyalakannya sendiri, jadi pintasan ini menjelaskan singkat lalu **membuka Setelan VPN sistem** (`Settings.ACTION_VPN_SETTINGS`) tempat pengguna mengaktifkan "VPN selalu aktif" + "Blokir koneksi tanpa VPN" *(K3)*.
-- **Aplikasi lewat VPN (split tunnel):** pilih aplikasi mana yang lewat VPN / langsung.
+- **MetaCubeXD:** buka dasbor pemantau koneksi & trafik (perlu Clash API aktif; bila belum, muncul pesan untuk mengaktifkannya di Pengaturan).
+- **Menu jaringan seluler:** buka diagnostik jaringan seluler Android & pilihan tipe jaringan.
+- *(Diubah 6 Des 2026 atas permintaan pemilik: menggantikan pintasan Kill switch dan Aplikasi lewat VPN. Aplikasi lewat VPN tetap ada di tab Alat; Kill switch tetap bisa diatur di Setelan VPN Android.)*
 - **Lanjutan:** buka Mode Lanjutan / Pengaturan.
 
 ## 9. Keamanan & privasi

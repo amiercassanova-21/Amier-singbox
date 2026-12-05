@@ -21,18 +21,14 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Apps
+import androidx.compose.material.icons.rounded.Dashboard
 import androidx.compose.material.icons.rounded.Settings
-import androidx.compose.material.icons.rounded.Shield
+import androidx.compose.material.icons.rounded.SignalCellularAlt
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -52,9 +48,6 @@ import io.nekohasekai.sagernet.R
 import io.nekohasekai.sagernet.amier.format.formatAmount
 import io.nekohasekai.sagernet.amier.format.formatRate
 import io.nekohasekai.sagernet.amier.ui.theme.LocalAmierPalette
-import io.nekohasekai.sagernet.ui.components.dialogs.AppDialog
-import io.nekohasekai.sagernet.ui.components.dialogs.DialogCancelButton
-import io.nekohasekai.sagernet.ui.components.dialogs.DialogConfirmButton
 import io.nekohasekai.sagernet.ui.components.navigation.LocalBottomInset
 
 /** Data Beranda. `rateHistory` = pasangan (unduh, unggah) byte/detik, terlama dulu. */
@@ -75,12 +68,11 @@ data class HomeUiState(
 fun HomeScreen(
     state: HomeUiState,
     onOpenSettings: () -> Unit,
-    onKillSwitch: () -> Unit,
-    onApps: () -> Unit,
+    onDashboard: () -> Unit,
+    onCellular: () -> Unit,
     onAdvanced: () -> Unit,
 ) {
     val palette = LocalAmierPalette.current
-    var showKillSwitchInfo by remember { mutableStateOf(false) }
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -107,17 +99,18 @@ fun HomeScreen(
         }
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Shortcut(
-                Icons.Rounded.Shield,
-                stringResource(R.string.amier_kill_switch),
-                stringResource(R.string.amier_kill_switch_desc),
+                Icons.Rounded.Dashboard,
+                stringResource(R.string.amier_metacubexd),
+                stringResource(R.string.amier_metacubexd_desc),
                 Modifier.weight(1f),
-            ) { showKillSwitchInfo = true }
+                onDashboard,
+            )
             Shortcut(
-                Icons.Rounded.Apps,
-                stringResource(R.string.amier_apps_vpn),
-                stringResource(R.string.amier_apps_vpn_desc),
+                Icons.Rounded.SignalCellularAlt,
+                stringResource(R.string.cellular_network_title),
+                stringResource(R.string.amier_cellular_desc),
                 Modifier.weight(1f),
-                onApps,
+                onCellular,
             )
             Shortcut(
                 Icons.Rounded.Tune,
@@ -127,30 +120,6 @@ fun HomeScreen(
                 onAdvanced,
             )
         }
-    }
-
-    if (showKillSwitchInfo) {
-        AppDialog(
-            icon = Icons.Rounded.Shield,
-            title = stringResource(R.string.amier_kill_switch),
-            onDismiss = { showKillSwitchInfo = false },
-            text = { Text(stringResource(R.string.amier_kill_switch_dialog)) },
-            confirmButton = {
-                DialogConfirmButton(
-                    label = stringResource(R.string.amier_open_settings),
-                    onClick = {
-                        showKillSwitchInfo = false
-                        onKillSwitch()
-                    },
-                )
-            },
-            dismissButton = {
-                DialogCancelButton(
-                    label = stringResource(android.R.string.cancel),
-                    onClick = { showKillSwitchInfo = false },
-                )
-            },
-        )
     }
 }
 
