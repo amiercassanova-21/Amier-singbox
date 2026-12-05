@@ -102,7 +102,7 @@ dependencies {
     implementation("org.yaml:snakeyaml:2.7")
     implementation("com.jakewharton:process-phoenix:3.0.0")
     implementation("com.esotericsoftware:kryo:5.7.1")
-    implementation("com.google.guava:guava:31.0.1-android")
+    implementation("com.google.guava:guava:33.8.0-android")
     implementation("org.ini4j:ini4j:0.5.4")
 
     val libsuVersion = "6.0.0"
