@@ -38,7 +38,7 @@ sealed interface UpdateCheckResult {
 
 object AppUpdateManager {
     private const val RELEASES_API_URL =
-        "https://api.github.com/repos/HatsuneMikuUwU/MeowBox/releases?per_page=20"
+        "https://api.github.com/repos/amiercassanova-21/Amier-singbox/releases?per_page=20"
     private const val CONNECT_TIMEOUT_MS = 15_000
     private const val READ_TIMEOUT_MS = 20_000
 
@@ -77,7 +77,7 @@ object AppUpdateManager {
                 connectTimeout = CONNECT_TIMEOUT_MS
                 readTimeout = READ_TIMEOUT_MS
                 setRequestProperty("Accept", "application/vnd.github+json")
-                setRequestProperty("User-Agent", "MeowBox/${BuildConfig.VERSION_NAME}")
+                setRequestProperty("User-Agent", "AmierSingbox/${BuildConfig.VERSION_NAME}")
             }
             val code = conn.responseCode
             if (code !in 200..299) {
@@ -131,7 +131,7 @@ object AppUpdateManager {
         val updatesDir = File(context.cacheDir, "updates").apply { mkdirs() }
         updatesDir.listFiles()?.forEach { it.delete() }
 
-        val safeName = (release.apkFileName ?: "MeowBox-${release.tagName}.apk")
+        val safeName = (release.apkFileName ?: "AmierSingbox-${release.tagName}.apk")
             .replace(Regex("[^A-Za-z0-9._-]"), "_")
         val target = File(updatesDir, safeName)
 
@@ -140,7 +140,7 @@ object AppUpdateManager {
             instanceFollowRedirects = true
             connectTimeout = CONNECT_TIMEOUT_MS
             readTimeout = 30_000
-            setRequestProperty("User-Agent", "MeowBox/${BuildConfig.VERSION_NAME}")
+            setRequestProperty("User-Agent", "AmierSingbox/${BuildConfig.VERSION_NAME}")
         }
         try {
             val code = conn.responseCode
@@ -220,7 +220,7 @@ object AppUpdateManager {
             name = obj.optString("name").ifBlank { tag },
             body = obj.optString("body").trim(),
             htmlUrl = obj.optString("html_url").ifBlank {
-                "https://github.com/HatsuneMikuUwU/MeowBox/releases/tag/$tag"
+                "https://github.com/amiercassanova-21/Amier-singbox/releases/tag/$tag"
             },
             isPrerelease = prerelease,
             apkDownloadUrl = matchedAsset?.optString("browser_download_url")?.takeIf { it.isNotBlank() },
