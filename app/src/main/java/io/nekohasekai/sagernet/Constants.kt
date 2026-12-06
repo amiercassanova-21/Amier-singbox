@@ -125,6 +125,8 @@ object Key {
     const val AMIER_QUOTA_BASE_BYTES = "amierQuotaResetBaseBytes"
     const val AMIER_QUOTA_NOTIFIED_DAILY = "amierQuotaNotifiedDaily"
     const val AMIER_QUOTA_NOTIFIED_MONTHLY = "amierQuotaNotifiedMonthly"
+    const val AMIER_HOST_SOURCE = "amierHostLookupSource"
+    const val AMIER_HOST_HISTORY = "amierHostLookupHistory"
     const val PROFILE_NAME = "profileName"
     const val PROFILE_GROUP = "profileGroup"
     const val PROFILE_CURRENT = "profileCurrent"

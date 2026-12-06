@@ -58,6 +58,10 @@ object DataStore : OnPreferenceDataStoreChangeListener {
     var amierQuotaNotifiedDaily by configurationStore.string(Key.AMIER_QUOTA_NOTIFIED_DAILY)
     var amierQuotaNotifiedMonthly by configurationStore.string(Key.AMIER_QUOTA_NOTIFIED_MONTHLY)
 
+    // Amier Host to IP: sumber DNS terakhir (nama enum) dan riwayat (satu host per baris).
+    var amierHostSource by configurationStore.string(Key.AMIER_HOST_SOURCE) { "SYSTEM" }
+    var amierHostHistory by configurationStore.string(Key.AMIER_HOST_HISTORY)
+
     // only in bg process
     var vpnService: VpnService? = null
     var baseService: BaseService.Interface? = null
