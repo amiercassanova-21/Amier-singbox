@@ -89,11 +89,11 @@ object StablePingMonitor {
         val list = members(selected)
         synchronized(this) { samples.keys.retainAll(list.map { it.id }.toSet()) }
         if (list.isEmpty()) return
-        testProfiles(SagerNet.application, list, ProfileTestMode.URL) { e ->
+        testProfiles(SagerNet.application, list, ProfileTestMode.URL, onEach = { e ->
             synchronized(this) {
                 samples[e.id] = StablePing.push(samples[e.id].orEmpty(), if (e.status == 1) e.ping else -1)
             }
-        }
+        })
         val choice = synchronized(this) {
             lastRoundAt = System.currentTimeMillis()
             StablePing.choose(HashMap(samples), selected, DataStore.amierStableSwitch)
