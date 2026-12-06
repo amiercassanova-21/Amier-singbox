@@ -23,4 +23,7 @@ interface LockedProfileDao {
 
     @Query("INSERT OR REPLACE INTO amier_locked(profileId, body, fingerprint) VALUES(:profileId, :body, :fingerprint)")
     fun put(profileId: Long, body: String, fingerprint: String)
+
+    @Query("DELETE FROM amier_locked")
+    fun reset()
 }

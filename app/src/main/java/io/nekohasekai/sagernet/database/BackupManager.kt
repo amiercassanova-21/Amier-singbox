@@ -1,5 +1,7 @@
 package io.nekohasekai.sagernet.database
 
+import io.nekohasekai.sagernet.amier.lock.LockedBackup
+import io.nekohasekai.sagernet.amier.lock.LockedProfile
 import android.os.Parcelable
 import android.util.Base64
 import io.nekohasekai.sagernet.SagerNet
@@ -34,6 +36,7 @@ object BackupManager {
         val assets: List<AssetEntity>?,
         val rules: List<RuleEntity>?,
         val settings: List<KeyValuePair>?,
+        val locked: List<LockedProfile>? = null,
     ) {
         val hasGroupsAndConfig: Boolean get() = groups != null || profiles != null || assets != null
         val hasRules: Boolean get() = rules != null
@@ -82,6 +85,9 @@ object BackupManager {
                         }
                     },
                 )
+                // Amier: isi tersegel config terkunci ikut dicadangkan.
+                val profileIds = SagerDatabase.proxyDao.getAll().map { it.id }.toSet()
+                put(LockedBackup.KEY, LockedBackup.toJson(LockedBackup.rowsFor(SagerDatabase.lockedProfileDao.all(), profileIds)))
                 put(
                     "groups",
                     JSONArray().apply {
@@ -149,6 +155,8 @@ object BackupManager {
             }
         }
 
+        val locked = root.optJSONArray(LockedBackup.KEY)?.let { LockedBackup.fromJson(it) }
+
         val assets = root.optJSONArray("assets")?.let { arr ->
             List(arr.length()) { i ->
                 assetFromJson(arr.getJSONObject(i))
@@ -190,6 +198,7 @@ object BackupManager {
             assets = assets,
             rules = rules,
             settings = settings,
+            locked = locked,
         )
     }
 
@@ -224,6 +233,11 @@ object BackupManager {
                 val profilesToInsert = payload.profiles.orEmpty()
                 if (profilesToInsert.isNotEmpty()) {
                     SagerDatabase.proxyDao.insert(profilesToInsert)
+                }
+                // Amier: baris kunci lama tidak berlaku lagi; pulihkan yang ada di cadangan.
+                SagerDatabase.lockedProfileDao.reset()
+                LockedBackup.rowsFor(payload.locked, profilesToInsert.map { it.id }.toSet()).forEach {
+                    SagerDatabase.lockedProfileDao.put(it.profileId, it.body, it.fingerprint)
                 }
             }
             if (payload.assets != null) {
