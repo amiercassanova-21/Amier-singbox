@@ -3,6 +3,7 @@ package io.nekohasekai.sagernet.fmt
 import android.widget.Toast
 import io.nekohasekai.sagernet.*
 import io.nekohasekai.sagernet.bg.VpnService
+import io.nekohasekai.sagernet.amier.hotspot.AmierHotspot
 import io.nekohasekai.sagernet.database.DataStore
 import io.nekohasekai.sagernet.database.ProxyEntity
 import io.nekohasekai.sagernet.database.ProxyEntity.Companion.TYPE_CONFIG
@@ -385,6 +386,19 @@ fun buildConfig(
                     }
                 },
             )
+            // Amier: Bagikan via Hotspot — proxy tanpa login di semua antarmuka (sama seperti mixed).
+            if (!forExport) AmierHotspot.activeInbounds().forEach { (hotspotTag, hotspotPort) ->
+                inbounds.add(
+                    Inbound_MixedOptions().apply {
+                        type = "mixed"
+                        tag = hotspotTag
+                        listen = "0.0.0.0"
+                        listen_port = hotspotPort
+                        domain_strategy = genDomainStrategy(DataStore.resolveDestination)
+                        sniff = needSniff
+                    },
+                )
+            }
             val localDnsPort = DataStore.localDnsPort
             if (localDnsPort in 1..65535) {
                 inbounds.add(
@@ -808,7 +822,7 @@ fun buildConfig(
 
             route.rules.add(
                 Rule_DefaultOptions().apply {
-                    inbound = listOf(TAG_MIXED)
+                    inbound = listOf(TAG_MIXED) + AmierHotspot.activeInbounds().map { it.first }
                     outbound = mainProxyTag
                 },
             )
@@ -1299,6 +1313,11 @@ fun buildConfig(
                     action = "reject"
                 },
             )
+            // Amier: inbound hotspot hanya untuk perangkat di jaringan lokal (tolak loopback & publik).
+            if (!forExport) {
+                val hotspotTags = AmierHotspot.activeInbounds().map { it.first }
+                if (hotspotTags.isNotEmpty()) route.rules.addAll(0, AmierHotspot.guardRules(hotspotTags))
+            }
             if (DataStore.localDnsPort in 1..65535) {
                 route.rules.add(
                     0,
