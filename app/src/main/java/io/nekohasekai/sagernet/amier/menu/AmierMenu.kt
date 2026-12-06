@@ -9,7 +9,7 @@ data class MenuEntry(val id: String, val section: MenuSection, val comingSoon: B
 /** Isi layar Alat — semua alat & layar lama MeowBox tetap terjangkau dari sini. */
 object AmierMenu {
     val entries: List<MenuEntry> = listOf(
-        MenuEntry("amier_hotspot", MenuSection.HOTSPOT, comingSoon = true),
+        MenuEntry("amier_hotspot", MenuSection.HOTSPOT),
         MenuEntry("amier_host_to_ip", MenuSection.FEATURED),
         MenuEntry("menu_dashboard", MenuSection.FEATURED),
         MenuEntry("amier_quota_reset", MenuSection.FEATURED),
