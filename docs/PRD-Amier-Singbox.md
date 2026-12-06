@@ -113,6 +113,7 @@ Fokus utama = **kuota**.
   - Skor = rata-rata ping + penalti untuk jitter (lonjakan) + penalti untuk paket hilang.
   - Pilih skor terbaik; **pindah akun hanya bila kandidat baru jelas lebih baik** (ambang bawaan: selisih skor > 15%) agar tidak bolak-balik berganti.
   - Semua angka ambang bisa diubah di Mode Lanjutan.
+  - *(Dibuat di Fase 2d, 6 Des 2026: tes tiap 3 menit saat layar menyala, maks. 10 akun, 5 sampel terakhir, skor = rata-rata + jitter + 500 ms × proporsi gagal, pindah bila > 15% lebih baik. Ambang belum bisa diatur — nilai bawaan dulu.)*
 - **Load Balance (dasar di Fase 1):** membagi koneksi bergiliran ke beberapa akun. Ternyata MeowBox **sudah punya** balancer bawaan (round-robin, `libcore/plugin/balancer`), jadi Fase 1 memakainya lewat grup internal "Amier Otomatis". Penyempurnaan (bobot, strategi lain) tetap di Tahap 2 bila diperlukan. *(Keputusan K7, Fase 1.)*
 
 ### 8.3 Kuota tersimpan (fitur khas)

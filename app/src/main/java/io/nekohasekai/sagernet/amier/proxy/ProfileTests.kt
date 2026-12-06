@@ -39,7 +39,7 @@ suspend fun testProfiles(
             async {
                 sem.withPermit {
                     val updated = testOne(context, entity, mode, timeoutMs, testUrl)
-                    SagerDatabase.proxyDao.updateProxy(updated)
+                    SagerDatabase.proxyDao.updateTestResult(updated.id, updated.status, updated.ping, updated.error)
                     onEach(updated)
                 }
             }

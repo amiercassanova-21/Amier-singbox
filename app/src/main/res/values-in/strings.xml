@@ -1799,7 +1799,7 @@
     <string name="amier_mode_load_balance">Load Balance</string>
     <string name="amier_mode_manual_desc">Manual — Anda memilih sendiri akun yang dipakai. Ketuk salah satu kartu di bawah.</string>
     <string name="amier_mode_best_ping_desc">Best Ping — otomatis memakai akun dengan ping terkecil dan pindah bila melambat.</string>
-    <string name="amier_mode_stable_ping_desc">Ping Stabil — memilih ping kecil yang jarang melonjak. Segera hadir.</string>
+    <string name="amier_mode_stable_ping_desc">Ping Stabil — saat layar menyala, menguji akun tiap 3 menit dan memakai ping rendah yang jarang melonjak; pindah hanya bila akun lain jelas lebih baik (pindah pertama setelah ±10 menit).</string>
     <string name="amier_mode_load_balance_desc">Load Balance — membagi koneksi bergiliran ke semua akun.</string>
     <string name="amier_soon">Segera</string>
     <string name="amier_all_profiles">Semua profil</string>

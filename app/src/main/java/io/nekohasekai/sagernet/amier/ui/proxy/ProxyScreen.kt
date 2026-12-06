@@ -204,7 +204,7 @@ fun ProxyScreen(
     }
 
     fun select(entity: ProxyEntity) {
-        val wasAuto = mode == SelectMode.BEST_PING || mode == SelectMode.LOAD_BALANCE
+        val wasAuto = mode != SelectMode.MANUAL
         if (wasAuto) {
             mode = SelectMode.MANUAL
             DataStore.amierSelectMode = SelectMode.MANUAL.ordinal
@@ -448,12 +448,9 @@ fun ProxyScreen(
                         Picker(palette, stringResource(R.string.amier_select_mode), modeLabel(mode)) { modeOpen = true }
                         DropdownMenu(expanded = modeOpen, onDismissRequest = { modeOpen = false }) {
                             SelectMode.entries.forEach { m ->
-                                val soon = m == SelectMode.STABLE_PING
                                 DropdownMenuItem(
                                     text = { Text(modeLabel(m)) },
-                                    enabled = !soon,
                                     trailingIcon = when {
-                                        soon -> ({ Text(stringResource(R.string.amier_soon), style = MaterialTheme.typography.labelSmall) })
                                         m == mode -> ({ Icon(Icons.Rounded.Check, null) })
                                         else -> null
                                     },
