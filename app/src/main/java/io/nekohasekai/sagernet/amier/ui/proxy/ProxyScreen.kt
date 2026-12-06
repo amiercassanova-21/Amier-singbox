@@ -769,7 +769,7 @@ private fun AccountCard(
                 MenuItem(stringResource(R.string.share_qr_nfc)) { menu = false; onShareQr() }
                 MenuItem(stringResource(R.string.action_export_clipboard)) { menu = false; onCopyLink() }
                 MenuItem(stringResource(R.string.duplicate)) { menu = false; onDuplicate() }
-                if (AmierLock.isAvailable && entity.haveStandardLink()) {
+                if (AmierLock.isAvailable && entity.haveStandardLink() && !entity.toStdLink().startsWith("sn://")) {
                     MenuItem(stringResource(R.string.amier_locked_copy)) { menu = false; onCopyLocked() }
                 }
             }

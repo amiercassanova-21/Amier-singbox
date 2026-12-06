@@ -31,8 +31,12 @@ object StablePingMonitor {
     fun start(scope: CoroutineScope) {
         job?.cancel()
         job = scope.launch(Dispatchers.IO) {
+            var since = System.currentTimeMillis()
             while (isActive) {
-                delay(StablePing.clampIntervalMinutes(DataStore.amierStableInterval) * 60_000L)
+                // Cek tiap 15 detik agar perubahan jeda di Pengaturan langsung berlaku.
+                delay(15_000L)
+                if (!StablePing.roundDue(System.currentTimeMillis() - since, DataStore.amierStableInterval)) continue
+                since = System.currentTimeMillis()
                 try {
                     if (DataStore.amierSelectMode != SelectMode.STABLE_PING.ordinal) {
                         reset()
