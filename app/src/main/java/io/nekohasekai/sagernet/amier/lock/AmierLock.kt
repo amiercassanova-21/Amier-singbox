@@ -4,7 +4,6 @@ import android.util.Base64
 import androidx.room.InvalidationTracker
 import io.nekohasekai.sagernet.BuildConfig
 import io.nekohasekai.sagernet.SagerNet
-import io.nekohasekai.sagernet.database.ProfileManager
 import io.nekohasekai.sagernet.database.ProxyEntity
 import io.nekohasekai.sagernet.database.SagerDatabase
 import io.nekohasekai.sagernet.fmt.AbstractBean
@@ -80,14 +79,30 @@ object AmierLock {
         return full
     }
 
-    /** Impor satu link `cslock://` ke grup; true bila berhasil. Panggil di luar thread utama. */
-    suspend fun import(link: String, groupId: Long): Boolean {
+    // Bean hasil impor cslock:// yang menunggu disimpan (identitas objek → isi tersegel).
+    private val pending = java.util.Collections.synchronizedMap(java.util.IdentityHashMap<AbstractBean, String>())
+
+    /**
+     * Untuk parseProxies: buka link `cslock://` menjadi bean yang SUDAH disamarkan dan catat isi
+     * tersegelnya; null bila kunci tidak ada / link rusak. Disimpan lewat [onProfileCreated].
+     */
+    fun parseLocked(link: String): AbstractBean? {
         val body = LockedLink.body(link)
-        val redacted = openBody(body)?.let { LockRedact.redact(it) } ?: return false
-        val entity = ProfileManager.createProfile(groupId, redacted)
-        SagerDatabase.lockedProfileDao.put(entity.id, body, LockedLink.fingerprint(entity.type, redacted.serverAddress, redacted.serverPort))
+        val redacted = openBody(body)?.let { LockRedact.redact(it) } ?: return null
+        synchronized(pending) {
+            if (pending.size > 200) pending.clear()
+            pending[redacted] = body
+        }
+        return redacted
+    }
+
+    /** Dari ProfileManager.createProfile: ambil isi tersegel milik bean ini (bila ada). */
+    fun takePending(bean: AbstractBean): String? = pending.remove(bean)
+
+    /** Simpan baris kunci untuk profil yang baru dibuat. */
+    fun saveRow(entity: ProxyEntity, body: String, raw: AbstractBean) {
+        SagerDatabase.lockedProfileDao.put(entity.id, body, LockedLink.fingerprint(entity.type, raw.serverAddress, raw.serverPort))
         tableAt = 0L
-        return true
     }
 
     /** Segel link akun biasa menjadi `cslock://`; null bila kunci tidak tersedia / link tidak standar. */

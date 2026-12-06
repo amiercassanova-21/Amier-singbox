@@ -1023,7 +1023,7 @@ object RawUpdater : GroupUpdater() {
         }
 
         try {
-            return parseProxies(text.linesNoComments().joinToString("\n").decodeBase64UrlSafe())
+            return parseProxies(text.linesNoComments().joinToString("\n").decodeBase64UrlSafe(), allowLocked = false)
                 .takeIf { it.isNotEmpty() }
                 ?: error("Not found")
         } catch (e: Exception) {
@@ -1031,7 +1031,7 @@ object RawUpdater : GroupUpdater() {
         }
 
         try {
-            return parseProxies(text).takeIf { it.isNotEmpty() } ?: error("Not found")
+            return parseProxies(text, allowLocked = false).takeIf { it.isNotEmpty() } ?: error("Not found")
         } catch (e: SubscriptionFoundException) {
             throw e
         } catch (ignored: Exception) {

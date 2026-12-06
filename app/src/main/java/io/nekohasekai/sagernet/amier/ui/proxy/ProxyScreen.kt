@@ -224,13 +224,13 @@ fun ProxyScreen(
     fun runTest(testMode: ProfileTestMode) {
         if (testing || profiles.isEmpty()) return
         testing = true
-        // Config terkunci hanya bisa diuji URL di proses VPN (Ping Stabil); di sini dilewati agar
-        // tidak tercatat gagal lalu ikut terhapus oleh "Hapus yang tidak tersedia".
-        val snapshot = profiles.filter { testMode != ProfileTestMode.URL || it.id !in lockedIds }
+        // Config terkunci: isinya tersegel di proses layar, jadi tes URL diganti tes TCP.
+        val snapshot = profiles.toList()
+        val locked = lockedIds
         runOnDefaultDispatcher {
-            testProfiles(context, snapshot, testMode) { updated ->
+            testProfiles(context, snapshot, testMode, onEach = { updated ->
                 onMainDispatcher { profiles = profiles.map { if (it.id == updated.id) updated else it } }
-            }
+            }, lockedIds = locked)
             onMainDispatcher {
                 testing = false
                 reload()
@@ -246,20 +246,15 @@ fun ProxyScreen(
         }
         runOnDefaultDispatcher {
             try {
-                // Amier: baris cslock:// = config terkunci, sisanya diimpor seperti biasa.
-                val lines = text.lines()
-                val lockedLines = lines.filter { LockedLink.isLocked(it) }
-                val target = DataStore.selectedGroupForImport()
-                if (lockedLines.isNotEmpty() && !AmierLock.isAvailable) {
+                // Baris cslock:// (config terkunci) ditangani parseProxies + createProfile.
+                if (text.lines().any { LockedLink.isLocked(it) } && !AmierLock.isAvailable) {
                     onMainDispatcher { onShowMessage(context.getString(R.string.amier_locked_unavailable)) }
                 }
-                val lockedAdded = if (AmierLock.isAvailable) lockedLines.count { AmierLock.import(it, target) } else 0
-                val rest = lines.filterNot { LockedLink.isLocked(it) }.joinToString("\n")
-                val parsed = if (rest.isBlank()) emptyList() else parseProxies(rest)
+                val target = DataStore.selectedGroupForImport()
+                val parsed = parseProxies(text)
                 parsed.forEach { ProfileManager.createProfile(target, it) }
-                val total = parsed.size + lockedAdded
+                val total = parsed.size
                 onMainDispatcher {
-                    if (lockedAdded > 0) reload()
                     if (total == 0) {
                         onShowMessage(context.getString(R.string.no_proxies_found))
                     } else {
@@ -774,7 +769,7 @@ private fun AccountCard(
                 MenuItem(stringResource(R.string.share_qr_nfc)) { menu = false; onShareQr() }
                 MenuItem(stringResource(R.string.action_export_clipboard)) { menu = false; onCopyLink() }
                 MenuItem(stringResource(R.string.duplicate)) { menu = false; onDuplicate() }
-                if (AmierLock.isAvailable) {
+                if (AmierLock.isAvailable && entity.haveStandardLink()) {
                     MenuItem(stringResource(R.string.amier_locked_copy)) { menu = false; onCopyLocked() }
                 }
             }

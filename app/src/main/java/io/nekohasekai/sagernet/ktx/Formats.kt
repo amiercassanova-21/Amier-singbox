@@ -1,5 +1,7 @@
 package io.nekohasekai.sagernet.ktx
 
+import io.nekohasekai.sagernet.amier.lock.AmierLock
+import io.nekohasekai.sagernet.amier.lock.LockedLink
 import com.google.gson.JsonParser
 import io.nekohasekai.sagernet.fmt.AbstractBean
 import io.nekohasekai.sagernet.fmt.Serializable
@@ -109,7 +111,7 @@ class AmneziaApiKeyUnsupportedException : RuntimeException("Amnezia API VPN keys
 
 fun String.linesNoComments(): List<String> = split('\n').map { it.trim() }.filterNot { it.startsWith("#") }
 
-suspend fun parseProxies(text: String): List<AbstractBean> {
+suspend fun parseProxies(text: String, allowLocked: Boolean = true): List<AbstractBean> {
     val lines = text.linesNoComments()
     val links = lines.flatMap { it.split(' ') }
     val linksByLine = lines
@@ -122,7 +124,10 @@ suspend fun parseProxies(text: String): List<AbstractBean> {
             throw SubscriptionFoundException(this)
         }
 
-        if (startsWith("sn://")) {
+        if (startsWith(LockedLink.PREFIX)) {
+            // Amier: config terkunci (bean sudah disamarkan; isi tersegel disimpan saat dibuat).
+            if (allowLocked) AmierLock.parseLocked(this)?.let { entities.add(it) }
+        } else if (startsWith("sn://")) {
             Logs.d("Try parse universal link: $this")
             runCatching {
                 entities.add(parseUniversal(this))

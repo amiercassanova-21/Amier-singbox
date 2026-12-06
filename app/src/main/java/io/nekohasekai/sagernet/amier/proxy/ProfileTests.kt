@@ -21,7 +21,9 @@ import java.net.Socket
 /** Jenis tes koneksi, sama dengan layar profil MeowBox. */
 enum class ProfileTestMode { ICMP, TCP, URL }
 
-fun effectiveTestMode(mode: ProfileTestMode, locked: Boolean): ProfileTestMode = mode
+/** Config terkunci tidak bisa diuji URL di proses layar (isinya tersegel): pakai tes TCP. */
+fun effectiveTestMode(mode: ProfileTestMode, locked: Boolean): ProfileTestMode =
+    if (locked && mode == ProfileTestMode.URL) ProfileTestMode.TCP else mode
 
 /**
  * Tes semua akun dengan cara yang sama seperti MeowBox (konkurensi, batas waktu dan
@@ -32,6 +34,7 @@ suspend fun testProfiles(
     entities: List<ProxyEntity>,
     mode: ProfileTestMode,
     onEach: suspend (ProxyEntity) -> Unit,
+    lockedIds: Set<Long> = emptySet(),
 ) {
     val sem = Semaphore(DataStore.connectionTestConcurrent.coerceIn(1, 64))
     val timeoutMs = DataStore.connectionTestTimeout.coerceIn(500, 30000)
@@ -40,7 +43,7 @@ suspend fun testProfiles(
         entities.map { entity ->
             async {
                 sem.withPermit {
-                    val updated = testOne(context, entity, mode, timeoutMs, testUrl)
+                    val updated = testOne(context, entity, effectiveTestMode(mode, entity.id in lockedIds), timeoutMs, testUrl)
                     SagerDatabase.proxyDao.updateTestResult(updated.id, updated.status, updated.ping, updated.error)
                     onEach(updated)
                 }

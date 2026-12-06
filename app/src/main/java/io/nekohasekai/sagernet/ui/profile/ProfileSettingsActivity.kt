@@ -1,5 +1,7 @@
 package io.nekohasekai.sagernet.ui.profile
 
+import android.widget.Toast
+import io.nekohasekai.sagernet.amier.lock.AmierLock
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
@@ -145,6 +147,12 @@ abstract class ProfileSettingsActivity<T : AbstractBean> : ThemedActivity() {
         } else {
             val ent = proxyEntity
             if (ent == null) {
+                finish()
+                return
+            }
+            // Amier: config terkunci tidak bisa dibuka di editor.
+            if (ent.id in AmierLock.lockedIds()) {
+                Toast.makeText(this, R.string.amier_locked_no_edit, Toast.LENGTH_SHORT).show()
                 finish()
                 return
             }
