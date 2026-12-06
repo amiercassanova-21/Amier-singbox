@@ -81,7 +81,11 @@ object HostLookup {
         val v4 = s.split('.')
         if (v4.size == 4 && v4.all { p -> p.isNotEmpty() && p.length <= 3 && p.all { it.isDigit() } && p.toInt() <= 255 }) return true
         if (!s.contains(':') || s.count { it == ':' } < 2) return false
-        return s.all { it in '0'..'9' || it.lowercaseChar() in 'a'..'f' || it == ':' || it == '.' }
+        if (!s.all { it in '0'..'9' || it.lowercaseChar() in 'a'..'f' || it == ':' || it == '.' }) return false
+        val groups = s.split(':')
+        if (groups.any { it.length > 4 && !it.contains('.') }) return false
+        // Tanpa "::" alamat IPv6 harus lengkap 8 kelompok (7 bila diakhiri IPv4).
+        return s.contains("::") || groups.size == 8 || (groups.size == 7 && groups.last().contains('.'))
     }
 
     // ---------- fungsi murni (diuji) ----------
