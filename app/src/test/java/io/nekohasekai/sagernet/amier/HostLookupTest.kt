@@ -30,4 +30,12 @@ class HostLookupTest {
     @Test fun riwayatTerbaruDulu() = assertEquals(listOf("c", "a", "b"), HostLookup.pushHistory(listOf("a", "b"), listOf("c", "a")))
     @Test fun ipPalsuFakeDns() = assertEquals(true, HostLookup.isFakeIp("198.18.0.5"))
     @Test fun ipAsli() = assertEquals(false, HostLookup.isFakeIp("104.16.1.1"))
+
+    // Review: FakeDNS IPv6 dan pengenal IP yang lebih ketat
+    @Test fun ipPalsuIpv6() = assertEquals(true, HostLookup.isFakeIp("fc00::5"))
+    @Test fun ipv6DiLuarRentang() = assertEquals(false, HostLookup.isFakeIp("fc00:4000::1"))
+    @Test fun bukanIpHuruf() = assertEquals(false, HostLookup.isIpLiteral("a:b:c"))
+    @Test fun bukanIpOktetBesar() = assertEquals(false, HostLookup.isIpLiteral("999.1.1.1"))
+    @Test fun ipv6Sah() = assertEquals(true, HostLookup.isIpLiteral("2001:db8::1"))
+    @Test fun ipv4Sah() = assertEquals(true, HostLookup.isIpLiteral("1.2.3.4"))
 }

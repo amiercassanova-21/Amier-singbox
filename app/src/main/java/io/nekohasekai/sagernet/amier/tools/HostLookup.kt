@@ -82,7 +82,7 @@ object HostLookup {
         return ips.distinct()
     }
 
-    private fun isIpLiteral(s: String): Boolean =
+    fun isIpLiteral(s: String): Boolean =
         Regex("""^\d{1,3}(\.\d{1,3}){3}$""").matches(s) || (s.contains(':') && s.all { it.isLetterOrDigit() || it == ':' || it == '.' })
 
     // ---------- fungsi murni (diuji) ----------
