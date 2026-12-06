@@ -1,7 +1,37 @@
 package io.nekohasekai.sagernet.amier.proxy
 
+import kotlin.math.abs
+
+/**
+ * Penilaian mode Ping Stabil (fungsi murni): skor = rata-rata ping sukses + jitter +
+ * penalti gagal; pindah akun hanya bila kandidat jelas lebih baik (> 15%).
+ */
 object StablePing {
-    fun score(samples: List<Int>): Double? = 0.0
-    fun choose(samples: Map<Long, List<Int>>, current: Long): Long? = -1L
-    fun push(window: List<Int>, sample: Int): List<Int> = window
+    const val WINDOW = 5
+    const val MIN_SAMPLES = 3
+    const val LOSS_PENALTY_MS = 500.0
+    const val SWITCH_RATIO = 0.85
+
+    /** Sampel: ping ms, atau -1 bila gagal. null = belum layak (sampel kurang / semua gagal). */
+    fun score(samples: List<Int>): Double? {
+        if (samples.size < MIN_SAMPLES) return null
+        val ok = samples.filter { it > 0 }
+        if (ok.isEmpty()) return null
+        val mean = ok.average()
+        val jitter = if (ok.size < 2) 0.0 else ok.zipWithNext { a, b -> abs(a - b) }.average()
+        val loss = (samples.size - ok.size).toDouble() / samples.size
+        return mean + jitter + LOSS_PENALTY_MS * loss
+    }
+
+    /** Akun yang perlu dipilih sekarang, atau null bila tetap di [current]. */
+    fun choose(samples: Map<Long, List<Int>>, current: Long): Long? {
+        val scored = samples.mapNotNull { (id, s) -> score(s)?.let { id to it } }
+        val best = scored.minByOrNull { it.second } ?: return null
+        if (best.first == current) return null
+        val currentScore = scored.firstOrNull { it.first == current }?.second ?: return best.first
+        return if (best.second < currentScore * SWITCH_RATIO) best.first else null
+    }
+
+    /** Tambah sampel ke jendela [WINDOW] terakhir. */
+    fun push(window: List<Int>, sample: Int): List<Int> = (window + sample).takeLast(WINDOW)
 }

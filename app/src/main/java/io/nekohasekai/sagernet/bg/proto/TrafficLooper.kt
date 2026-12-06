@@ -3,6 +3,7 @@ package io.nekohasekai.sagernet.bg.proto
 import io.nekohasekai.sagernet.aidl.SpeedDisplayData
 import io.nekohasekai.sagernet.aidl.TrafficData
 import io.nekohasekai.sagernet.aidl.TrafficDataBatch
+import io.nekohasekai.sagernet.amier.proxy.StablePingMonitor
 import io.nekohasekai.sagernet.amier.usage.UsageRecorder
 import io.nekohasekai.sagernet.amier.usage.recordIntervalMs
 import io.nekohasekai.sagernet.bg.BaseService
@@ -47,6 +48,7 @@ class TrafficLooper(
     suspend fun stop() {
         job?.cancelAndJoin()
         job = null
+        StablePingMonitor.stop()
         UsageRecorder.flush()
         // finally traffic post
         if (!DataStore.profileTrafficStatistics) return
@@ -80,6 +82,7 @@ class TrafficLooper(
     fun start() {
         UsageRecorder.resetSession()
         job = sc.launch { loop() }
+        StablePingMonitor.start(sc)
     }
 
     var selectorNowId = -114514L
