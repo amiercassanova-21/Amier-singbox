@@ -65,7 +65,7 @@ object DataStore : OnPreferenceDataStoreChangeListener {
     // Amier Bagikan via Hotspot: proxy tanpa login untuk HP lain di hotspot ini.
     var amierHotspotEnabled by configurationStore.boolean(Key.AMIER_HOTSPOT_ENABLED)
     var amierHotspotSocksPort by configurationStore.int(Key.AMIER_HOTSPOT_SOCKS_PORT) { 9050 }
-    var amierHotspotHttpPort by configurationStore.int(Key.AMIER_HOTSPOT_HTTP_PORT) { 9090 }
+    var amierHotspotHttpPort by configurationStore.int(Key.AMIER_HOTSPOT_HTTP_PORT) { 9091 }
 
     // only in bg process
     var vpnService: VpnService? = null

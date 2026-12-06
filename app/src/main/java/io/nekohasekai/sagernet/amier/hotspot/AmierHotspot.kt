@@ -5,6 +5,8 @@ import android.net.nsd.NsdManager
 import android.net.nsd.NsdServiceInfo
 import io.nekohasekai.sagernet.database.DataStore
 import io.nekohasekai.sagernet.ktx.Logs
+import moe.matsuri.nb4a.SingBoxOptions.Rule
+import moe.matsuri.nb4a.SingBoxOptions.Rule_DefaultOptions
 import java.net.Inet4Address
 import java.net.NetworkInterface
 
@@ -15,7 +17,8 @@ import java.net.NetworkInterface
  */
 object AmierHotspot {
     const val DEFAULT_SOCKS_PORT = 9050
-    const val DEFAULT_HTTP_PORT = 9090
+    // 9091, bukan 9090: 9090 dipakai Clash API (dasbor MetaCubeXD).
+    const val DEFAULT_HTTP_PORT = 9091
     const val TAG_SOCKS = "amier-hotspot-socks"
     const val TAG_HTTP = "amier-hotspot-http"
 
@@ -32,7 +35,14 @@ object AmierHotspot {
 
     /** Inbound yang ditambahkan ke konfigurasi sing-box saat aktif (kosong bila mati). */
     fun activeInbounds(): List<Pair<String, Int>> =
-        if (isEnabled()) inbounds(socksPort(), httpPort(), setOf(DataStore.mixedPort)) else emptyList()
+        if (isEnabled()) inbounds(socksPort(), httpPort(), usedPorts()) else emptyList()
+
+    /** Port yang sudah dipakai inbound/layanan lain di konfigurasi (dilewati agar sing-box tetap bisa mulai). */
+    private fun usedPorts(): Set<Int> = buildSet {
+        add(DataStore.mixedPort)
+        DataStore.localDnsPort.takeIf { it in 1..65535 }?.let { add(it) }
+        if (DataStore.enableClashAPI) add(9090)
+    }
 
     /** Alamat HP ini di jaringan hotspot (atau tethering USB/Bluetooth), bila ada. */
     fun detectAddress(): String? = try {
@@ -97,9 +107,30 @@ object AmierHotspot {
         return list
     }
 
-    fun isPortAllowed(port: Int): Boolean = true
+    /** Port < 1024 tidak bisa dibuka aplikasi biasa (sing-box gagal mulai). */
+    fun isPortAllowed(port: Int): Boolean = port in 1024..65535
 
-    fun guardRules(tags: List<String>): List<moe.matsuri.nb4a.SingBoxOptions.Rule> = emptyList()
+    /**
+     * Aturan rute paling depan untuk inbound hotspot: tolak dari 127.0.0.0/8 (aplikasi di HP ini)
+     * dan dari alamat publik (jaringan operator / internet). Hanya perangkat di jaringan lokal
+     * (hotspot) yang boleh memakai proxy.
+     */
+    fun guardRules(tags: List<String>): List<Rule> = listOf(
+        Rule_DefaultOptions().apply {
+            inbound = tags
+            source_ip_cidr = listOf("127.0.0.0/8")
+            action = "reject"
+        },
+        Rule().apply {
+            type = "logical"
+            _hack_config_map["mode"] = "and"
+            _hack_config_map["rules"] = listOf(
+                mapOf("inbound" to tags),
+                mapOf("source_ip_is_private" to true, "invert" to true),
+            )
+            _hack_config_map["action"] = "reject"
+        },
+    )
 
     private val tetherNames = listOf("ap", "swlan", "softap", "wlan", "rndis", "usb", "bt-pan", "ncm")
     private val upstreamNames = listOf("rmnet", "ccmni", "pdp", "seth", "v4-", "tun", "dummy", "lo")

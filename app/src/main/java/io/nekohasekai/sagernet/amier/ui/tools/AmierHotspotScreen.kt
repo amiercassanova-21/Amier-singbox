@@ -37,7 +37,10 @@ import io.nekohasekai.sagernet.R
 import io.nekohasekai.sagernet.SagerNet
 import io.nekohasekai.sagernet.amier.hotspot.AmierHotspot
 import io.nekohasekai.sagernet.amier.ui.theme.LocalAmierPalette
+import io.nekohasekai.sagernet.bg.BaseService
 import io.nekohasekai.sagernet.database.DataStore
+import io.nekohasekai.sagernet.ktx.runOnDefaultDispatcher
+import kotlinx.coroutines.delay
 import io.nekohasekai.sagernet.ui.components.dialogs.AppDialog
 import io.nekohasekai.sagernet.ui.components.dialogs.DialogCancelButton
 import io.nekohasekai.sagernet.ui.components.dialogs.DialogConfirmButton
@@ -55,10 +58,17 @@ fun AmierHotspotScreen(onShowMessage: (String) -> Unit) {
     val copied = stringResource(R.string.amier_copied)
     val reloadMsg = stringResource(R.string.amier_applied_reload)
 
+    /** Konfigurasi baru butuh sambung ulang penuh (bukan sekadar ganti akun di grup selector). */
     fun applyChange() {
-        if (DataStore.serviceState.canStop) {
-            SagerNet.reloadService()
-            onShowMessage(reloadMsg)
+        if (!DataStore.serviceState.canStop) return
+        onShowMessage(reloadMsg)
+        runOnDefaultDispatcher {
+            SagerNet.stopService()
+            for (i in 0 until 50) {
+                if (DataStore.serviceState == BaseService.State.Stopped) break
+                delay(100)
+            }
+            SagerNet.startService()
         }
     }
 
@@ -173,7 +183,7 @@ fun AmierHotspotScreen(onShowMessage: (String) -> Unit) {
             },
             confirmButton = {
                 DialogConfirmButton(label = stringResource(R.string.amier_save)) {
-                    val port = text.trim().toIntOrNull()?.takeIf { it in 1..65535 }
+                    val port = text.trim().toIntOrNull()?.takeIf { AmierHotspot.isPortAllowed(it) }
                     if (port == null) {
                         error = true
                     } else {

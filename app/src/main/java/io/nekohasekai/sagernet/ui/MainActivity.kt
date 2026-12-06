@@ -136,6 +136,7 @@ import io.nekohasekai.sagernet.amier.usage.effectivePeriod
 import io.nekohasekai.sagernet.amier.usage.effectiveToday
 import io.nekohasekai.sagernet.amier.usage.isCalendarMonth
 import androidx.compose.material.icons.rounded.BarChart
+import androidx.compose.material.icons.rounded.WifiTethering
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import io.nekohasekai.sagernet.amier.ui.proxy.ProxyScreen
@@ -221,7 +222,7 @@ enum class MainDestination(
     QUOTA(R.string.amier_quota_reset, Icons.Rounded.BarChart),
     AMIER_SETTINGS(R.string.amier_settings_title, Icons.Rounded.Settings),
     HOST_TO_IP(R.string.amier_host_to_ip, Icons.Rounded.Language),
-    HOTSPOT(R.string.amier_hotspot_title, Icons.Rounded.Language),
+    HOTSPOT(R.string.amier_hotspot_title, Icons.Rounded.WifiTethering),
     CONFIGURATION(R.string.menu_configuration, Icons.Rounded.Router),
     GROUP(R.string.menu_group, Icons.Rounded.FolderCopy),
     ROUTE(R.string.menu_route, Icons.Rounded.AccountTree),

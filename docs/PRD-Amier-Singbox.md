@@ -129,7 +129,7 @@ Fokus utama = **kuota**.
 - **Tanpa batas:** bilah disembunyikan; hanya angka pemakaian Hari ini / Bulan ini yang tampil.
 
 ### 8.5 Hotspot (fitur khas, pola Amier VPN)
-- **Dibuat di Fase 2e (6 Des 2026):** sakelar Bagikan via Hotspot (bawaan mati) → proxy tanpa login SOCKS5 9050 & HTTP 9090 di semua antarmuka + pengumuman NSD `_amiertether._tcp.` agar Amier Hotspot (`com.amier.tether`) menemukan HP ini otomatis; layar menampilkan alamat hotspot & isian untuk aplikasi lain.
+- **Dibuat di Fase 2e (6 Des 2026):** sakelar Bagikan via Hotspot (bawaan mati) → proxy tanpa login SOCKS5 9050 & HTTP 9091 (khusus perangkat jaringan lokal; loopback & alamat publik ditolak) + pengumuman NSD `_amiertether._tcp.` agar Amier Hotspot (`com.amier.tether`) menemukan HP ini otomatis; layar menampilkan alamat hotspot & isian untuk aplikasi lain.
 - Saat tersambung, aplikasi membuka proxy di jaringan hotspot: **SOCKS5 di port 9050** dan **HTTP di port 9090** (tanpa password), dan mengumumkan diri lewat NSD dengan tipe layanan **`_amiertether._tcp.`**.
 - **Aplikasi pendamping** yang sudah ada (`amiercassanova-21/apk-cassanova-tunnel`, modul `tether` / `com.amier.tether`) menemukan HP induk otomatis (gateway hotspot + NSD), menyalakan VPN di HP tamu, dan meneruskan trafik ke HP induk — **HP tamu tersambung otomatis tanpa setel proxy manual**.
 - Beranda & Alat menampilkan status Hotspot: aktif, jumlah perangkat, alamat SOCKS5.
