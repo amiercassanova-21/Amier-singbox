@@ -297,8 +297,9 @@ fun ConfigurationScreen(
                         else -> list.sortedBy { it.userOrder }
                     }
                 }
-                profiles = mergeLiveTraffic(loadedProfiles)
+                // Muat id terkunci dulu agar baris baru tidak sempat tampil tanpa tanda kunci.
                 lockedIds = withContext(Dispatchers.IO) { AmierLock.lockedIds() }
+                profiles = mergeLiveTraffic(loadedProfiles)
             }
             selectedProxyId = DataStore.selectedProxy
         }
@@ -427,6 +428,7 @@ fun ConfigurationScreen(
                 GroupOrder.BY_DELAY -> rawList.sortedBy { if (it.status == 1) it.ping else Int.MAX_VALUE }
                 else -> rawList.sortedBy { it.userOrder }
             }
+            lockedIds = withContext(Dispatchers.IO) { AmierLock.lockedIds() }
             profiles = mergeLiveTraffic(sorted.toList())
         }
     }
@@ -1380,7 +1382,7 @@ private fun ProfileExpressiveCard(
                     )
                 }
                 FloatingGlassMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
-                    if (compact) {
+                    if (compact && !locked) {
                         FloatingGlassMenuItem(
                             text = { Text(stringResource(R.string.edit)) },
                             leadingIcon = { Icon(Icons.Rounded.Edit, null) },
@@ -1497,12 +1499,14 @@ private fun ProfileExpressiveCard(
                     badgesContent()
                 }
                 if (!selectMode) {
-                    IconButton(onClick = hapticClick(block = onEdit), shapes = IconButtonDefaults.shapes()) {
-                        Icon(
-                            imageVector = Icons.Rounded.Edit,
-                            contentDescription = stringResource(R.string.edit),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
+                    if (!locked) {
+                        IconButton(onClick = hapticClick(block = onEdit), shapes = IconButtonDefaults.shapes()) {
+                            Icon(
+                                imageVector = Icons.Rounded.Edit,
+                                contentDescription = stringResource(R.string.edit),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
                     }
                     optionsMenuButton()
                 }

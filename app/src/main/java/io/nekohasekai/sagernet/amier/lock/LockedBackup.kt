@@ -1,0 +1,26 @@
+package io.nekohasekai.sagernet.amier.lock
+
+import org.json.JSONArray
+import org.json.JSONObject
+
+/**
+ * Cadangan config terkunci: yang disimpan hanya isi TERSEGEL (terenkripsi), sama seperti di database.
+ * Hanya baris yang profilnya ikut dicadangkan/dipulihkan yang dipakai.
+ */
+object LockedBackup {
+    const val KEY = "amierLocked"
+
+    fun rowsFor(rows: List<LockedProfile>?, profileIds: Set<Long>): List<LockedProfile> =
+        rows.orEmpty().filter { it.profileId in profileIds }
+
+    fun toJson(rows: List<LockedProfile>): JSONArray = JSONArray().apply {
+        rows.forEach {
+            put(JSONObject().put("profileId", it.profileId).put("body", it.body).put("fingerprint", it.fingerprint))
+        }
+    }
+
+    fun fromJson(arr: JSONArray): List<LockedProfile> = List(arr.length()) { i ->
+        val o = arr.getJSONObject(i)
+        LockedProfile(o.getLong("profileId"), o.getString("body"), o.getString("fingerprint"))
+    }
+}
