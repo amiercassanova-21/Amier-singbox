@@ -1,6 +1,5 @@
 package io.nekohasekai.sagernet.ui
 
-import io.nekohasekai.sagernet.amier.settings.dnsShortLabel
 import android.Manifest.permission.POST_NOTIFICATIONS
 import android.animation.AnimatorSet
 import android.animation.ObjectAnimator
@@ -512,12 +511,13 @@ class MainActivity :
                                         },
                                     ),
                                     exitIp = detectedIp,
-                                    dnsLabel = dnsShortLabel(DataStore.remoteDns),
+                                    dnsLabel = DataStore.remoteDns.substringAfter("://").substringBefore("/").ifBlank { DataStore.remoteDns },
                                     profileLabel = groupName ?: stringResource(R.string.amier_all_profiles),
                                 ),
                                 onOpenSettings = { currentDestination.value = MainDestination.AMIER_SETTINGS },
                                 onDashboard = {
                                     if (clashApiEnabled) {
+                                        subOriginFlow.value = MainDestination.HOME
                                         currentDestination.value = MainDestination.TRAFFIC
                                     } else {
                                         showComposeSnackbar(getString(R.string.amier_dashboard_needs_api))

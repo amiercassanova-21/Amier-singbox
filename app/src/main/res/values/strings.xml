@@ -1919,7 +1919,7 @@
     <string name="amier_dns_adguard">AdGuard (blocks ads)</string>
     <string name="amier_dns_quad9">Quad9</string>
     <string name="amier_dns_custom">Custom</string>
-    <string name="amier_dns_custom_hint">One server per line, e.g. https://…/dns-query</string>
+    <string name="amier_dns_custom_hint">https://…/dns-query</string>
     <string name="amier_apps_vpn_settings_desc">Choose which apps use the VPN</string>
     <string name="amier_clash_api">MetaCubeXD dashboard</string>
     <string name="amier_clash_api_desc">Turns on Clash API so the dashboard works</string>

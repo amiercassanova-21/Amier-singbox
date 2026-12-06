@@ -1767,7 +1767,7 @@
     <string name="amier_dns_adguard">AdGuard (blokir iklan)</string>
     <string name="amier_dns_quad9">Quad9</string>
     <string name="amier_dns_custom">Kustom</string>
-    <string name="amier_dns_custom_hint">Satu server per baris, mis. https://…/dns-query</string>
+    <string name="amier_dns_custom_hint">https://…/dns-query</string>
     <string name="amier_apps_vpn_settings_desc">Pilih aplikasi yang lewat VPN</string>
     <string name="amier_clash_api">Dasbor MetaCubeXD</string>
     <string name="amier_clash_api_desc">Menyalakan Clash API agar dasbor bisa dibuka</string>

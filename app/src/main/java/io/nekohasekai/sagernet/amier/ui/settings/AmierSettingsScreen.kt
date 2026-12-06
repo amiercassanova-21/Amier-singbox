@@ -51,7 +51,6 @@ import io.nekohasekai.sagernet.R
 import io.nekohasekai.sagernet.SagerNet
 import io.nekohasekai.sagernet.amier.proxy.StablePing
 import io.nekohasekai.sagernet.amier.settings.DnsPreset
-import io.nekohasekai.sagernet.amier.settings.normalizeDnsList
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.foundation.text.KeyboardOptions
@@ -257,7 +256,7 @@ fun AmierSettingsScreen(
                         OutlinedTextField(
                             value = custom,
                             onValueChange = { custom = it },
-                            minLines = 3,
+                            singleLine = true,
                             placeholder = { Text(stringResource(R.string.amier_dns_custom_hint)) },
                             modifier = Modifier.fillMaxWidth(),
                         )
@@ -269,7 +268,7 @@ fun AmierSettingsScreen(
                     label = stringResource(R.string.amier_save),
                     enabled = selected != DnsPreset.CUSTOM || custom.isNotBlank(),
                 ) {
-                    val value = if (selected == DnsPreset.CUSTOM) normalizeDnsList(custom) else selected.address
+                    val value = if (selected == DnsPreset.CUSTOM) custom.trim() else selected.address
                     showDns = false
                     if (value != DataStore.remoteDns) {
                         DataStore.remoteDns = value
