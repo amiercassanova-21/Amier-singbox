@@ -32,7 +32,7 @@ object AmierHotspot {
 
     /** Inbound yang ditambahkan ke konfigurasi sing-box saat aktif (kosong bila mati). */
     fun activeInbounds(): List<Pair<String, Int>> =
-        if (isEnabled()) inbounds(socksPort(), httpPort(), DataStore.mixedPort) else emptyList()
+        if (isEnabled()) inbounds(socksPort(), httpPort(), setOf(DataStore.mixedPort)) else emptyList()
 
     /** Alamat HP ini di jaringan hotspot (atau tethering USB/Bluetooth), bila ada. */
     fun detectAddress(): String? = try {
@@ -90,12 +90,16 @@ object AmierHotspot {
         value?.trim()?.toIntOrNull()?.takeIf { it in 1..65535 } ?: default
 
     /** Inbound (tag, port) tanpa bentrok dengan port mixed bawaan maupun satu sama lain. */
-    fun inbounds(socksPort: Int, httpPort: Int, mixedPort: Int): List<Pair<String, Int>> {
+    fun inbounds(socksPort: Int, httpPort: Int, usedPorts: Set<Int>): List<Pair<String, Int>> {
         val list = mutableListOf<Pair<String, Int>>()
-        if (socksPort != mixedPort) list += TAG_SOCKS to socksPort
-        if (httpPort != mixedPort && httpPort != socksPort) list += TAG_HTTP to httpPort
+        if (socksPort !in usedPorts) list += TAG_SOCKS to socksPort
+        if (httpPort !in usedPorts && httpPort != socksPort) list += TAG_HTTP to httpPort
         return list
     }
+
+    fun isPortAllowed(port: Int): Boolean = true
+
+    fun guardRules(tags: List<String>): List<moe.matsuri.nb4a.SingBoxOptions.Rule> = emptyList()
 
     private val tetherNames = listOf("ap", "swlan", "softap", "wlan", "rndis", "usb", "bt-pan", "ncm")
     private val upstreamNames = listOf("rmnet", "ccmni", "pdp", "seth", "v4-", "tun", "dummy", "lo")
