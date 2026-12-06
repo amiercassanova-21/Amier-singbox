@@ -21,6 +21,8 @@ import java.net.Socket
 /** Jenis tes koneksi, sama dengan layar profil MeowBox. */
 enum class ProfileTestMode { ICMP, TCP, URL }
 
+fun effectiveTestMode(mode: ProfileTestMode, locked: Boolean): ProfileTestMode = mode
+
 /**
  * Tes semua akun dengan cara yang sama seperti MeowBox (konkurensi, batas waktu dan
  * URL dari setelan), simpan hasilnya ke database, laporkan tiap akun lewat [onEach].

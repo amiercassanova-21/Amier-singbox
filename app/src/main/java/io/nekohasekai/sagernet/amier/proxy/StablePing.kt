@@ -23,8 +23,12 @@ object StablePing {
         return mean + jitter + LOSS_PENALTY_MS * loss
     }
 
+    fun clampIntervalMinutes(v: Int): Int = v
+    fun clampSwitchPercent(v: Int): Int = v
+    fun clampMaxMembers(v: Int): Int = v
+
     /** Akun yang perlu dipilih sekarang, atau null bila tetap di [current]. */
-    fun choose(samples: Map<Long, List<Int>>, current: Long): Long? {
+    fun choose(samples: Map<Long, List<Int>>, current: Long, switchPercent: Int = 15): Long? {
         val scored = samples.mapNotNull { (id, s) -> score(s)?.let { id to it } }
         val best = scored.minByOrNull { it.second } ?: return null
         if (best.first == current) return null
