@@ -133,7 +133,7 @@ Fokus utama = **kuota**.
 - Beranda & Alat menampilkan status Hotspot: aktif, jumlah perangkat, alamat SOCKS5.
 
 ### 8.6 Host to IP
-- **Dibuat di Fase 2c (6 Des 2026):** meniru alat Amier VPN — banyak host sekaligus (maks. 20), sumber DNS operator / Cloudflare DoH / Google DoH, ketuk IP untuk salin, salin semua, riwayat 10 pencarian. DNS operator memakai jaringan fisik (bukan VPN) agar FakeDNS tidak ikut menjawab; IP 198.18.x ditandai "FakeDNS".
+- **Dibuat di Fase 2c (6 Des 2026):** meniru alat Amier VPN — banyak host sekaligus (maks. 20), sumber DNS operator / Cloudflare DoH / Google DoH, ketuk IP untuk salin, salin semua, riwayat 10 pencarian. Saat VPN tersambung, DNS operator ikut lewat VPN (batasan Android) sehingga ada catatan untuk memakai Cloudflare/Google; IP FakeDNS ditandai.
 - Alat untuk mengubah nama host menjadi alamat IP, dengan tombol untuk mengganti alamat server akun dengan IP tersebut.
 
 ### 8.7 Dashboard

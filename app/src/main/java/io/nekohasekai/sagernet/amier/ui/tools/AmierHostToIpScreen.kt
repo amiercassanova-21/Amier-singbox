@@ -35,7 +35,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -49,12 +48,13 @@ import io.nekohasekai.sagernet.ui.components.navigation.LocalBottomInset
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
+import kotlinx.coroutines.async
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 
 /** Alat Host to IP: banyak host sekaligus, pilihan sumber DNS, salin IP, riwayat. */
 @Composable
 fun AmierHostToIpScreen(onShowMessage: (String) -> Unit) {
-    val context = LocalContext.current
     val palette = LocalAmierPalette.current
     val scope = rememberCoroutineScope()
     var input by rememberSaveable { mutableStateOf("") }
@@ -85,16 +85,20 @@ fun AmierHostToIpScreen(onShowMessage: (String) -> Unit) {
         val src = source
         results = emptyList()
         running = true
-        job = scope.launch {
+        val sem = Semaphore(4)
+        lateinit var self: Job
+        self = scope.launch {
             try {
-                for (host in hosts) {
-                    val r = withContext(Dispatchers.IO) { HostLookup.lookup(context, host, src) }
-                    results = results + r
+                // Maks. 4 host sekaligus; hasil tetap urut sesuai isian.
+                val found = hosts.map { host ->
+                    async(Dispatchers.IO) { sem.withPermit { HostLookup.lookup(host, src) } }
                 }
+                for (d in found) results = results + d.await()
             } finally {
-                running = false
+                if (job === self) running = false
             }
         }
+        job = self
     }
 
     Column(
@@ -138,6 +142,10 @@ fun AmierHostToIpScreen(onShowMessage: (String) -> Unit) {
                     label = { Text(stringResource(label)) },
                 )
             }
+        }
+        if (source == HostLookup.Source.SYSTEM && DataStore.serviceState.canStop) {
+            Spacer(Modifier.height(6.dp))
+            Text(stringResource(R.string.amier_host_system_vpn_note), color = palette.warning, style = MaterialTheme.typography.labelMedium)
         }
         Spacer(Modifier.height(10.dp))
         Row(

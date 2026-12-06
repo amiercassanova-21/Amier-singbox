@@ -1791,6 +1791,7 @@
     <string name="amier_host_history">Riwayat</string>
     <string name="amier_host_clear_history">Hapus</string>
     <string name="amier_copied">Disalin</string>
+    <string name="amier_host_system_vpn_note">Saat VPN tersambung, DNS HP ikut lewat VPN. Pakai Cloudflare atau Google untuk IP asli.</string>
     <string name="amier_advanced_desc">Semua alat &amp; setelan</string>
     <string name="amier_select_mode">Mode pemilihan</string>
     <string name="amier_mode_best_ping">Best Ping</string>

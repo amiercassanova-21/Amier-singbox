@@ -1,8 +1,5 @@
 package io.nekohasekai.sagernet.amier.tools
 
-import android.content.Context
-import android.net.ConnectivityManager
-import android.net.NetworkCapabilities
 import com.google.gson.JsonParser
 import java.net.HttpURLConnection
 import java.net.IDN
@@ -31,14 +28,18 @@ object HostLookup {
     data class Result(val host: String, val ips: List<String>, val millis: Long, val failure: Failure?)
 
     /** Memblokir; panggil di luar thread utama. */
-    fun lookup(context: Context, host: String, source: Source): Result {
+    fun lookup(host: String, source: Source): Result {
         val start = System.nanoTime()
         fun elapsed() = (System.nanoTime() - start) / 1_000_000
         if (isIpLiteral(host)) return Result(host, listOf(host), 0, null)
         return try {
-            val ascii = IDN.toASCII(host)
+            val ascii = try {
+                IDN.toASCII(host)
+            } catch (_: IllegalArgumentException) {
+                return Result(host, emptyList(), elapsed(), Failure.NOT_FOUND)
+            }
             val ips = when (source) {
-                Source.SYSTEM -> resolveSystem(context, ascii)
+                Source.SYSTEM -> resolveSystem(ascii)
                 else -> resolveDoh(ascii, source)
             }
             Result(host, ips, elapsed(), if (ips.isEmpty()) Failure.NOT_FOUND else null)
@@ -49,19 +50,12 @@ object HostLookup {
         }
     }
 
-    /** DNS jaringan fisik (non-VPN) bila ada, supaya FakeDNS sing-box tidak ikut menjawab. */
-    @Suppress("DEPRECATION")
-    private fun resolveSystem(context: Context, host: String): List<String> {
-        val cm = context.getSystemService(ConnectivityManager::class.java)
-        val physical = cm?.allNetworks?.firstOrNull { n ->
-            cm.getNetworkCapabilities(n)?.let {
-                it.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
-                    it.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN)
-            } == true
-        }
-        val addresses = physical?.getAllByName(host) ?: InetAddress.getAllByName(host)
-        return addresses.sortedBy { it is Inet6Address }.mapNotNull { it.hostAddress }.distinct()
-    }
+    /**
+     * DNS bawaan HP. Saat VPN tersambung, aplikasi ini ikut lewat VPN sehingga jawabannya dari
+     * sing-box (bisa IP FakeDNS); layar memberi catatan dan menyarankan Cloudflare/Google.
+     */
+    private fun resolveSystem(host: String): List<String> =
+        InetAddress.getAllByName(host).sortedBy { it is Inet6Address }.mapNotNull { it.hostAddress }.distinct()
 
     private fun resolveDoh(host: String, source: Source): List<String> {
         var nxdomain = false
@@ -82,8 +76,13 @@ object HostLookup {
         return ips.distinct()
     }
 
-    fun isIpLiteral(s: String): Boolean =
-        Regex("""^\d{1,3}(\.\d{1,3}){3}$""").matches(s) || (s.contains(':') && s.all { it.isLetterOrDigit() || it == ':' || it == '.' })
+    /** IPv4 (tiap oktet 0–255) atau IPv6 (heksa, ':' dan '.'). */
+    fun isIpLiteral(s: String): Boolean {
+        val v4 = s.split('.')
+        if (v4.size == 4 && v4.all { p -> p.isNotEmpty() && p.length <= 3 && p.all { it.isDigit() } && p.toInt() <= 255 }) return true
+        if (!s.contains(':') || s.count { it == ':' } < 2) return false
+        return s.all { it in '0'..'9' || it.lowercaseChar() in 'a'..'f' || it == ':' || it == '.' }
+    }
 
     // ---------- fungsi murni (diuji) ----------
 
@@ -137,8 +136,13 @@ object HostLookup {
     fun pushHistory(history: List<String>, hosts: List<String>): List<String> =
         (hosts + history).distinct().take(HISTORY_SIZE)
 
-    /** IP rentang FakeDNS sing-box (198.18.0.0/15) — bukan IP asli server. */
+    /** IP rentang FakeDNS sing-box (198.18.0.0/15 dan fc00::/18) — bukan IP asli server. */
     fun isFakeIp(ip: String): Boolean {
+        if (ip.contains(':')) {
+            val h = ip.lowercase().split(':')
+            val second = h.getOrNull(1)?.ifEmpty { "0" }?.toIntOrNull(16) ?: return false
+            return h[0] == "fc00" && second < 0x4000
+        }
         val p = ip.split('.')
         if (p.size != 4) return false
         return p[0] == "198" && (p[1] == "18" || p[1] == "19")

@@ -1943,6 +1943,7 @@
     <string name="amier_host_history">History</string>
     <string name="amier_host_clear_history">Clear</string>
     <string name="amier_copied">Copied</string>
+    <string name="amier_host_system_vpn_note">While the VPN is connected, phone DNS goes through the VPN too. Use Cloudflare or Google for real IPs.</string>
     <string name="amier_advanced_desc">All tools &amp; settings</string>
     <string name="amier_select_mode">Selection mode</string>
     <string name="amier_mode_best_ping">Best Ping</string>
