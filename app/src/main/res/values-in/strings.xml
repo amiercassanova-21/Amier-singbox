@@ -1810,6 +1810,14 @@
     <string name="amier_locked">Terkunci</string>
     <string name="amier_locked_copy">Salin link terkunci</string>
     <string name="amier_locked_unavailable">Build ini tidak mendukung config terkunci</string>
+    <string name="amier_locked_no_edit">Config terkunci tidak bisa diedit</string>
+    <string name="amier_back">Kembali</string>
+    <string name="amier_stable_settings">Ping Stabil</string>
+    <string name="amier_stable_settings_desc">Interval tes, ambang pindah, dan jumlah akun diuji</string>
+    <string name="amier_stable_value">%1$d mnt · %2$d%% · %3$d akun</string>
+    <string name="amier_stable_interval">Tes tiap (menit, 1–30)</string>
+    <string name="amier_stable_switch">Pindah bila lebih baik (%, 5–50)</string>
+    <string name="amier_stable_max">Akun diuji (3–30)</string>
     <string name="amier_advanced_desc">Semua alat &amp; setelan</string>
     <string name="amier_select_mode">Mode pemilihan</string>
     <string name="amier_mode_best_ping">Best Ping</string>

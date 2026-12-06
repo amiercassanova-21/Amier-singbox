@@ -44,6 +44,9 @@ import kotlinx.coroutines.launch
 import io.nekohasekai.sagernet.database.DataStore
 import io.nekohasekai.sagernet.ktx.runOnDefaultDispatcher
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import androidx.compose.runtime.LaunchedEffect
 import io.nekohasekai.sagernet.ui.components.dialogs.AppDialog
 import io.nekohasekai.sagernet.ui.components.dialogs.DialogCancelButton
 import io.nekohasekai.sagernet.ui.components.dialogs.DialogConfirmButton
@@ -57,6 +60,13 @@ fun AmierHotspotScreen(onShowMessage: (String) -> Unit) {
     var socksPort by remember { mutableStateOf(AmierHotspot.socksPort()) }
     var httpPort by remember { mutableStateOf(AmierHotspot.httpPort()) }
     var address by remember { mutableStateOf(AmierHotspot.detectAddress()) }
+    // Alamat hotspot diperbarui otomatis selama layar terbuka (mis. hotspot baru dinyalakan).
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(3_000)
+            address = withContext(Dispatchers.IO) { AmierHotspot.detectAddress() }
+        }
+    }
     var editPort by remember { mutableStateOf<Boolean?>(null) } // true = SOCKS5, false = HTTP
     var rootShare by remember { mutableStateOf(DataStore.rootLanSharing) }
     val scope = rememberCoroutineScope()

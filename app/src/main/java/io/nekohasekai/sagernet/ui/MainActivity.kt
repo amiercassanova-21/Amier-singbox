@@ -651,6 +651,7 @@ class MainActivity :
                                     subOriginFlow.value = MainDestination.AMIER_SETTINGS
                                     currentDestination.value = MainDestination.SETTINGS
                                 },
+                                onBack = { currentDestination.value = MainDestination.HOME },
                             )
 
                             MainDestination.ABOUT -> CompositionLocalProvider(LocalBottomInset provides navBarInset) {

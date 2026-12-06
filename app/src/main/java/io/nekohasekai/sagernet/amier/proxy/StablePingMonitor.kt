@@ -20,8 +20,6 @@ import kotlinx.coroutines.launch
  * dengan skor [StablePing] terbaik bila jelas lebih baik. Pilihan pengguna dari luar → Manual.
  */
 object StablePingMonitor {
-    private const val INTERVAL_MS = 180_000L
-    private const val MAX_MEMBERS = 10
     private const val STALE_MS = 10 * 60_000L
 
     private var job: Job? = null
@@ -34,7 +32,7 @@ object StablePingMonitor {
         job?.cancel()
         job = scope.launch(Dispatchers.IO) {
             while (isActive) {
-                delay(INTERVAL_MS)
+                delay(StablePing.clampIntervalMinutes(DataStore.amierStableInterval) * 60_000L)
                 try {
                     if (DataStore.amierSelectMode != SelectMode.STABLE_PING.ordinal) {
                         reset()
@@ -72,7 +70,7 @@ object StablePingMonitor {
         val groupIds = if (filter != -1L && groups.any { it.id == filter }) listOf(filter) else groups.map { it.id }
         val all = groupIds.flatMap { SagerDatabase.proxyDao.getByGroup(it) }.filter { it.type != ProxyEntity.TYPE_PROXY_SET }
         val byId = all.associateBy { it.id }
-        return StablePing.pickMembers(all.map { it.id }, selected, MAX_MEMBERS).mapNotNull { byId[it] }
+        return StablePing.pickMembers(all.map { it.id }, selected, StablePing.clampMaxMembers(DataStore.amierStableMax)).mapNotNull { byId[it] }
     }
 
     private suspend fun round() {
@@ -84,20 +82,21 @@ object StablePingMonitor {
                 reset()
                 return
             }
-            if (System.currentTimeMillis() - lastRoundAt > STALE_MS) samples.clear()
+            val staleMs = maxOf(STALE_MS, 3L * StablePing.clampIntervalMinutes(DataStore.amierStableInterval) * 60_000L)
+            if (System.currentTimeMillis() - lastRoundAt > staleMs) samples.clear()
             lastApplied = selected
         }
         val list = members(selected)
         synchronized(this) { samples.keys.retainAll(list.map { it.id }.toSet()) }
         if (list.isEmpty()) return
-        testProfiles(SagerNet.application, list, ProfileTestMode.URL) { e ->
+        testProfiles(SagerNet.application, list, ProfileTestMode.URL, onEach = { e ->
             synchronized(this) {
                 samples[e.id] = StablePing.push(samples[e.id].orEmpty(), if (e.status == 1) e.ping else -1)
             }
-        }
+        })
         val choice = synchronized(this) {
             lastRoundAt = System.currentTimeMillis()
-            StablePing.choose(HashMap(samples), selected)
+            StablePing.choose(HashMap(samples), selected, DataStore.amierStableSwitch)
         } ?: return
         if (DataStore.amierSelectMode != SelectMode.STABLE_PING.ordinal || !DataStore.serviceState.canStop) return
         if (DataStore.selectedProxy != selected) return

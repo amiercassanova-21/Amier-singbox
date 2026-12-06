@@ -67,6 +67,11 @@ object DataStore : OnPreferenceDataStoreChangeListener {
     var amierHotspotSocksPort by configurationStore.int(Key.AMIER_HOTSPOT_SOCKS_PORT) { 9050 }
     var amierHotspotHttpPort by configurationStore.int(Key.AMIER_HOTSPOT_HTTP_PORT) { 9091 }
 
+    // Amier Ping Stabil: interval (menit), selisih skor untuk pindah (%), maks. akun diuji.
+    var amierStableInterval by configurationStore.int(Key.AMIER_STABLE_INTERVAL) { 3 }
+    var amierStableSwitch by configurationStore.int(Key.AMIER_STABLE_SWITCH) { 15 }
+    var amierStableMax by configurationStore.int(Key.AMIER_STABLE_MAX) { 10 }
+
     // only in bg process
     var vpnService: VpnService? = null
     var baseService: BaseService.Interface? = null

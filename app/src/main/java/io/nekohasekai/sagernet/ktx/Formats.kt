@@ -1,5 +1,7 @@
 package io.nekohasekai.sagernet.ktx
 
+import io.nekohasekai.sagernet.amier.lock.AmierLock
+import io.nekohasekai.sagernet.amier.lock.LockedLink
 import com.google.gson.JsonParser
 import io.nekohasekai.sagernet.fmt.AbstractBean
 import io.nekohasekai.sagernet.fmt.Serializable
@@ -109,7 +111,7 @@ class AmneziaApiKeyUnsupportedException : RuntimeException("Amnezia API VPN keys
 
 fun String.linesNoComments(): List<String> = split('\n').map { it.trim() }.filterNot { it.startsWith("#") }
 
-suspend fun parseProxies(text: String): List<AbstractBean> {
+suspend fun parseProxies(text: String, allowLocked: Boolean = true): List<AbstractBean> {
     val lines = text.linesNoComments()
     val links = lines.flatMap { it.split(' ') }
     val linksByLine = lines
@@ -117,12 +119,17 @@ suspend fun parseProxies(text: String): List<AbstractBean> {
     val entities = ArrayList<AbstractBean>()
     val entitiesByLine = ArrayList<AbstractBean>()
 
+    // Bean cslock yang dibuat panggilan ini; yang tidak ikut dikembalikan dibuang dari antrean AmierLock.
+    val lockedMade = ArrayList<AbstractBean>()
     fun String.parseLink(entities: ArrayList<AbstractBean>) {
         if (startsWith("clash://install-config?") || startsWith("sn://subscription?")) {
             throw SubscriptionFoundException(this)
         }
 
-        if (startsWith("sn://")) {
+        if (startsWith(LockedLink.PREFIX)) {
+            // Amier: config terkunci (bean sudah disamarkan; isi tersegel disimpan saat dibuat).
+            if (allowLocked) AmierLock.parseLocked(this)?.let { lockedMade.add(it); entities.add(it) }
+        } else if (startsWith("sn://")) {
             Logs.d("Try parse universal link: $this")
             runCatching {
                 entities.add(parseUniversal(this))
@@ -306,7 +313,12 @@ suspend fun parseProxies(text: String): List<AbstractBean> {
             }
         }
     }
-    return if (entities.size > entitiesByLine.size) entities else entitiesByLine
+    val result = if (entities.size > entitiesByLine.size) entities else entitiesByLine
+    if (lockedMade.isNotEmpty()) {
+        val kept = java.util.Collections.newSetFromMap(java.util.IdentityHashMap<AbstractBean, Boolean>()).apply { addAll(result) }
+        AmierLock.discard(lockedMade.filter { it !in kept })
+    }
+    return result
 }
 
 fun <T : Serializable> T.applyDefaultValues(): T {

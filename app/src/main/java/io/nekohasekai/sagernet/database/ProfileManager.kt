@@ -1,5 +1,6 @@
 package io.nekohasekai.sagernet.database
 
+import io.nekohasekai.sagernet.amier.lock.AmierLock
 import android.database.sqlite.SQLiteCantOpenDatabaseException
 import io.nekohasekai.sagernet.R
 import io.nekohasekai.sagernet.aidl.TrafficData
@@ -99,6 +100,8 @@ object ProfileManager {
     }
 
     suspend fun createProfile(groupId: Long, bean: AbstractBean): ProxyEntity {
+        // Amier: bean dari link cslock:// sudah disamarkan; isi tersegelnya disimpan terpisah.
+        val lockedBody = AmierLock.takePending(bean)
         bean.applyDefaultValues()
 
         val profile = ProxyEntity(groupId = groupId).apply {
@@ -107,6 +110,7 @@ object ProfileManager {
             userOrder = SagerDatabase.proxyDao.nextOrder(groupId) ?: 1
         }
         profile.id = SagerDatabase.proxyDao.addProxy(profile)
+        if (lockedBody != null) AmierLock.saveRow(profile, lockedBody, bean)
         iterator { onAdd(profile) }
         return profile
     }

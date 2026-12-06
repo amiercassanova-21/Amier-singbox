@@ -49,7 +49,12 @@ import androidx.compose.ui.unit.dp
 import io.nekohasekai.sagernet.Key
 import io.nekohasekai.sagernet.R
 import io.nekohasekai.sagernet.SagerNet
+import io.nekohasekai.sagernet.amier.proxy.StablePing
 import io.nekohasekai.sagernet.amier.settings.DnsPreset
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Speed
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardType
 import io.nekohasekai.sagernet.amier.settings.dnsPresetOf
 import io.nekohasekai.sagernet.amier.ui.theme.LocalAmierPalette
 import io.nekohasekai.sagernet.database.DataStore
@@ -82,6 +87,7 @@ fun AmierSettingsScreen(
     onOpenQuota: () -> Unit,
     onOpenAbout: () -> Unit,
     onOpenAdvanced: () -> Unit,
+    onBack: () -> Unit = {},
 ) {
     val palette = LocalAmierPalette.current
     val reloadMsg = stringResource(R.string.amier_applied_reload)
@@ -90,6 +96,10 @@ fun AmierSettingsScreen(
     var clashApi by remember { mutableStateOf(DataStore.enableClashAPI) }
     var autoUpdate by remember { mutableStateOf(AppUpdateManager.autoCheckEnabled) }
     var showDns by remember { mutableStateOf(false) }
+    var showStable by remember { mutableStateOf(false) }
+    var stableInterval by remember { mutableStateOf(StablePing.clampIntervalMinutes(DataStore.amierStableInterval)) }
+    var stableSwitch by remember { mutableStateOf(StablePing.clampSwitchPercent(DataStore.amierStableSwitch)) }
+    var stableMax by remember { mutableStateOf(StablePing.clampMaxMembers(DataStore.amierStableMax)) }
 
     fun reloadIfRunning() {
         if (DataStore.serviceState.canStop) {
@@ -106,12 +116,23 @@ fun AmierSettingsScreen(
             .verticalScroll(rememberScrollState())
             .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = LocalBottomInset.current + 16.dp),
     ) {
-        Text(
-            stringResource(R.string.amier_settings_title),
-            color = palette.text,
-            style = MaterialTheme.typography.headlineMedium,
-            fontWeight = FontWeight.Bold,
-        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                Modifier
+                    .size(40.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(palette.card)
+                    .clickable(onClick = onBack),
+                contentAlignment = Alignment.Center,
+            ) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.amier_back), tint = palette.text) }
+            Spacer(Modifier.width(12.dp))
+            Text(
+                stringResource(R.string.amier_settings_title),
+                color = palette.text,
+                style = MaterialTheme.typography.headlineMedium,
+                fontWeight = FontWeight.Bold,
+            )
+        }
         Spacer(Modifier.height(6.dp))
         Text(stringResource(R.string.amier_settings_intro), color = palette.muted, style = MaterialTheme.typography.bodySmall)
 
@@ -136,6 +157,13 @@ fun AmierSettingsScreen(
             Divider()
             NavRow(Icons.Rounded.BarChart, stringResource(R.string.amier_quota_reset), stringResource(R.string.amier_quota_reset_desc), onClick = onOpenQuota)
             Divider()
+            NavRow(
+                Icons.Rounded.Speed,
+                stringResource(R.string.amier_stable_settings),
+                stringResource(R.string.amier_stable_settings_desc),
+                value = stringResource(R.string.amier_stable_value, stableInterval, stableSwitch, stableMax),
+            ) { showStable = true }
+            Divider()
             SwitchRow(Icons.Rounded.Dashboard, stringResource(R.string.amier_clash_api), stringResource(R.string.amier_clash_api_desc), clashApi) {
                 clashApi = it
                 DataStore.enableClashAPI = it
@@ -156,6 +184,37 @@ fun AmierSettingsScreen(
         Box(Modifier.clip(RoundedCornerShape(20.dp)).background(palette.card)) {
             NavRow(Icons.Rounded.Tune, stringResource(R.string.amier_advanced_all), stringResource(R.string.amier_advanced_all_desc), onClick = onOpenAdvanced)
         }
+    }
+
+    if (showStable) {
+        var interval by remember { mutableStateOf(stableInterval.toString()) }
+        var switch by remember { mutableStateOf(stableSwitch.toString()) }
+        var max by remember { mutableStateOf(stableMax.toString()) }
+        AppDialog(
+            icon = Icons.Rounded.Speed,
+            title = stringResource(R.string.amier_stable_settings),
+            onDismiss = { showStable = false },
+            text = {
+                Column {
+                    NumberField(stringResource(R.string.amier_stable_interval), interval) { interval = it }
+                    NumberField(stringResource(R.string.amier_stable_switch), switch) { switch = it }
+                    NumberField(stringResource(R.string.amier_stable_max), max) { max = it }
+                }
+            },
+            confirmButton = {
+                DialogConfirmButton(label = stringResource(R.string.amier_save)) {
+                    // Nilai di luar batas disesuaikan otomatis ke batas terdekat.
+                    stableInterval = StablePing.clampIntervalMinutes(interval.trim().toIntOrNull() ?: stableInterval)
+                    stableSwitch = StablePing.clampSwitchPercent(switch.trim().toIntOrNull() ?: stableSwitch)
+                    stableMax = StablePing.clampMaxMembers(max.trim().toIntOrNull() ?: stableMax)
+                    DataStore.amierStableInterval = stableInterval
+                    DataStore.amierStableSwitch = stableSwitch
+                    DataStore.amierStableMax = stableMax
+                    showStable = false
+                }
+            },
+            dismissButton = { DialogCancelButton(label = stringResource(android.R.string.cancel)) { showStable = false } },
+        )
     }
 
     if (showDns) {
@@ -212,6 +271,18 @@ fun AmierSettingsScreen(
             dismissButton = { DialogCancelButton(label = stringResource(android.R.string.cancel)) { showDns = false } },
         )
     }
+}
+
+@Composable
+private fun NumberField(label: String, value: String, onChange: (String) -> Unit) {
+    OutlinedTextField(
+        value = value,
+        onValueChange = onChange,
+        singleLine = true,
+        label = { Text(label) },
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+        modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+    )
 }
 
 @Composable

@@ -1962,6 +1962,14 @@
     <string name="amier_locked">Locked</string>
     <string name="amier_locked_copy">Copy locked link</string>
     <string name="amier_locked_unavailable">This build does not support locked configs</string>
+    <string name="amier_locked_no_edit">Locked configs cannot be edited</string>
+    <string name="amier_back">Back</string>
+    <string name="amier_stable_settings">Stable Ping</string>
+    <string name="amier_stable_settings_desc">Test interval, switch threshold and accounts tested</string>
+    <string name="amier_stable_value">%1$d min · %2$d%% · %3$d accounts</string>
+    <string name="amier_stable_interval">Test every (minutes, 1–30)</string>
+    <string name="amier_stable_switch">Switch when better by (%, 5–50)</string>
+    <string name="amier_stable_max">Accounts tested (3–30)</string>
     <string name="amier_advanced_desc">All tools &amp; settings</string>
     <string name="amier_select_mode">Selection mode</string>
     <string name="amier_mode_best_ping">Best Ping</string>

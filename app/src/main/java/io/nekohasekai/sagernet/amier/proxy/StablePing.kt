@@ -10,7 +10,6 @@ object StablePing {
     const val WINDOW = 5
     const val MIN_SAMPLES = 3
     const val LOSS_PENALTY_MS = 500.0
-    const val SWITCH_RATIO = 0.85
 
     /** Sampel: ping ms, atau -1 bila gagal. null = belum layak (sampel kurang / semua gagal). */
     fun score(samples: List<Int>): Double? {
@@ -23,13 +22,21 @@ object StablePing {
         return mean + jitter + LOSS_PENALTY_MS * loss
     }
 
+    const val DEFAULT_INTERVAL_MIN = 3
+    const val DEFAULT_SWITCH_PERCENT = 15
+    const val DEFAULT_MAX_MEMBERS = 10
+
+    fun clampIntervalMinutes(v: Int): Int = v.coerceIn(1, 30)
+    fun clampSwitchPercent(v: Int): Int = v.coerceIn(5, 50)
+    fun clampMaxMembers(v: Int): Int = v.coerceIn(3, 30)
+
     /** Akun yang perlu dipilih sekarang, atau null bila tetap di [current]. */
-    fun choose(samples: Map<Long, List<Int>>, current: Long): Long? {
+    fun choose(samples: Map<Long, List<Int>>, current: Long, switchPercent: Int = 15): Long? {
         val scored = samples.mapNotNull { (id, s) -> score(s)?.let { id to it } }
         val best = scored.minByOrNull { it.second } ?: return null
         if (best.first == current) return null
         val currentScore = scored.firstOrNull { it.first == current }?.second ?: return best.first
-        return if (best.second < currentScore * SWITCH_RATIO) best.first else null
+        return if (best.second < currentScore * (1 - clampSwitchPercent(switchPercent) / 100.0)) best.first else null
     }
 
     /** true = akun terpilih diganti dari luar monitor (pengguna) sejak pilihan terakhir monitor. */
