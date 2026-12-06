@@ -128,6 +128,7 @@ import io.nekohasekai.sagernet.ktx.readableMessage
 import io.nekohasekai.sagernet.amier.ui.shell.AmierBottomBar
 import io.nekohasekai.sagernet.amier.ui.home.HomeScreen
 import io.nekohasekai.sagernet.amier.ui.quota.AmierQuotaScreen
+import io.nekohasekai.sagernet.amier.ui.tools.AmierHostToIpScreen
 import io.nekohasekai.sagernet.amier.ui.settings.AmierSettingsScreen
 import io.nekohasekai.sagernet.amier.usage.currentQuotaPeriod
 import io.nekohasekai.sagernet.amier.usage.effectivePeriod
@@ -218,6 +219,7 @@ enum class MainDestination(
     AMIER_TOOLS(R.string.amier_tab_tools, Icons.Rounded.Work, inBottomBar = true),
     QUOTA(R.string.amier_quota_reset, Icons.Rounded.BarChart),
     AMIER_SETTINGS(R.string.amier_settings_title, Icons.Rounded.Settings),
+    HOST_TO_IP(R.string.amier_host_to_ip, Icons.Rounded.Language),
     CONFIGURATION(R.string.menu_configuration, Icons.Rounded.Router),
     GROUP(R.string.menu_group, Icons.Rounded.FolderCopy),
     ROUTE(R.string.menu_route, Icons.Rounded.AccountTree),
@@ -566,6 +568,7 @@ class MainActivity :
                                     "menu_log" -> go(MainDestination.LOGCAT)
                                     "menu_about" -> go(MainDestination.ABOUT)
                                     "amier_quota_reset" -> go(MainDestination.QUOTA)
+                                    "amier_host_to_ip" -> go(MainDestination.HOST_TO_IP)
                                     else -> {
                                         if (entry.comingSoon) showComposeSnackbar(getString(R.string.amier_coming_soon))
                                     }
@@ -623,6 +626,8 @@ class MainActivity :
                             }
 
                             MainDestination.QUOTA -> AmierQuotaScreen(onShowMessage = { showComposeSnackbar(it) })
+
+                            MainDestination.HOST_TO_IP -> AmierHostToIpScreen(onShowMessage = { showComposeSnackbar(it) })
 
                             MainDestination.AMIER_SETTINGS -> AmierSettingsScreen(
                                 onShowMessage = { showComposeSnackbar(it) },

@@ -15,7 +15,7 @@ class AmierMenuTest {
     @Test fun semuaFiturLamaTerjangkau() = assertEquals(emptySet<String>(), legacy - AmierMenu.entries.map { it.id }.toSet())
 
     @Test fun itemSegera() = assertEquals(
-        setOf("amier_hotspot", "amier_host_to_ip"),
+        setOf("amier_hotspot"),
         AmierMenu.entries.filter { it.comingSoon }.map { it.id }.toSet(),
     )
 }
