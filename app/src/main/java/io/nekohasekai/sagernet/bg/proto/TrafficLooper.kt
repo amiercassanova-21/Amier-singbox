@@ -48,10 +48,11 @@ class TrafficLooper(
     }
 
     suspend fun stop() {
-        job?.cancelAndJoin()
-        job = null
+        // Dihentikan lebih dulu: bila cancelAndJoin terputus, pengumuman hotspot tidak tertinggal.
         StablePingMonitor.stop()
         AmierHotspot.stopAdvertising(SagerNet.application)
+        job?.cancelAndJoin()
+        job = null
         UsageRecorder.flush()
         // finally traffic post
         if (!DataStore.profileTrafficStatistics) return
@@ -86,6 +87,8 @@ class TrafficLooper(
         UsageRecorder.resetSession()
         job = sc.launch { loop() }
         StablePingMonitor.start(sc)
+        // Umumkan ulang dengan port terbaru (sisa pengumuman lama dilepas dulu).
+        AmierHotspot.stopAdvertising(SagerNet.application)
         AmierHotspot.advertise(SagerNet.application)
     }
 

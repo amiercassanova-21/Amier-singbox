@@ -51,6 +51,7 @@ import io.nekohasekai.sagernet.R
 import io.nekohasekai.sagernet.SagerNet
 import io.nekohasekai.sagernet.amier.proxy.StablePing
 import io.nekohasekai.sagernet.amier.settings.DnsPreset
+import io.nekohasekai.sagernet.amier.settings.normalizeDnsList
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.foundation.text.KeyboardOptions
@@ -88,6 +89,7 @@ fun AmierSettingsScreen(
     onOpenAbout: () -> Unit,
     onOpenAdvanced: () -> Unit,
     onBack: () -> Unit = {},
+    onOpenDashboard: () -> Unit = {},
 ) {
     val palette = LocalAmierPalette.current
     val reloadMsg = stringResource(R.string.amier_applied_reload)
@@ -169,6 +171,14 @@ fun AmierSettingsScreen(
                 DataStore.enableClashAPI = it
                 reloadIfRunning()
             }
+            if (clashApi) {
+                Divider()
+                NavRow(
+                    Icons.Rounded.Dashboard,
+                    stringResource(R.string.amier_open_dashboard),
+                    stringResource(R.string.amier_metacubexd_desc),
+                ) { onOpenDashboard() }
+            }
         }
 
         Section(stringResource(R.string.amier_section_app)) {
@@ -247,7 +257,7 @@ fun AmierSettingsScreen(
                         OutlinedTextField(
                             value = custom,
                             onValueChange = { custom = it },
-                            singleLine = true,
+                            minLines = 3,
                             placeholder = { Text(stringResource(R.string.amier_dns_custom_hint)) },
                             modifier = Modifier.fillMaxWidth(),
                         )
@@ -259,7 +269,7 @@ fun AmierSettingsScreen(
                     label = stringResource(R.string.amier_save),
                     enabled = selected != DnsPreset.CUSTOM || custom.isNotBlank(),
                 ) {
-                    val value = if (selected == DnsPreset.CUSTOM) custom.trim() else selected.address
+                    val value = if (selected == DnsPreset.CUSTOM) normalizeDnsList(custom) else selected.address
                     showDns = false
                     if (value != DataStore.remoteDns) {
                         DataStore.remoteDns = value

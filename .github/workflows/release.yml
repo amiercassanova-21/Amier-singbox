@@ -156,9 +156,12 @@ jobs:
           if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
             gh release delete "$RELEASE_TAG" --yes --cleanup-tag || true
           fi
+          # Catatan rilis: .github/release-notes/<tag>.md bila ada, selain itu dibuat otomatis oleh GitHub.
+          NOTES=".github/release-notes/${RELEASE_TAG}.md"
+          if [ -f "$NOTES" ]; then NOTE_ARGS=(--notes-file "$NOTES"); else NOTE_ARGS=(--generate-notes); fi
           gh release create "$RELEASE_TAG" apks/*.apk \
             --title "Amier Singbox $RELEASE_TAG" \
-            --generate-notes
+            "${NOTE_ARGS[@]}"
       - name: Kirim ke Telegram
         continue-on-error: true
         env:
@@ -171,8 +174,11 @@ jobs:
           export RELEASE_URL="https://github.com/$REPO/releases/tag/$RELEASE_TAG"
           export DL_BASE="https://github.com/$REPO/releases/download/$RELEASE_TAG"
           export LINK="$RELEASE_URL"
+          NOTES=".github/release-notes/${RELEASE_TAG}.md"
           PREV=$(git tag --sort=-creatordate | grep -E '^v[0-9]' | grep -vx "$RELEASE_TAG" | head -1 || true)
-          if [ -n "$PREV" ]; then
+          if [ -f "$NOTES" ]; then
+            BODY=$(grep -v '^[[:space:]]*$' "$NOTES" | sed -E 's/^[-*][[:space:]]+/• /' | head -15)
+          elif [ -n "$PREV" ]; then
             BODY=$(git log --no-merges --format='• %s' "$PREV..HEAD" | head -10)
           else
             BODY="• Rilis pertama Amier Singbox"

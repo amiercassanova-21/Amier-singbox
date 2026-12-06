@@ -1767,7 +1767,7 @@
     <string name="amier_dns_adguard">AdGuard (blokir iklan)</string>
     <string name="amier_dns_quad9">Quad9</string>
     <string name="amier_dns_custom">Kustom</string>
-    <string name="amier_dns_custom_hint">https://…/dns-query</string>
+    <string name="amier_dns_custom_hint">Satu server per baris, mis. https://…/dns-query</string>
     <string name="amier_apps_vpn_settings_desc">Pilih aplikasi yang lewat VPN</string>
     <string name="amier_clash_api">Dasbor MetaCubeXD</string>
     <string name="amier_clash_api_desc">Menyalakan Clash API agar dasbor bisa dibuka</string>
@@ -1810,6 +1810,7 @@
     <string name="amier_locked">Terkunci</string>
     <string name="amier_locked_copy">Salin link terkunci</string>
     <string name="amier_locked_unavailable">Build ini tidak mendukung config terkunci</string>
+    <string name="amier_open_dashboard">Buka dasbor</string>
     <string name="amier_locked_no_edit">Config terkunci tidak bisa diedit</string>
     <string name="amier_back">Kembali</string>
     <string name="amier_stable_settings">Ping Stabil</string>

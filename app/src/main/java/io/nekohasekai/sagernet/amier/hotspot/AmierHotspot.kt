@@ -69,6 +69,8 @@ object AmierHotspot {
             override fun onServiceRegistered(serviceInfo: NsdServiceInfo) {}
             override fun onRegistrationFailed(serviceInfo: NsdServiceInfo, errorCode: Int) {
                 Logs.w("Hotspot NSD: registrasi gagal ($errorCode)")
+                // Lepas catatan agar sambungan berikutnya mencoba lagi.
+                synchronized(this@AmierHotspot) { if (nsdListener === this) nsdListener = null }
             }
             override fun onServiceUnregistered(serviceInfo: NsdServiceInfo) {}
             override fun onUnregistrationFailed(serviceInfo: NsdServiceInfo, errorCode: Int) {}

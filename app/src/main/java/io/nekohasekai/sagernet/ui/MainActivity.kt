@@ -1,5 +1,6 @@
 package io.nekohasekai.sagernet.ui
 
+import io.nekohasekai.sagernet.amier.settings.dnsShortLabel
 import android.Manifest.permission.POST_NOTIFICATIONS
 import android.animation.AnimatorSet
 import android.animation.ObjectAnimator
@@ -511,7 +512,7 @@ class MainActivity :
                                         },
                                     ),
                                     exitIp = detectedIp,
-                                    dnsLabel = DataStore.remoteDns.substringAfter("://").substringBefore("/").ifBlank { DataStore.remoteDns },
+                                    dnsLabel = dnsShortLabel(DataStore.remoteDns),
                                     profileLabel = groupName ?: stringResource(R.string.amier_all_profiles),
                                 ),
                                 onOpenSettings = { currentDestination.value = MainDestination.AMIER_SETTINGS },
@@ -652,6 +653,10 @@ class MainActivity :
                                     currentDestination.value = MainDestination.SETTINGS
                                 },
                                 onBack = { currentDestination.value = MainDestination.HOME },
+                                onOpenDashboard = {
+                                    subOriginFlow.value = MainDestination.AMIER_SETTINGS
+                                    currentDestination.value = MainDestination.TRAFFIC
+                                },
                             )
 
                             MainDestination.ABOUT -> CompositionLocalProvider(LocalBottomInset provides navBarInset) {
