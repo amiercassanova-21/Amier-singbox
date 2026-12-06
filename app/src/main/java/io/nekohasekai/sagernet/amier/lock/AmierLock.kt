@@ -1,7 +1,9 @@
 package io.nekohasekai.sagernet.amier.lock
 
 import android.util.Base64
+import androidx.room.InvalidationTracker
 import io.nekohasekai.sagernet.BuildConfig
+import io.nekohasekai.sagernet.SagerNet
 import io.nekohasekai.sagernet.database.ProfileManager
 import io.nekohasekai.sagernet.database.ProxyEntity
 import io.nekohasekai.sagernet.database.SagerDatabase
@@ -9,8 +11,6 @@ import io.nekohasekai.sagernet.fmt.AbstractBean
 import io.nekohasekai.sagernet.ktx.Logs
 import io.nekohasekai.sagernet.ktx.parseProxies
 import kotlinx.coroutines.runBlocking
-import java.io.File
-import java.util.concurrent.ConcurrentHashMap
 
 /**
  * Config terkunci (meniru Amier VPN `ConfigLockManager`).
@@ -31,21 +31,28 @@ object AmierLock {
     @Volatile private var table: Map<Long, LockedProfile> = emptyMap()
 
     @Volatile private var tableAt = 0L
-    private val opened = ConcurrentHashMap<String, AbstractBean>()
 
-    private val isUiProcess: Boolean by lazy {
-        val name = try {
-            File("/proc/self/cmdline").readText().trim { it <= ' ' }
-        } catch (_: Exception) {
-            ""
-        }
-        // Nama tak dikenal: anggap proses UI agar tidak ada yang bocor.
-        name.isEmpty() || name == BuildConfig.APPLICATION_ID
-    }
+    @Volatile private var observing = false
+
+    /** Hanya proses VPN (:bg) yang boleh membuka isi tersegel. */
+    private val canUnlock: Boolean get() = SagerNet.isBgProcess
 
     private fun rows(): Map<Long, LockedProfile> {
+        if (!observing) {
+            observing = true
+            // Tabel berubah (juga dari proses lain, multi-instance invalidation) → muat ulang.
+            runCatching {
+                SagerDatabase.instance.invalidationTracker.addObserver(
+                    object : InvalidationTracker.Observer(arrayOf("amier_locked")) {
+                        override fun onInvalidated(tables: Set<String>) {
+                            tableAt = 0L
+                        }
+                    },
+                )
+            }
+        }
         val now = System.currentTimeMillis()
-        if (now - tableAt > CACHE_MS) {
+        if (tableAt == 0L || now - tableAt > CACHE_MS) {
             table = runCatching { SagerDatabase.lockedProfileDao.all().associateBy { it.profileId } }.getOrDefault(table)
             tableAt = now
         }
@@ -60,10 +67,11 @@ object AmierLock {
      * terkunci / dipanggil dari proses UI / tidak bisa dibuka. [raw] = bean yang disamarkan.
      */
     fun unlocked(entity: ProxyEntity, raw: AbstractBean): AbstractBean? {
-        if (isUiProcess) return null
+        if (!canUnlock) return null
         val row = rows()[entity.id] ?: return null
         if (row.fingerprint != LockedLink.fingerprint(entity.type, raw.serverAddress, raw.serverPort)) return null
-        val full = opened[row.body] ?: openBody(row.body)?.also { opened[row.body] = it } ?: run {
+        // Bean baru per entitas (di-cache di entitas itu), tidak dibagi lintas entitas.
+        val full = openBody(row.body) ?: run {
             Logs.w("Config terkunci tidak bisa dibuka: ${raw.name}")
             return null
         }
@@ -75,22 +83,17 @@ object AmierLock {
     /** Impor satu link `cslock://` ke grup; true bila berhasil. Panggil di luar thread utama. */
     suspend fun import(link: String, groupId: Long): Boolean {
         val body = LockedLink.body(link)
-        val full = openBody(body) ?: return false
-        val redacted = full.javaClass.getDeclaredConstructor().newInstance().apply {
-            initializeDefaultValues()
-            name = full.name
-            serverAddress = full.serverAddress
-            serverPort = full.serverPort
-        }
+        val redacted = openBody(body)?.let { LockRedact.redact(it) } ?: return false
         val entity = ProfileManager.createProfile(groupId, redacted)
         SagerDatabase.lockedProfileDao.put(entity.id, body, LockedLink.fingerprint(entity.type, redacted.serverAddress, redacted.serverPort))
         tableAt = 0L
         return true
     }
 
-    /** Segel link akun biasa menjadi `cslock://`; null bila kunci tidak tersedia. */
+    /** Segel link akun biasa menjadi `cslock://`; null bila kunci tidak tersedia / link tidak standar. */
     fun lockLink(shareLink: String): String? {
         val k = key ?: return null
+        if (shareLink.isBlank() || shareLink.startsWith("sn://")) return null
         val sealed = ConfigLock.seal(k, shareLink.toByteArray(Charsets.UTF_8))
         return LockedLink.PREFIX + Base64.encodeToString(sealed, Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING)
     }

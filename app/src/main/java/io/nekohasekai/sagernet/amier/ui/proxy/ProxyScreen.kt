@@ -224,7 +224,9 @@ fun ProxyScreen(
     fun runTest(testMode: ProfileTestMode) {
         if (testing || profiles.isEmpty()) return
         testing = true
-        val snapshot = profiles.toList()
+        // Config terkunci hanya bisa diuji URL di proses VPN (Ping Stabil); di sini dilewati agar
+        // tidak tercatat gagal lalu ikut terhapus oleh "Hapus yang tidak tersedia".
+        val snapshot = profiles.filter { testMode != ProfileTestMode.URL || it.id !in lockedIds }
         runOnDefaultDispatcher {
             testProfiles(context, snapshot, testMode) { updated ->
                 onMainDispatcher { profiles = profiles.map { if (it.id == updated.id) updated else it } }
@@ -257,6 +259,7 @@ fun ProxyScreen(
                 parsed.forEach { ProfileManager.createProfile(target, it) }
                 val total = parsed.size + lockedAdded
                 onMainDispatcher {
+                    if (lockedAdded > 0) reload()
                     if (total == 0) {
                         onShowMessage(context.getString(R.string.no_proxies_found))
                     } else {
@@ -366,7 +369,7 @@ fun ProxyScreen(
                             }
                             MenuItem(stringResource(R.string.connection_test_delete_unavailable)) {
                                 showMore = false
-                                val unavailable = profiles.filter { it.status == 2 || it.status == 3 }
+                                val unavailable = profiles.filter { (it.status == 2 || it.status == 3) && it.id !in lockedIds }
                                 runOnDefaultDispatcher {
                                     unavailable.forEach { ProfileManager.deleteProfile(it.groupId, it.id) }
                                     onMainDispatcher { onShowMessage(context.getString(R.string.removed, unavailable.size)) }
@@ -374,7 +377,7 @@ fun ProxyScreen(
                             }
                             MenuItem(stringResource(R.string.remove_duplicate), enabled = profiles.size > 1) {
                                 showMore = false
-                                val snapshot = profiles.toList()
+                                val snapshot = profiles.filter { it.id !in lockedIds }
                                 runOnDefaultDispatcher {
                                     val seen = HashSet<String>()
                                     val duplicates = snapshot.filter { e ->

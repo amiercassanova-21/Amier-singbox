@@ -75,6 +75,7 @@ jobs:
           BUILD_PLUGIN: none
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ github.event.inputs.tag }}
+          LOCK_PASS: ${{ secrets.KEYSTORE_PASS }}
         run: |
           echo "sdk.dir=${ANDROID_HOME}" > local.properties
           export LOCAL_PROPERTIES="${{ secrets.LOCAL_PROPERTIES }}"
@@ -85,8 +86,8 @@ jobs:
           chmod +x gradlew
           # Kunci config terkunci: diturunkan dari password keystore (sama dengan Amier VPN), stabil antar build.
           LOCK_KEY=""
-          if [ -n "${{ secrets.KEYSTORE_PASS }}" ]; then
-            LOCK_KEY=$(printf 'cassanova-lock-v1:%s' "${{ secrets.KEYSTORE_PASS }}" | sha256sum | cut -d' ' -f1)
+          if [ -n "$LOCK_PASS" ]; then
+            LOCK_KEY=$(printf 'cassanova-lock-v1:%s' "$LOCK_PASS" | sha256sum | cut -d' ' -f1)
             echo "::add-mask::$LOCK_KEY"
           fi
           KEYSTORE_PASS="${{ secrets.KEYSTORE_PASS }}" ALIAS_NAME="${{ secrets.ALIAS_NAME }}" ALIAS_PASS="${{ secrets.ALIAS_PASS }}" ./gradlew app:assembleOssRelease -PamierLockKey="$LOCK_KEY"

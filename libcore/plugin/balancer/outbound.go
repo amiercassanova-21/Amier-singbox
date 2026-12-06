@@ -57,6 +57,18 @@ func (o *Outbound) isBad(i int) bool {
 	return i < len(o.badUntil) && time.Now().Before(o.badUntil[i])
 }
 
+func (o *Outbound) markGood(i int) {
+	o.badMu.Lock()
+	defer o.badMu.Unlock()
+	if i < len(o.badUntil) {
+		o.badUntil[i] = time.Time{}
+	}
+}
+
+// maxAttempts: akun terpilih + paling banyak 2 cadangan, agar galat tujuan (bukan server)
+// tidak membuat latensi berlipat dan menandai semua akun gagal.
+const maxAttempts = 3
+
 func (o *Outbound) markBad(i int) {
 	o.badMu.Lock()
 	defer o.badMu.Unlock()
@@ -167,13 +179,16 @@ func (o *Outbound) DialContext(ctx context.Context, network string, destination 
 	n := len(o.outbounds)
 	start := o.selectedIndex()
 	var lastErr error
-	for k := 0; k < n; k++ {
+	attempts := 0
+	for k := 0; k < n && attempts < maxAttempts; k++ {
 		i := (start + k) % n
 		if k > 0 && o.isBad(i) {
 			continue
 		}
+		attempts++
 		conn, err := o.outbounds[i].DialContext(ctx, network, destination)
 		if err == nil {
+			o.markGood(i)
 			return conn, nil
 		}
 		lastErr = err
@@ -190,13 +205,16 @@ func (o *Outbound) ListenPacket(ctx context.Context, destination M.Socksaddr) (n
 	n := len(o.outbounds)
 	start := o.selectedIndex()
 	var lastErr error
-	for k := 0; k < n; k++ {
+	attempts := 0
+	for k := 0; k < n && attempts < maxAttempts; k++ {
 		i := (start + k) % n
 		if k > 0 && o.isBad(i) {
 			continue
 		}
+		attempts++
 		conn, err := o.outbounds[i].ListenPacket(ctx, destination)
 		if err == nil {
+			o.markGood(i)
 			return conn, nil
 		}
 		lastErr = err
