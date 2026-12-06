@@ -35,7 +35,7 @@ object AmierLock {
     @Volatile private var observing = false
 
     /** Hanya proses VPN (:bg) yang boleh membuka isi tersegel. */
-    private val canUnlock: Boolean get() = SagerNet.isBgProcess
+    private val canUnlock: Boolean get() = SagerNet.application.isBgProcess
 
     private fun rows(): Map<Long, LockedProfile> {
         if (!observing) {
