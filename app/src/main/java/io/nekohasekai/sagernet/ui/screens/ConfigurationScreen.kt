@@ -2,6 +2,8 @@
 
 package io.nekohasekai.sagernet.ui.screens
 
+import io.nekohasekai.sagernet.amier.lock.AmierLock
+import io.nekohasekai.sagernet.amier.proxy.legacyTestMode
 import android.content.Intent
 import android.os.SystemClock
 import android.text.format.Formatter
@@ -236,6 +238,8 @@ fun ConfigurationScreen(
     var selectedGroupId by remember { mutableLongStateOf(initialSnapshot.second) }
     var profiles by remember { mutableStateOf(initialSnapshot.third, referentialEqualityPolicy()) }
     var selectedProxyId by remember { mutableLongStateOf(DataStore.selectedProxy) }
+    // Amier: id config terkunci (tidak bisa diuji URL/diduplikat/dibagikan dari proses UI).
+    var lockedIds by remember { mutableStateOf(emptySet<Long>()) }
 
     var searchActive by remember { mutableStateOf(false) }
     LaunchedEffect(searchActive) { onSearchActiveChanged(searchActive) }
@@ -294,6 +298,7 @@ fun ConfigurationScreen(
                     }
                 }
                 profiles = mergeLiveTraffic(loadedProfiles)
+                lockedIds = withContext(Dispatchers.IO) { AmierLock.lockedIds() }
             }
             selectedProxyId = DataStore.selectedProxy
         }
@@ -308,6 +313,7 @@ fun ConfigurationScreen(
         val timeoutMs = DataStore.connectionTestTimeout.coerceIn(500, 30000)
         val testUrl = DataStore.connectionTestURL.trim().ifBlank { "http://www.gstatic.com/generate_204" }
         runOnDefaultDispatcher {
+            val locked = AmierLock.lockedIds()
             val sem = Semaphore(concurrency)
             coroutineScope {
                 snapshot.map { entity ->
@@ -315,7 +321,7 @@ fun ConfigurationScreen(
                         sem.withPermit {
                             val bean = entity.requireBean()
                             var errMsg: String? = null
-                            val rtt = when (mode) {
+                            val rtt = when (legacyTestMode(mode, entity.id in locked)) {
                                 0 -> {
                                     if (bean.serverAddress.isBlank() ||
                                         entity.type == ProxyEntity.TYPE_CHAIN ||
@@ -822,7 +828,8 @@ fun ConfigurationScreen(
                                     onClick = hapticClick {
                                         showMoreMenu = false
                                         runOnDefaultDispatcher {
-                                            val unavailable = profiles.filter { it.status == 2 || it.status == 3 }
+                                            val locked = AmierLock.lockedIds()
+                                            val unavailable = profiles.filter { (it.status == 2 || it.status == 3) && it.id !in locked }
                                             unavailable.forEach { ProfileManager.deleteProfile(it.groupId, it.id) }
                                             onMainDispatcher {
                                                 onShowMessage(context.getString(R.string.removed, unavailable.size))
@@ -863,7 +870,8 @@ fun ConfigurationScreen(
                                             val snapshot = profiles.toList()
                                             runOnDefaultDispatcher {
                                                 val seen = HashSet<String>()
-                                                val duplicates = snapshot.filter { entity ->
+                                                val locked = AmierLock.lockedIds()
+                                                val duplicates = snapshot.filter { it.id !in locked }.filter { entity ->
                                                     val key = "${entity.type}:${entity.requireBean().displayAddress()}:${entity.requireBean().name}:${entity.toStdLink()}"
                                                     !seen.add(key)
                                                 }
@@ -1080,6 +1088,7 @@ fun ConfigurationScreen(
                                     position = ExpressiveGroupPosition.SINGLE,
                                     selectMode = selectMode,
                                     showAddress = alwaysShowAddress,
+                                    locked = entity.id in lockedIds,
                                     blurAddress = blurredAddress,
                                     showProfileTraffic = showProfileTraffic,
                                     securityAdvisory = securityAdvisory,
@@ -1156,6 +1165,7 @@ fun ConfigurationScreen(
                                         position = position,
                                         selectMode = selectMode,
                                         showAddress = alwaysShowAddress,
+                                        locked = entity.id in lockedIds,
                                         blurAddress = blurredAddress,
                                         showProfileTraffic = showProfileTraffic,
                                         securityAdvisory = securityAdvisory,
@@ -1244,6 +1254,7 @@ private fun ProfileExpressiveCard(
     showProfileTraffic: Boolean,
     securityAdvisory: Boolean,
     compact: Boolean = false,
+    locked: Boolean = false,
     modifier: Modifier = Modifier,
     onSelect: () -> Unit,
     onEdit: () -> Unit,
@@ -1379,30 +1390,32 @@ private fun ProfileExpressiveCard(
                             },
                         )
                     }
-                    FloatingGlassMenuItem(
-                        text = { Text(stringResource(R.string.share_qr_nfc)) },
-                        leadingIcon = { Icon(Icons.Rounded.QrCode2, null) },
-                        onClick = hapticClick {
-                            menuExpanded = false
-                            onShareQr()
-                        },
-                    )
-                    FloatingGlassMenuItem(
-                        text = { Text(stringResource(R.string.action_export_clipboard)) },
-                        leadingIcon = { Icon(Icons.Rounded.ContentCopy, null) },
-                        onClick = hapticClick {
-                            menuExpanded = false
-                            onCopyLink()
-                        },
-                    )
-                    FloatingGlassMenuItem(
-                        text = { Text(stringResource(R.string.duplicate)) },
-                        leadingIcon = { Icon(Icons.Rounded.FileCopy, null) },
-                        onClick = hapticClick {
-                            menuExpanded = false
-                            onDuplicate()
-                        },
-                    )
+                    if (!locked) {
+                        FloatingGlassMenuItem(
+                            text = { Text(stringResource(R.string.share_qr_nfc)) },
+                            leadingIcon = { Icon(Icons.Rounded.QrCode2, null) },
+                            onClick = hapticClick {
+                                menuExpanded = false
+                                onShareQr()
+                            },
+                        )
+                        FloatingGlassMenuItem(
+                            text = { Text(stringResource(R.string.action_export_clipboard)) },
+                            leadingIcon = { Icon(Icons.Rounded.ContentCopy, null) },
+                            onClick = hapticClick {
+                                menuExpanded = false
+                                onCopyLink()
+                            },
+                        )
+                        FloatingGlassMenuItem(
+                            text = { Text(stringResource(R.string.duplicate)) },
+                            leadingIcon = { Icon(Icons.Rounded.FileCopy, null) },
+                            onClick = hapticClick {
+                                menuExpanded = false
+                                onDuplicate()
+                            },
+                        )
+                    }
                     FloatingGlassMenuItem(
                         text = { Text(stringResource(R.string.delete)) },
                         leadingIcon = { Icon(Icons.Rounded.Delete, null) },

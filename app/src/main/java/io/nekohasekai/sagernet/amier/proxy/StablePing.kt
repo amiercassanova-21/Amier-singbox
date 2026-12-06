@@ -30,6 +30,9 @@ object StablePing {
     fun clampSwitchPercent(v: Int): Int = v.coerceIn(5, 50)
     fun clampMaxMembers(v: Int): Int = v.coerceIn(3, 30)
 
+    /** Putaran berikut jatuh tempo bila jeda (setelan saat ini) sudah lewat. */
+    fun roundDue(elapsedMs: Long, intervalMinutes: Int): Boolean = elapsedMs >= clampIntervalMinutes(intervalMinutes) * 60_000L
+
     /** Akun yang perlu dipilih sekarang, atau null bila tetap di [current]. */
     fun choose(samples: Map<Long, List<Int>>, current: Long, switchPercent: Int = 15): Long? {
         val scored = samples.mapNotNull { (id, s) -> score(s)?.let { id to it } }

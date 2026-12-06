@@ -111,3 +111,6 @@ private suspend fun testOne(context: Context, entity: ProxyEntity, mode: Profile
         entity.copy(status = 2, ping = 0, error = errMsg ?: "timeout")
     }
 }
+
+/** Layar konfigurasi lama (0=ICMP, 1=TCP, 2=URL): config terkunci tidak bisa diuji URL di proses UI → TCP. */
+fun legacyTestMode(mode: Int, locked: Boolean): Int = if (locked && mode == 2) 1 else mode
