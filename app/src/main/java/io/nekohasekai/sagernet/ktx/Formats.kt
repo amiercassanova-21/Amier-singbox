@@ -119,6 +119,8 @@ suspend fun parseProxies(text: String, allowLocked: Boolean = true): List<Abstra
     val entities = ArrayList<AbstractBean>()
     val entitiesByLine = ArrayList<AbstractBean>()
 
+    // Bean cslock yang dibuat panggilan ini; yang tidak ikut dikembalikan dibuang dari antrean AmierLock.
+    val lockedMade = ArrayList<AbstractBean>()
     fun String.parseLink(entities: ArrayList<AbstractBean>) {
         if (startsWith("clash://install-config?") || startsWith("sn://subscription?")) {
             throw SubscriptionFoundException(this)
@@ -126,7 +128,7 @@ suspend fun parseProxies(text: String, allowLocked: Boolean = true): List<Abstra
 
         if (startsWith(LockedLink.PREFIX)) {
             // Amier: config terkunci (bean sudah disamarkan; isi tersegel disimpan saat dibuat).
-            if (allowLocked) AmierLock.parseLocked(this)?.let { entities.add(it) }
+            if (allowLocked) AmierLock.parseLocked(this)?.let { lockedMade.add(it); entities.add(it) }
         } else if (startsWith("sn://")) {
             Logs.d("Try parse universal link: $this")
             runCatching {
@@ -311,7 +313,12 @@ suspend fun parseProxies(text: String, allowLocked: Boolean = true): List<Abstra
             }
         }
     }
-    return if (entities.size > entitiesByLine.size) entities else entitiesByLine
+    val result = if (entities.size > entitiesByLine.size) entities else entitiesByLine
+    if (lockedMade.isNotEmpty()) {
+        val kept = java.util.Collections.newSetFromMap(java.util.IdentityHashMap<AbstractBean, Boolean>()).apply { addAll(result) }
+        AmierLock.discard(lockedMade.filter { it !in kept })
+    }
+    return result
 }
 
 fun <T : Serializable> T.applyDefaultValues(): T {

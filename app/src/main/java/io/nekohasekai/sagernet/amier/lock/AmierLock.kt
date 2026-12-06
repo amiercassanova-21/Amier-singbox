@@ -80,24 +80,24 @@ object AmierLock {
     }
 
     // Bean hasil impor cslock:// yang menunggu disimpan (identitas objek → isi tersegel).
-    private val pending = java.util.Collections.synchronizedMap(java.util.IdentityHashMap<AbstractBean, String>())
+    private val pending = PendingBodies<AbstractBean>(capacity = 2000)
 
     /**
      * Untuk parseProxies: buka link `cslock://` menjadi bean yang SUDAH disamarkan dan catat isi
-     * tersegelnya; null bila kunci tidak ada / link rusak. Disimpan lewat [onProfileCreated].
+     * tersegelnya; null bila kunci tidak ada / link rusak. Disimpan lewat [saveRow].
      */
     fun parseLocked(link: String): AbstractBean? {
         val body = LockedLink.body(link)
         val redacted = openBody(body)?.let { LockRedact.redact(it) } ?: return null
-        synchronized(pending) {
-            if (pending.size > 200) pending.clear()
-            pending[redacted] = body
-        }
+        pending.put(redacted, body)
         return redacted
     }
 
     /** Dari ProfileManager.createProfile: ambil isi tersegel milik bean ini (bila ada). */
-    fun takePending(bean: AbstractBean): String? = pending.remove(bean)
+    fun takePending(bean: AbstractBean): String? = pending.take(bean)
+
+    /** Buang catatan bean hasil parse yang tidak dipakai. */
+    fun discard(beans: Collection<AbstractBean>) = pending.discard(beans)
 
     /** Simpan baris kunci untuk profil yang baru dibuat. */
     fun saveRow(entity: ProxyEntity, body: String, raw: AbstractBean) {
@@ -122,6 +122,6 @@ object AmierLock {
         }
         val link = ConfigLock.open(k, sealed)?.toString(Charsets.UTF_8) ?: return null
         if (LockedLink.isLocked(link)) return null
-        return runCatching { runBlocking { parseProxies(link) }.firstOrNull() }.getOrNull()
+        return runCatching { runBlocking { parseProxies(link, allowLocked = false) }.firstOrNull() }.getOrNull()
     }
 }
