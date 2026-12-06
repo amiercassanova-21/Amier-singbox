@@ -30,6 +30,20 @@ ksp {
 }
 
 android {
+    defaultConfig {
+        // Amier: kunci config terkunci (cslock://), 64 hex dari -PamierLockKey (diisi CI rilis dari
+        // secret keystore). Disamarkan per byte (lihat ConfigLock.maskByte) agar tidak berupa hex
+        // polos di APK. Kosong bila tidak diberikan: fitur kunci nonaktif.
+        val lockKeyHex = (project.findProperty("amierLockKey") as String?).orEmpty().trim()
+        val maskedLockKey = if (lockKeyHex.matches(Regex("^[0-9a-fA-F]{64}$"))) {
+            lockKeyHex.chunked(2).mapIndexed { i, b ->
+                ((b.toInt(16) xor (0xA5 + i * 7)) and 0xff).toString(16).padStart(2, '0')
+            }.joinToString("")
+        } else {
+            ""
+        }
+        buildConfigField("String", "LOCK_KEY", "\"$maskedLockKey\"")
+    }
     compileOptions {
         isCoreLibraryDesugaringEnabled = true
     }

@@ -75,6 +75,7 @@ jobs:
           BUILD_PLUGIN: none
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ github.event.inputs.tag }}
+          LOCK_PASS: ${{ secrets.KEYSTORE_PASS }}
         run: |
           echo "sdk.dir=${ANDROID_HOME}" > local.properties
           export LOCAL_PROPERTIES="${{ secrets.LOCAL_PROPERTIES }}"
@@ -83,7 +84,13 @@ jobs:
             printf '%s' "${{ secrets.KEYSTORE_BASE64 }}" | tr -d '\r\n ' | base64 --decode > release.keystore
           fi
           chmod +x gradlew
-          KEYSTORE_PASS="${{ secrets.KEYSTORE_PASS }}" ALIAS_NAME="${{ secrets.ALIAS_NAME }}" ALIAS_PASS="${{ secrets.ALIAS_PASS }}" ./gradlew app:assembleOssRelease
+          # Kunci config terkunci: diturunkan dari password keystore (sama dengan Amier VPN), stabil antar build.
+          LOCK_KEY=""
+          if [ -n "$LOCK_PASS" ]; then
+            LOCK_KEY=$(printf 'cassanova-lock-v1:%s' "$LOCK_PASS" | sha256sum | cut -d' ' -f1)
+            echo "::add-mask::$LOCK_KEY"
+          fi
+          KEYSTORE_PASS="${{ secrets.KEYSTORE_PASS }}" ALIAS_NAME="${{ secrets.ALIAS_NAME }}" ALIAS_PASS="${{ secrets.ALIAS_PASS }}" ./gradlew app:assembleOssRelease -PamierLockKey="$LOCK_KEY"
           VERSION_NAME=$(grep -E '^VERSION_NAME=' nb4a.properties | cut -d'=' -f2- | tr -d '\r')
           VER="${RELEASE_TAG:-v${VERSION_NAME#v}}"
           ARTIFACT_NAME="AmierSingbox-${VER}"

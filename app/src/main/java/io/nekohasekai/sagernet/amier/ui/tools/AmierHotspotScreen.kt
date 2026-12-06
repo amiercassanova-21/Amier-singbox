@@ -38,6 +38,9 @@ import io.nekohasekai.sagernet.SagerNet
 import io.nekohasekai.sagernet.amier.hotspot.AmierHotspot
 import io.nekohasekai.sagernet.amier.ui.theme.LocalAmierPalette
 import io.nekohasekai.sagernet.bg.BaseService
+import io.nekohasekai.sagernet.root.RootManager
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import io.nekohasekai.sagernet.database.DataStore
 import io.nekohasekai.sagernet.ktx.runOnDefaultDispatcher
 import kotlinx.coroutines.delay
@@ -55,6 +58,9 @@ fun AmierHotspotScreen(onShowMessage: (String) -> Unit) {
     var httpPort by remember { mutableStateOf(AmierHotspot.httpPort()) }
     var address by remember { mutableStateOf(AmierHotspot.detectAddress()) }
     var editPort by remember { mutableStateOf<Boolean?>(null) } // true = SOCKS5, false = HTTP
+    var rootShare by remember { mutableStateOf(DataStore.rootLanSharing) }
+    val scope = rememberCoroutineScope()
+    val rootRequired = stringResource(R.string.toast_root_required)
     val copied = stringResource(R.string.amier_copied)
     val reloadMsg = stringResource(R.string.amier_applied_reload)
 
@@ -160,6 +166,34 @@ fun AmierHotspotScreen(onShowMessage: (String) -> Unit) {
 
         Spacer(Modifier.height(16.dp))
         Text(stringResource(R.string.amier_hotspot_steps), color = palette.muted, style = MaterialTheme.typography.bodySmall)
+
+        // Mode root (fitur MeowBox `rootLanSharing`): semua perangkat di hotspot otomatis lewat VPN.
+        Label(stringResource(R.string.amier_hotspot_root_section))
+        Card {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(R.string.title_root_lan_sharing), color = palette.text, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                    Text(stringResource(R.string.amier_hotspot_root_desc), color = palette.muted, style = MaterialTheme.typography.labelMedium)
+                }
+                Switch(checked = rootShare, onCheckedChange = { on ->
+                    if (!on) {
+                        rootShare = false
+                        DataStore.rootLanSharing = false
+                        applyChange()
+                    } else {
+                        scope.launch {
+                            if (RootManager.refresh()) {
+                                rootShare = true
+                                DataStore.rootLanSharing = true
+                                applyChange()
+                            } else {
+                                onShowMessage(rootRequired)
+                            }
+                        }
+                    }
+                })
+            }
+        }
     }
 
     editPort?.let { socks ->

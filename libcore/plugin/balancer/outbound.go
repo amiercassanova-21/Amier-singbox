@@ -4,6 +4,7 @@ import (
 	"context"
 	"io"
 	"net"
+	"sync"
 	"sync/atomic"
 	"time"
 
@@ -41,6 +42,39 @@ type Outbound struct {
 	outbounds []adapter.Outbound
 	interval  time.Duration
 	cancel    context.CancelFunc
+
+	// Amier: akun yang gagal tersambung dilewati sementara (failover).
+	badMu    sync.Mutex
+	badUntil []time.Time
+}
+
+// badCooldown: lama akun yang gagal dilewati sebelum dicoba lagi.
+const badCooldown = 30 * time.Second
+
+func (o *Outbound) isBad(i int) bool {
+	o.badMu.Lock()
+	defer o.badMu.Unlock()
+	return i < len(o.badUntil) && time.Now().Before(o.badUntil[i])
+}
+
+func (o *Outbound) markGood(i int) {
+	o.badMu.Lock()
+	defer o.badMu.Unlock()
+	if i < len(o.badUntil) {
+		o.badUntil[i] = time.Time{}
+	}
+}
+
+// maxAttempts: akun terpilih + paling banyak 2 cadangan, agar galat tujuan (bukan server)
+// tidak membuat latensi berlipat dan menandai semua akun gagal.
+const maxAttempts = 3
+
+func (o *Outbound) markBad(i int) {
+	o.badMu.Lock()
+	defer o.badMu.Unlock()
+	if i < len(o.badUntil) {
+		o.badUntil[i] = time.Now().Add(badCooldown)
+	}
 }
 
 func NewOutbound(ctx context.Context, router adapter.Router, logger log.ContextLogger, tag string, options Options) (adapter.Outbound, error) {
@@ -75,6 +109,7 @@ func (o *Outbound) Start(stage adapter.StartStage, scope *adapter.Scope) error {
 		outbounds[i] = detour
 	}
 	o.outbounds = outbounds
+	o.badUntil = make([]time.Time, len(outbounds))
 	go o.loopRotate()
 	return nil
 }
@@ -106,8 +141,12 @@ func (o *Outbound) increaseIndex() int {
 	}
 }
 
+func (o *Outbound) selectedIndex() int {
+	return pickHealthy(int(o.index.Load()), len(o.outbounds), o.isBad)
+}
+
 func (o *Outbound) selected() adapter.Outbound {
-	return o.outbounds[o.index.Load()]
+	return o.outbounds[o.selectedIndex()]
 }
 
 func (o *Outbound) Close() error {
@@ -135,10 +174,54 @@ func (o *Outbound) References() (outbounds []string, dnsServers []string) {
 	return []string{o.selected().Tag()}, nil
 }
 
+// DialContext mencoba akun terpilih; bila gagal, akun itu ditandai dan akun sehat berikutnya dicoba.
 func (o *Outbound) DialContext(ctx context.Context, network string, destination M.Socksaddr) (net.Conn, error) {
-	return o.selected().DialContext(ctx, network, destination)
+	n := len(o.outbounds)
+	start := o.selectedIndex()
+	var lastErr error
+	attempts := 0
+	for k := 0; k < n && attempts < maxAttempts; k++ {
+		i := (start + k) % n
+		if k > 0 && o.isBad(i) {
+			continue
+		}
+		attempts++
+		conn, err := o.outbounds[i].DialContext(ctx, network, destination)
+		if err == nil {
+			o.markGood(i)
+			return conn, nil
+		}
+		lastErr = err
+		if ctx.Err() != nil {
+			return nil, err
+		}
+		o.markBad(i)
+	}
+	return nil, lastErr
 }
 
+// ListenPacket sama seperti DialContext, untuk UDP.
 func (o *Outbound) ListenPacket(ctx context.Context, destination M.Socksaddr) (net.PacketConn, error) {
-	return o.selected().ListenPacket(ctx, destination)
+	n := len(o.outbounds)
+	start := o.selectedIndex()
+	var lastErr error
+	attempts := 0
+	for k := 0; k < n && attempts < maxAttempts; k++ {
+		i := (start + k) % n
+		if k > 0 && o.isBad(i) {
+			continue
+		}
+		attempts++
+		conn, err := o.outbounds[i].ListenPacket(ctx, destination)
+		if err == nil {
+			o.markGood(i)
+			return conn, nil
+		}
+		lastErr = err
+		if ctx.Err() != nil {
+			return nil, err
+		}
+		o.markBad(i)
+	}
+	return nil, lastErr
 }
