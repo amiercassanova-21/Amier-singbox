@@ -1807,6 +1807,9 @@
     <string name="amier_refresh">Segarkan</string>
     <string name="amier_hotspot_root_section">HP root</string>
     <string name="amier_hotspot_root_desc">Khusus HP yang sudah root: semua perangkat di hotspot otomatis lewat VPN — tanpa aplikasi atau setelan proxy</string>
+    <string name="amier_locked">Terkunci</string>
+    <string name="amier_locked_copy">Salin link terkunci</string>
+    <string name="amier_locked_unavailable">Build ini tidak mendukung config terkunci</string>
     <string name="amier_advanced_desc">Semua alat &amp; setelan</string>
     <string name="amier_select_mode">Mode pemilihan</string>
     <string name="amier_mode_best_ping">Best Ping</string>

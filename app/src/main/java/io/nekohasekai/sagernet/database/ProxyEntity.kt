@@ -1,5 +1,6 @@
 package io.nekohasekai.sagernet.database
 
+import io.nekohasekai.sagernet.amier.lock.AmierLock
 import io.nekohasekai.sagernet.fmt.xray.XrayConfigBuilder
 
 import android.content.Context
@@ -327,7 +328,11 @@ data class ProxyEntity(
     fun displayName() = requireBean().displayName()
     fun displayAddress() = requireBean().displayAddress()
 
-    fun requireBean(): AbstractBean = when (type) {
+    /** Amier: profil terkunci dibuka hanya di proses VPN (lihat AmierLock); selain itu bean apa adanya. */
+    fun requireBean(): AbstractBean = rawBean().let { raw -> AmierLock.unlocked(this, raw) ?: raw }
+
+    /** Bean seperti tersimpan (untuk profil terkunci: data yang disamarkan). */
+    fun rawBean(): AbstractBean = when (type) {
         TYPE_SOCKS -> socksBean
         TYPE_HTTP -> httpBean
         TYPE_SS -> ssBean

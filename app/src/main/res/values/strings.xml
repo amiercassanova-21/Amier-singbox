@@ -1959,6 +1959,9 @@
     <string name="amier_refresh">Refresh</string>
     <string name="amier_hotspot_root_section">Rooted phone</string>
     <string name="amier_hotspot_root_desc">Rooted phones only: every device on the hotspot goes through the VPN automatically — no app or proxy setting needed</string>
+    <string name="amier_locked">Locked</string>
+    <string name="amier_locked_copy">Copy locked link</string>
+    <string name="amier_locked_unavailable">This build does not support locked configs</string>
     <string name="amier_advanced_desc">All tools &amp; settings</string>
     <string name="amier_select_mode">Selection mode</string>
     <string name="amier_mode_best_ping">Best Ping</string>

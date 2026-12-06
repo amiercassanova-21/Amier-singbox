@@ -12,6 +12,8 @@ import io.nekohasekai.sagernet.amier.usage.DailyUsage
 import io.nekohasekai.sagernet.amier.usage.DailyUsageDao
 import io.nekohasekai.sagernet.fmt.KryoConverters
 import io.nekohasekai.sagernet.fmt.gson.GsonConverters
+import io.nekohasekai.sagernet.amier.lock.LockedProfile
+import io.nekohasekai.sagernet.amier.lock.LockedProfileDao
 import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.GlobalScope
 import kotlinx.coroutines.launch
@@ -23,8 +25,9 @@ import kotlinx.coroutines.launch
         RuleEntity::class,
         AssetEntity::class,
         DailyUsage::class,
+        LockedProfile::class,
     ],
-    version = 3,
+    version = 4,
 )
 @TypeConverters(value = [KryoConverters::class, GsonConverters::class])
 abstract class SagerDatabase : RoomDatabase() {
@@ -35,6 +38,15 @@ abstract class SagerDatabase : RoomDatabase() {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL(
                     "CREATE TABLE IF NOT EXISTS `daily_usage` (`day` TEXT NOT NULL, `rx` INTEGER NOT NULL, `tx` INTEGER NOT NULL, PRIMARY KEY(`day`))",
+                )
+            }
+        }
+
+        // Amier: tabel config terkunci. Hanya menambah tabel; data lama tidak disentuh.
+        val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `amier_locked` (`profileId` INTEGER NOT NULL, `body` TEXT NOT NULL, `fingerprint` TEXT NOT NULL, PRIMARY KEY(`profileId`))",
                 )
             }
         }
@@ -119,7 +131,7 @@ abstract class SagerDatabase : RoomDatabase() {
                 .setJournalMode(JournalMode.TRUNCATE)
                 .allowMainThreadQueries()
                 .enableMultiInstanceInvalidation()
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
                 .fallbackToDestructiveMigration(true)
                 .fallbackToDestructiveMigrationOnDowngrade(true)
                 .setQueryExecutor { GlobalScope.launch { it.run() } }
@@ -131,6 +143,7 @@ abstract class SagerDatabase : RoomDatabase() {
         val rulesDao get() = instance.rulesDao()
         val assetDao get() = instance.assetDao()
         val dailyUsageDao get() = instance.dailyUsageDao()
+        val lockedProfileDao get() = instance.lockedProfileDao()
     }
 
     abstract fun groupDao(): ProxyGroup.Dao
@@ -138,4 +151,5 @@ abstract class SagerDatabase : RoomDatabase() {
     abstract fun rulesDao(): RuleEntity.Dao
     abstract fun assetDao(): AssetEntity.Dao
     abstract fun dailyUsageDao(): DailyUsageDao
+    abstract fun lockedProfileDao(): LockedProfileDao
 }

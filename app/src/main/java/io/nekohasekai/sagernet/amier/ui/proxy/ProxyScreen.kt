@@ -36,6 +36,7 @@ import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.ExpandMore
+import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
@@ -68,6 +69,8 @@ import io.nekohasekai.sagernet.Key
 import io.nekohasekai.sagernet.R
 import io.nekohasekai.sagernet.SagerNet
 import io.nekohasekai.sagernet.aidl.TrafficData
+import io.nekohasekai.sagernet.amier.lock.AmierLock
+import io.nekohasekai.sagernet.amier.lock.LockedLink
 import io.nekohasekai.sagernet.amier.proxy.AmierAutoGroup
 import io.nekohasekai.sagernet.amier.proxy.PingGrade
 import io.nekohasekai.sagernet.amier.proxy.ProfileTestMode
@@ -136,6 +139,7 @@ fun ProxyScreen(
     var showManual by remember { mutableStateOf(false) }
     var qrData by remember { mutableStateOf<Pair<String, String>?>(null) }
     var deleteTarget by remember { mutableStateOf<ProxyEntity?>(null) }
+    var lockedIds by remember { mutableStateOf<Set<Long>>(emptySet()) }
 
     var reloadJob by remember { mutableStateOf<Job?>(null) }
     var explicitJob by remember { mutableStateOf<Job?>(null) }
@@ -171,7 +175,7 @@ fun ProxyScreen(
                 if (m == SelectMode.BEST_PING || m == SelectMode.LOAD_BALANCE) {
                     withContext(NonCancellable) { AmierAutoGroup.apply(m, f, items.map { it.id }) }
                 }
-                listOf(all, items, f, m)
+                listOf(all, items, f, m, AmierLock.lockedIds())
             }
             @Suppress("UNCHECKED_CAST")
             groups = result[0] as List<ProxyGroup>
@@ -179,6 +183,8 @@ fun ProxyScreen(
             profiles = result[1] as List<ProxyEntity>
             val fixedFilter = result[2] as Long
             mode = result[3] as SelectMode
+            @Suppress("UNCHECKED_CAST")
+            lockedIds = result[4] as Set<Long>
             if (fixedFilter != filter) {
                 filter = fixedFilter
                 DataStore.amierProfileFilter = fixedFilter
@@ -238,14 +244,23 @@ fun ProxyScreen(
         }
         runOnDefaultDispatcher {
             try {
-                val parsed = parseProxies(text)
-                if (parsed.isEmpty()) {
-                    onMainDispatcher { onShowMessage(context.getString(R.string.no_proxies_found)) }
-                } else {
-                    val target = DataStore.selectedGroupForImport()
-                    parsed.forEach { ProfileManager.createProfile(target, it) }
-                    onMainDispatcher {
-                        onShowMessage(context.resources.getQuantityString(R.plurals.added, parsed.size, parsed.size))
+                // Amier: baris cslock:// = config terkunci, sisanya diimpor seperti biasa.
+                val lines = text.lines()
+                val lockedLines = lines.filter { LockedLink.isLocked(it) }
+                val target = DataStore.selectedGroupForImport()
+                if (lockedLines.isNotEmpty() && !AmierLock.isAvailable) {
+                    onMainDispatcher { onShowMessage(context.getString(R.string.amier_locked_unavailable)) }
+                }
+                val lockedAdded = if (AmierLock.isAvailable) lockedLines.count { AmierLock.import(it, target) } else 0
+                val rest = lines.filterNot { LockedLink.isLocked(it) }.joinToString("\n")
+                val parsed = if (rest.isBlank()) emptyList() else parseProxies(rest)
+                parsed.forEach { ProfileManager.createProfile(target, it) }
+                val total = parsed.size + lockedAdded
+                onMainDispatcher {
+                    if (total == 0) {
+                        onShowMessage(context.getString(R.string.no_proxies_found))
+                    } else {
+                        onShowMessage(context.resources.getQuantityString(R.plurals.added, total, total))
                     }
                 }
             } catch (e: Exception) {
@@ -525,6 +540,7 @@ fun ProxyScreen(
             AccountCard(
                 entity = entity,
                 selected = entity.id == selectedId,
+                locked = entity.id in lockedIds,
                 subtitle = if (blurAddress) groupNames[entity.groupId].orEmpty() else entity.displayAddress(),
                 onSelect = { select(entity) },
                 onEdit = { context.startActivity(entity.settingIntent(context, false)) },
@@ -534,6 +550,15 @@ fun ProxyScreen(
                     onShowMessage(context.getString(R.string.copy_success))
                 },
                 onDuplicate = { runOnDefaultDispatcher { ProfileManager.createProfile(entity.groupId, entity.requireBean()) } },
+                onCopyLocked = {
+                    val link = AmierLock.lockLink(entity.toStdLink())
+                    if (link == null) {
+                        onShowMessage(context.getString(R.string.amier_locked_unavailable))
+                    } else {
+                        SagerNet.trySetPrimaryClip(link)
+                        onShowMessage(context.getString(R.string.copy_success))
+                    }
+                },
                 onDelete = { deleteTarget = entity },
             )
         }
@@ -670,12 +695,14 @@ private fun Picker(palette: AmierPalette, label: String, value: String, onClick:
 private fun AccountCard(
     entity: ProxyEntity,
     selected: Boolean,
+    locked: Boolean,
     subtitle: String,
     onSelect: () -> Unit,
     onEdit: () -> Unit,
     onShareQr: () -> Unit,
     onCopyLink: () -> Unit,
     onDuplicate: () -> Unit,
+    onCopyLocked: () -> Unit,
     onDelete: () -> Unit,
 ) {
     val palette = LocalAmierPalette.current
@@ -701,6 +728,10 @@ private fun AccountCard(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f),
                 )
+                if (locked) {
+                    Icon(Icons.Rounded.Lock, stringResource(R.string.amier_locked), tint = palette.warning, modifier = Modifier.size(14.dp))
+                    Spacer(Modifier.width(4.dp))
+                }
                 if (selected) Box(Modifier.size(7.dp).clip(CircleShape).background(palette.accent))
             }
             Spacer(Modifier.height(2.dp))
@@ -734,10 +765,16 @@ private fun AccountCard(
         }
         DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
             MenuItem(stringResource(R.string.select_profile)) { menu = false; onSelect() }
-            MenuItem(stringResource(R.string.edit)) { menu = false; onEdit() }
-            MenuItem(stringResource(R.string.share_qr_nfc)) { menu = false; onShareQr() }
-            MenuItem(stringResource(R.string.action_export_clipboard)) { menu = false; onCopyLink() }
-            MenuItem(stringResource(R.string.duplicate)) { menu = false; onDuplicate() }
+            // Config terkunci: tidak bisa dilihat, diubah, dibagikan, atau disalin.
+            if (!locked) {
+                MenuItem(stringResource(R.string.edit)) { menu = false; onEdit() }
+                MenuItem(stringResource(R.string.share_qr_nfc)) { menu = false; onShareQr() }
+                MenuItem(stringResource(R.string.action_export_clipboard)) { menu = false; onCopyLink() }
+                MenuItem(stringResource(R.string.duplicate)) { menu = false; onDuplicate() }
+                if (AmierLock.isAvailable) {
+                    MenuItem(stringResource(R.string.amier_locked_copy)) { menu = false; onCopyLocked() }
+                }
+            }
             MenuItem(stringResource(R.string.delete)) { menu = false; onDelete() }
         }
     }
