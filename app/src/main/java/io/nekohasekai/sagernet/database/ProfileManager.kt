@@ -109,8 +109,15 @@ object ProfileManager {
             putBean(bean)
             userOrder = SagerDatabase.proxyDao.nextOrder(groupId) ?: 1
         }
-        profile.id = SagerDatabase.proxyDao.addProxy(profile)
-        if (lockedBody != null) AmierLock.saveRow(profile, lockedBody, bean)
+        if (lockedBody != null) {
+            // Satu transaksi: daftar profil langsung melihat profil baru sudah bertanda kunci.
+            SagerDatabase.instance.runInTransaction {
+                profile.id = SagerDatabase.proxyDao.addProxy(profile)
+                AmierLock.saveRow(profile, lockedBody, bean)
+            }
+        } else {
+            profile.id = SagerDatabase.proxyDao.addProxy(profile)
+        }
         iterator { onAdd(profile) }
         return profile
     }

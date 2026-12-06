@@ -19,8 +19,11 @@ object LockedBackup {
         }
     }
 
-    fun fromJson(arr: JSONArray): List<LockedProfile> = List(arr.length()) { i ->
-        val o = arr.getJSONObject(i)
-        LockedProfile(o.getLong("profileId"), o.getString("body"), o.getString("fingerprint"))
+    /** Entri rusak dilewati agar sisa cadangan tetap bisa dipulihkan. */
+    fun fromJson(arr: JSONArray): List<LockedProfile> = (0 until arr.length()).mapNotNull { i ->
+        runCatching {
+            val o = arr.getJSONObject(i)
+            LockedProfile(o.getLong("profileId"), o.getString("body"), o.getString("fingerprint"))
+        }.getOrNull()
     }
 }
