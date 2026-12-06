@@ -186,7 +186,7 @@ Pengerjaan dibagi **5 fase**:
 - **Fase 0 — Fondasi.** Fork MeowBox ke repo, rebranding (nama, paket `com.amier.singbox`, logo stiker, lisensi/kredit GPL-3.0), kerangka GitHub Actions sampai APK (arm64-v8a) berhasil dibuat.
 - **Fase 1 — MVP inti.** UI baru (Beranda, Proxy, Alat) sesuai preview, sambung/putus dasar, impor akun (link/QR/langganan/file), mode **Manual, Best Ping & Load Balance dasar**, dock, **kuota Hari ini / Bulan ini tersimpan (tampilan)**, pintasan Kill switch (buka setelan sistem) & Aplikasi lewat VPN, semua alat MeowBox tetap ada di tab Alat, tema gelap/terang, bahasa id/en.
 - **Fase 2 — Fitur khas Amier.** Batas kuota opsional + reset yang bisa diatur + peringatan, **Ping Stabil**, **Hotspot** pendamping, **Host to IP**, DNS preset, Pengaturan lengkap.
-- **Fase 3 — Lanjutan.** Penyempurnaan **Load Balance**, **Config terkunci**, mode root hotspot, penyempurnaan.
+- **Fase 3 — Lanjutan.** Penyempurnaan **Load Balance**, **Config terkunci**, mode root hotspot, penyempurnaan. *(Dikerjakan 6 Des 2026, v0.8.0: config terkunci `cslock://` kompatibel Amier VPN, Load Balance dengan failover, sakelar hotspot root di layar Hotspot.)*
 - **Fase 4 — Rilis & pemeliharaan.** Cek pembaruan dalam aplikasi, rilis GitHub Releases, pengumuman channel, perbaikan bug.
 
 Garis besar: Fase 0–1 membuat aplikasi jalan & tersambung; Fase 2 menambahkan yang membuatnya "Amier"; Fase 3 fitur berat/berisiko; Fase 4 rilis rutin.
