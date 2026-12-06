@@ -1951,7 +1951,7 @@
     <string name="amier_mode_load_balance">Load Balance</string>
     <string name="amier_mode_manual_desc">Manual — you choose the account yourself. Tap a card below.</string>
     <string name="amier_mode_best_ping_desc">Best Ping — automatically uses the account with the lowest ping and switches when it slows down.</string>
-    <string name="amier_mode_stable_ping_desc">Stable Ping — every minute tests your accounts and keeps a low ping that rarely spikes; switches only when another account is clearly better.</string>
+    <string name="amier_mode_stable_ping_desc">Stable Ping — while the screen is on, tests your accounts every 3 minutes and keeps a low ping that rarely spikes; switches only when another account is clearly better (first switch after about 10 minutes).</string>
     <string name="amier_mode_load_balance_desc">Load Balance — spreads connections over all accounts in turn.</string>
     <string name="amier_soon">Soon</string>
     <string name="amier_all_profiles">All profiles</string>

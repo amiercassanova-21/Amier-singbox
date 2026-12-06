@@ -33,10 +33,11 @@ object StablePing {
     }
 
     /** true = akun terpilih diganti dari luar monitor (pengguna) sejak pilihan terakhir monitor. */
-    fun manualOverride(lastApplied: Long?, selected: Long): Boolean = false
+    fun manualOverride(lastApplied: Long?, selected: Long): Boolean = lastApplied != null && lastApplied != selected
 
     /** Akun yang diuji: akun terpilih (bila anggota) dulu, lalu anggota lain, maks. [max]. */
-    fun pickMembers(ids: List<Long>, selected: Long, max: Int): List<Long> = emptyList()
+    fun pickMembers(ids: List<Long>, selected: Long, max: Int): List<Long> =
+        ((if (selected in ids) listOf(selected) else emptyList()) + ids).distinct().take(max)
 
     /** Tambah sampel ke jendela [WINDOW] terakhir. */
     fun push(window: List<Int>, sample: Int): List<Int> = (window + sample).takeLast(WINDOW)
