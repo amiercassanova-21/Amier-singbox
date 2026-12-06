@@ -31,4 +31,12 @@ class StablePingTest {
         StablePing.choose(samples + (1L to listOf(-1, -1, -1)), current = 1L),
     )
     @Test fun jendelaLimaSampel() = assertEquals(listOf(2, 3, 4, 5, 6), StablePing.push(listOf(1, 2, 3, 4, 5), 6))
+
+    // Review: pilihan pengguna di luar layar Proxy tidak ditimpa
+    @Test fun pilihanLuarTerdeteksi() = assertEquals(true, StablePing.manualOverride(lastApplied = 3L, selected = 7L))
+    @Test fun belumAdaPilihanMonitor() = assertEquals(false, StablePing.manualOverride(lastApplied = null, selected = 7L))
+    // Review: akun yang sedang dipakai selalu ikut diuji walau di luar batas
+    @Test fun akunSekarangSelaluIkut() = assertEquals(listOf(40L, 1L, 2L), StablePing.pickMembers((1L..50L).toList(), selected = 40L, max = 3))
+    @Test fun tanpaDuplikat() = assertEquals(listOf(2L, 1L, 3L), StablePing.pickMembers(listOf(1L, 2L, 3L), selected = 2L, max = 3))
+    @Test fun akunSekarangBukanAnggota() = assertEquals(listOf(1L, 2L), StablePing.pickMembers(listOf(1L, 2L), selected = 0L, max = 3))
 }
