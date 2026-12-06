@@ -517,6 +517,7 @@ class MainActivity :
                                 onOpenSettings = { currentDestination.value = MainDestination.AMIER_SETTINGS },
                                 onDashboard = {
                                     if (clashApiEnabled) {
+                                        subOriginFlow.value = MainDestination.HOME
                                         currentDestination.value = MainDestination.TRAFFIC
                                     } else {
                                         showComposeSnackbar(getString(R.string.amier_dashboard_needs_api))
@@ -652,6 +653,10 @@ class MainActivity :
                                     currentDestination.value = MainDestination.SETTINGS
                                 },
                                 onBack = { currentDestination.value = MainDestination.HOME },
+                                onOpenDashboard = {
+                                    subOriginFlow.value = MainDestination.AMIER_SETTINGS
+                                    currentDestination.value = MainDestination.TRAFFIC
+                                },
                             )
 
                             MainDestination.ABOUT -> CompositionLocalProvider(LocalBottomInset provides navBarInset) {

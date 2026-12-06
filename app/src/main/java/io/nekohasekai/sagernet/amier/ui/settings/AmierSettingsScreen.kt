@@ -88,6 +88,7 @@ fun AmierSettingsScreen(
     onOpenAbout: () -> Unit,
     onOpenAdvanced: () -> Unit,
     onBack: () -> Unit = {},
+    onOpenDashboard: () -> Unit = {},
 ) {
     val palette = LocalAmierPalette.current
     val reloadMsg = stringResource(R.string.amier_applied_reload)
@@ -168,6 +169,14 @@ fun AmierSettingsScreen(
                 clashApi = it
                 DataStore.enableClashAPI = it
                 reloadIfRunning()
+            }
+            if (clashApi) {
+                Divider()
+                NavRow(
+                    Icons.Rounded.Dashboard,
+                    stringResource(R.string.amier_open_dashboard),
+                    stringResource(R.string.amier_metacubexd_desc),
+                ) { onOpenDashboard() }
             }
         }
 
