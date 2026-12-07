@@ -1,5 +1,8 @@
 package io.nekohasekai.sagernet.ui
 
+import io.nekohasekai.sagernet.amier.ui.settings.DnsPickerDialog
+import io.nekohasekai.sagernet.amier.ui.proxy.ProxyPicker
+import io.nekohasekai.sagernet.amier.settings.dnsHomeLabel
 import android.Manifest.permission.POST_NOTIFICATIONS
 import android.animation.AnimatorSet
 import android.animation.ObjectAnimator
@@ -252,6 +255,7 @@ class MainActivity :
     // Layar asal pembuka layar non-tab, untuk tombol kembali (Alat / Pengaturan Amier / Beranda).
     private val subOriginFlow = MutableStateFlow(MainDestination.AMIER_TOOLS)
     private val detectedIpFlow = MutableStateFlow<String?>(null)
+    private val proxyPickerRequest = MutableStateFlow<ProxyPicker?>(null)
     private val enableClashApiFlow = MutableStateFlow(DataStore.enableClashAPI)
     private val profileRefreshSignal = MutableStateFlow(0)
 
@@ -353,6 +357,19 @@ class MainActivity :
 
         val isConnected = serviceState == BaseService.State.Connected
         val detectedIp by detectedIpFlow.collectAsState()
+        val proxyPicker by proxyPickerRequest.collectAsState()
+        var showHomeDns by remember { mutableStateOf(false) }
+        var dnsRev by remember { mutableIntStateOf(0) }
+        if (showHomeDns) {
+            DnsPickerDialog(DataStore.remoteDns, onDismiss = { showHomeDns = false }) { value ->
+                DataStore.remoteDns = value
+                dnsRev++
+                if (DataStore.serviceState.canStop) {
+                    SagerNet.reloadService()
+                    showComposeSnackbar(getString(R.string.amier_applied_reload))
+                }
+            }
+        }
         val selectedId by selectedProxyFlow.collectAsState()
         var serverName by remember { mutableStateOf<String?>(null) }
         var groupName by remember { mutableStateOf<String?>(null) }
@@ -391,7 +408,8 @@ class MainActivity :
                 elapsedText = null
             } else {
                 if (connectedSince == null) connectedSince = System.currentTimeMillis()
-                if (DataStore.autoDetectIP && detectedIpFlow.value.isNullOrBlank()) {
+                // Beranda selalu menampilkan IP keluar + bendera (tidak bergantung setelan lama).
+                if (detectedIpFlow.value.isNullOrBlank()) {
                     delay(400)
                     runOnDefaultDispatcher {
                         val ip = detectOutboundIp()
@@ -511,10 +529,28 @@ class MainActivity :
                                         },
                                     ),
                                     exitIp = detectedIp,
-                                    dnsLabel = DataStore.remoteDns.substringAfter("://").substringBefore("/").ifBlank { DataStore.remoteDns },
+                                    dnsLabel = dnsRev.let { dnsHomeLabel(DataStore.remoteDns) },
                                     profileLabel = groupName ?: stringResource(R.string.amier_all_profiles),
                                 ),
                                 onOpenSettings = { currentDestination.value = MainDestination.AMIER_SETTINGS },
+                                onModeClick = {
+                                    proxyPickerRequest.value = ProxyPicker.MODE
+                                    currentDestination.value = MainDestination.PROXY
+                                },
+                                onProfileClick = {
+                                    proxyPickerRequest.value = ProxyPicker.PROFILE
+                                    currentDestination.value = MainDestination.PROXY
+                                },
+                                onDnsClick = { showHomeDns = true },
+                                onIpClick = {
+                                    if (isConnected) {
+                                        detectedIpFlow.value = null
+                                        runOnDefaultDispatcher {
+                                            val ip = detectOutboundIp()
+                                            onMainDispatcher { if (ip != null) detectedIpFlow.value = ip }
+                                        }
+                                    }
+                                },
                                 onDashboard = {
                                     if (clashApiEnabled) {
                                         subOriginFlow.value = MainDestination.HOME
@@ -535,6 +571,8 @@ class MainActivity :
                                 refreshSignal = refreshTick,
                                 onShowMessage = { showComposeSnackbar(it) },
                                 onOpenGroups = { currentDestination.value = MainDestination.GROUP },
+                                openPicker = proxyPicker,
+                                onPickerHandled = { proxyPickerRequest.value = null },
                             )
 
                             MainDestination.AMIER_TOOLS -> AmierToolsScreen(onEntry = { entry ->
@@ -715,7 +753,7 @@ class MainActivity :
                                     dockTesting = true
                                     runOnDefaultDispatcher {
                                         val result = runCatching { urlTest() }
-                                        val ip = if (result.isSuccess && DataStore.autoDetectIP) detectOutboundIp() else null
+                                        val ip = if (result.isSuccess) detectOutboundIp() else null
                                         onMainDispatcher {
                                             dockTesting = false
                                             if (ip != null) detectedIpFlow.value = ip
