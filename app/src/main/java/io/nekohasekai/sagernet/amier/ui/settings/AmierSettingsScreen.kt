@@ -67,7 +67,6 @@ import io.nekohasekai.sagernet.ui.components.navigation.LocalBottomInset
 import io.nekohasekai.sagernet.utils.AppUpdateManager
 
 @Composable
-@Composable
 private fun presetLabel(p: DnsPreset): String =
     if (p == DnsPreset.CUSTOM) stringResource(R.string.amier_dns_custom) else p.brand
 
