@@ -1,5 +1,6 @@
 package io.nekohasekai.sagernet.amier.ui.settings
 
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -50,6 +51,7 @@ import io.nekohasekai.sagernet.Key
 import io.nekohasekai.sagernet.R
 import io.nekohasekai.sagernet.SagerNet
 import io.nekohasekai.sagernet.amier.proxy.StablePing
+import io.nekohasekai.sagernet.amier.settings.DnsCategory
 import io.nekohasekai.sagernet.amier.settings.DnsPreset
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Speed
@@ -65,15 +67,84 @@ import io.nekohasekai.sagernet.ui.components.navigation.LocalBottomInset
 import io.nekohasekai.sagernet.utils.AppUpdateManager
 
 @Composable
-private fun presetLabel(p: DnsPreset): String = stringResource(
-    when (p) {
-        DnsPreset.GOOGLE -> R.string.amier_dns_google
-        DnsPreset.CLOUDFLARE -> R.string.amier_dns_cloudflare
-        DnsPreset.ADGUARD -> R.string.amier_dns_adguard
-        DnsPreset.QUAD9 -> R.string.amier_dns_quad9
-        DnsPreset.CUSTOM -> R.string.amier_dns_custom
+private fun presetLabel(p: DnsPreset): String =
+    if (p == DnsPreset.CUSTOM) stringResource(R.string.amier_dns_custom) else p.brand
+
+@Composable
+private fun categoryLabel(c: DnsCategory): String = stringResource(
+    when (c) {
+        DnsCategory.PLAIN -> R.string.amier_dns_cat_plain
+        DnsCategory.MALWARE -> R.string.amier_dns_cat_malware
+        DnsCategory.ADS -> R.string.amier_dns_cat_ads
+        DnsCategory.FAMILY -> R.string.amier_dns_cat_family
+        DnsCategory.CUSTOM -> R.string.amier_dns_custom
     },
 )
+
+/** Dialog pilihan DNS (dipakai Pengaturan & pintasan Beranda). `onSave` hanya dipanggil bila nilainya berubah. */
+@Composable
+internal fun DnsPickerDialog(current: String, onDismiss: () -> Unit, onSave: (String) -> Unit) {
+    val palette = LocalAmierPalette.current
+    var selected by remember { mutableStateOf(dnsPresetOf(current)) }
+    var custom by remember { mutableStateOf(if (dnsPresetOf(current) == DnsPreset.CUSTOM) current else "") }
+    AppDialog(
+        icon = Icons.Rounded.Dns,
+        title = stringResource(R.string.amier_dns),
+        onDismiss = onDismiss,
+        text = {
+            Column(Modifier.heightIn(max = 440.dp).verticalScroll(rememberScrollState())) {
+                DnsPreset.entries.groupBy { it.category }.forEach { (cat, presets) ->
+                    if (cat != DnsCategory.CUSTOM) {
+                        Text(
+                            categoryLabel(cat),
+                            color = palette.muted,
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.padding(top = 8.dp, bottom = 2.dp),
+                        )
+                    }
+                    presets.forEach { p ->
+                        Row(
+                            Modifier
+                                .fillMaxWidth()
+                                .clickable { selected = p }
+                                .padding(vertical = 2.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            RadioButton(selected = selected == p, onClick = { selected = p })
+                            Column {
+                                Text(presetLabel(p))
+                                if (p != DnsPreset.CUSTOM) {
+                                    Text(p.address, style = MaterialTheme.typography.labelSmall, color = palette.muted)
+                                }
+                            }
+                        }
+                    }
+                }
+                if (selected == DnsPreset.CUSTOM) {
+                    OutlinedTextField(
+                        value = custom,
+                        onValueChange = { custom = it },
+                        singleLine = true,
+                        placeholder = { Text(stringResource(R.string.amier_dns_custom_hint)) },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            DialogConfirmButton(
+                label = stringResource(R.string.amier_save),
+                enabled = selected != DnsPreset.CUSTOM || custom.isNotBlank(),
+            ) {
+                val value = if (selected == DnsPreset.CUSTOM) custom.trim() else selected.address
+                onDismiss()
+                if (value != current) onSave(value)
+            }
+        },
+        dismissButton = { DialogCancelButton(label = stringResource(android.R.string.cancel), onClick = onDismiss) },
+    )
+}
 
 /**
  * Pengaturan Amier: setelan yang sering dipakai. Semua setelan lain tetap di layar
@@ -227,58 +298,11 @@ fun AmierSettingsScreen(
     }
 
     if (showDns) {
-        var selected by remember { mutableStateOf(dnsPresetOf(remoteDns)) }
-        var custom by remember { mutableStateOf(if (dnsPresetOf(remoteDns) == DnsPreset.CUSTOM) remoteDns else "") }
-        AppDialog(
-            icon = Icons.Rounded.Dns,
-            title = stringResource(R.string.amier_dns),
-            onDismiss = { showDns = false },
-            text = {
-                Column {
-                    DnsPreset.entries.forEach { p ->
-                        Row(
-                            Modifier
-                                .fillMaxWidth()
-                                .clickable { selected = p }
-                                .padding(vertical = 2.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            RadioButton(selected = selected == p, onClick = { selected = p })
-                            Column {
-                                Text(presetLabel(p))
-                                if (p != DnsPreset.CUSTOM) {
-                                    Text(p.address, style = MaterialTheme.typography.labelSmall, color = palette.muted)
-                                }
-                            }
-                        }
-                    }
-                    if (selected == DnsPreset.CUSTOM) {
-                        OutlinedTextField(
-                            value = custom,
-                            onValueChange = { custom = it },
-                            singleLine = true,
-                            placeholder = { Text(stringResource(R.string.amier_dns_custom_hint)) },
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                    }
-                }
-            },
-            confirmButton = {
-                DialogConfirmButton(
-                    label = stringResource(R.string.amier_save),
-                    enabled = selected != DnsPreset.CUSTOM || custom.isNotBlank(),
-                ) {
-                    val value = if (selected == DnsPreset.CUSTOM) custom.trim() else selected.address
-                    showDns = false
-                    if (value != DataStore.remoteDns) {
-                        DataStore.remoteDns = value
-                        remoteDns = value
-                        reloadIfRunning()
-                    }
-                }
-            },
-            dismissButton = { DialogCancelButton(label = stringResource(android.R.string.cancel)) { showDns = false } },
-        )
+        DnsPickerDialog(remoteDns, onDismiss = { showDns = false }) { value ->
+            DataStore.remoteDns = value
+            remoteDns = value
+            reloadIfRunning()
+        }
     }
 }
 

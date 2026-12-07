@@ -119,6 +119,8 @@ fun ProxyScreen(
     refreshSignal: Int,
     onShowMessage: (String) -> Unit,
     onOpenGroups: () -> Unit,
+    openPicker: ProxyPicker? = null,
+    onPickerHandled: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -457,6 +459,15 @@ fun ProxyScreen(
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     var modeOpen by remember { mutableStateOf(false) }
                     var profileOpen by remember { mutableStateOf(false) }
+                    // Dibuka dari pintasan Beranda.
+                    LaunchedEffect(openPicker) {
+                        when (openPicker) {
+                            ProxyPicker.MODE -> modeOpen = true
+                            ProxyPicker.PROFILE -> profileOpen = true
+                            null -> return@LaunchedEffect
+                        }
+                        onPickerHandled()
+                    }
                     Box(Modifier.weight(1f)) {
                         Picker(palette, stringResource(R.string.amier_select_mode), modeLabel(mode)) { modeOpen = true }
                         DropdownMenu(expanded = modeOpen, onDismissRequest = { modeOpen = false }) {
@@ -619,6 +630,9 @@ fun ProxyScreen(
         )
     }
 }
+
+/** Pemilih yang dibuka langsung dari kartu Beranda. */
+enum class ProxyPicker { MODE, PROFILE }
 
 @Composable
 private fun modeLabel(mode: SelectMode): String = stringResource(

@@ -63,6 +63,7 @@ data class HomeUiState(
     val rateHistory: List<Pair<Long, Long>>,
     val modeLabel: String,
     val exitIp: String?,
+    val ipDetecting: Boolean = false,
     val dnsLabel: String,
     val profileLabel: String,
     /** Batas kuota (byte, 0 = tanpa batas); `todayBytes`/`monthBytes` sudah setelah reset. */
@@ -82,6 +83,10 @@ fun HomeScreen(
     onCellular: () -> Unit,
     onAdvanced: () -> Unit,
     onOpenQuota: () -> Unit = {},
+    onModeClick: () -> Unit = {},
+    onIpClick: () -> Unit = {},
+    onDnsClick: () -> Unit = {},
+    onProfileClick: () -> Unit = {},
 ) {
     val palette = LocalAmierPalette.current
     Column(
@@ -97,16 +102,17 @@ fun HomeScreen(
         UsageCard(state, onOpenQuota)
         SpeedCard(state)
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            InfoTile(stringResource(R.string.amier_mode_group), state.modeLabel, Modifier.weight(1f))
+            InfoTile(stringResource(R.string.amier_mode_group), state.modeLabel, Modifier.weight(1f), onModeClick)
             InfoTile(
                 stringResource(R.string.amier_exit_ip),
-                if (state.connected) state.exitIp ?: "—" else "—",
+                if (state.connected) state.exitIp ?: (if (state.ipDetecting) "…" else "—") else "—",
                 Modifier.weight(1f),
+                onIpClick.takeIf { state.connected },
             )
         }
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            InfoTile(stringResource(R.string.amier_dns), state.dnsLabel, Modifier.weight(1f))
-            InfoTile(stringResource(R.string.amier_profile), state.profileLabel, Modifier.weight(1f))
+            InfoTile(stringResource(R.string.amier_dns), state.dnsLabel, Modifier.weight(1f), onDnsClick)
+            InfoTile(stringResource(R.string.amier_profile), state.profileLabel, Modifier.weight(1f), onProfileClick)
         }
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Shortcut(
@@ -356,12 +362,13 @@ private fun SpeedChart(history: List<Pair<Long, Long>>, down: Color, up: Color) 
 }
 
 @Composable
-private fun InfoTile(label: String, value: String, modifier: Modifier = Modifier) {
+private fun InfoTile(label: String, value: String, modifier: Modifier = Modifier, onClick: (() -> Unit)? = null) {
     val palette = LocalAmierPalette.current
     Column(
         modifier = modifier
             .clip(RoundedCornerShape(16.dp))
             .background(palette.card)
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
             .padding(horizontal = 14.dp, vertical = 12.dp),
     ) {
         Text(label, color = palette.muted, style = MaterialTheme.typography.labelMedium)

@@ -1914,11 +1914,11 @@
     <string name="amier_appearance_lang">Appearance &amp; language</string>
     <string name="amier_appearance_lang_desc">Theme, colors and app language</string>
     <string name="amier_dns_desc">DNS server used through the VPN</string>
-    <string name="amier_dns_google">Google</string>
-    <string name="amier_dns_cloudflare">Cloudflare</string>
-    <string name="amier_dns_adguard">AdGuard (blocks ads)</string>
-    <string name="amier_dns_quad9">Quad9</string>
     <string name="amier_dns_custom">Custom</string>
+    <string name="amier_dns_cat_plain">No filtering</string>
+    <string name="amier_dns_cat_malware">Blocks malware</string>
+    <string name="amier_dns_cat_ads">Blocks ads</string>
+    <string name="amier_dns_cat_family">Family</string>
     <string name="amier_dns_custom_hint">https://…/dns-query</string>
     <string name="amier_apps_vpn_settings_desc">Choose which apps use the VPN</string>
     <string name="amier_clash_api">MetaCubeXD dashboard</string>
