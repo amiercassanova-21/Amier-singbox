@@ -1,5 +1,6 @@
 package io.nekohasekai.sagernet.ui
 
+import io.nekohasekai.sagernet.amier.ui.home.IpDetectGate
 import io.nekohasekai.sagernet.amier.ui.settings.DnsPickerDialog
 import io.nekohasekai.sagernet.amier.ui.proxy.ProxyPicker
 import io.nekohasekai.sagernet.amier.settings.dnsHomeLabel
@@ -256,6 +257,23 @@ class MainActivity :
     private val subOriginFlow = MutableStateFlow(MainDestination.AMIER_TOOLS)
     private val detectedIpFlow = MutableStateFlow<String?>(null)
     private val proxyPickerRequest = MutableStateFlow<ProxyPicker?>(null)
+    private val ipGate = IpDetectGate()
+    private val ipDetectingFlow = MutableStateFlow(false)
+
+    /** Deteksi IP keluar (thread utama). Hasil sesi lama dibuang; nilai lama tetap tampil sampai ada hasil baru. */
+    private fun startIpDetect() {
+        val token = ipGate.start() ?: return
+        ipDetectingFlow.value = true
+        runOnDefaultDispatcher {
+            val ip = detectOutboundIp()
+            onMainDispatcher {
+                if (ipGate.finish(token)) {
+                    ipDetectingFlow.value = false
+                    if (ip != null) detectedIpFlow.value = ip
+                }
+            }
+        }
+    }
     private val enableClashApiFlow = MutableStateFlow(DataStore.enableClashAPI)
     private val profileRefreshSignal = MutableStateFlow(0)
 
@@ -358,6 +376,7 @@ class MainActivity :
         val isConnected = serviceState == BaseService.State.Connected
         val detectedIp by detectedIpFlow.collectAsState()
         val proxyPicker by proxyPickerRequest.collectAsState()
+        val ipDetecting by ipDetectingFlow.collectAsState()
         var showHomeDns by remember { mutableStateOf(false) }
         var dnsRev by remember { mutableIntStateOf(0) }
         if (showHomeDns) {
@@ -401,6 +420,8 @@ class MainActivity :
         }
         LaunchedEffect(isConnected) {
             if (!isConnected) {
+                ipGate.reset()
+                ipDetectingFlow.value = false
                 detectedIpFlow.value = null
                 rateHistoryFlow.value = emptyList()
                 dockPingMs = null
@@ -411,12 +432,7 @@ class MainActivity :
                 // Beranda selalu menampilkan IP keluar + bendera (tidak bergantung setelan lama).
                 if (detectedIpFlow.value.isNullOrBlank()) {
                     delay(400)
-                    runOnDefaultDispatcher {
-                        val ip = detectOutboundIp()
-                        onMainDispatcher {
-                            if (ip != null) detectedIpFlow.value = ip
-                        }
-                    }
+                    startIpDetect()
                 }
                 while (true) {
                     val sec = (System.currentTimeMillis() - (connectedSince ?: 0L)) / 1000
@@ -529,6 +545,7 @@ class MainActivity :
                                         },
                                     ),
                                     exitIp = detectedIp,
+                                    ipDetecting = ipDetecting,
                                     dnsLabel = dnsRev.let { dnsHomeLabel(DataStore.remoteDns) },
                                     profileLabel = groupName ?: stringResource(R.string.amier_all_profiles),
                                 ),
@@ -542,15 +559,7 @@ class MainActivity :
                                     currentDestination.value = MainDestination.PROXY
                                 },
                                 onDnsClick = { showHomeDns = true },
-                                onIpClick = {
-                                    if (isConnected) {
-                                        detectedIpFlow.value = null
-                                        runOnDefaultDispatcher {
-                                            val ip = detectOutboundIp()
-                                            onMainDispatcher { if (ip != null) detectedIpFlow.value = ip }
-                                        }
-                                    }
-                                },
+                                onIpClick = { if (isConnected) startIpDetect() },
                                 onDashboard = {
                                     if (clashApiEnabled) {
                                         subOriginFlow.value = MainDestination.HOME
@@ -751,12 +760,17 @@ class MainActivity :
                                 },
                                 onTest = {
                                     dockTesting = true
+                                    val ipToken = ipGate.start()
+                                    if (ipToken != null) ipDetectingFlow.value = true
                                     runOnDefaultDispatcher {
                                         val result = runCatching { urlTest() }
-                                        val ip = if (result.isSuccess) detectOutboundIp() else null
+                                        val ip = if (result.isSuccess && ipToken != null) detectOutboundIp() else null
                                         onMainDispatcher {
                                             dockTesting = false
-                                            if (ip != null) detectedIpFlow.value = ip
+                                            if (ipToken != null && ipGate.finish(ipToken)) {
+                                                ipDetectingFlow.value = false
+                                                if (ip != null) detectedIpFlow.value = ip
+                                            }
                                             result.fold(
                                                 onSuccess = { dockPingMs = it },
                                                 onFailure = {
