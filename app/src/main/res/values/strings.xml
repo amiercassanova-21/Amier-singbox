@@ -1910,6 +1910,13 @@
     <string name="amier_dns_cat_malware">Blocks malware</string>
     <string name="amier_dns_cat_ads">Blocks ads</string>
     <string name="amier_dns_cat_family">Family</string>
+    <string name="amier_widget_on">VPN connected</string>
+    <string name="amier_widget_off">VPN off · tap to connect</string>
+    <string name="amier_widget_today">Today %1$s</string>
+    <string name="amier_widget_left">Quota left %1$s</string>
+    <string name="amier_widget_desc">VPN status and quota; tap to connect or disconnect</string>
+    <string name="amier_wifi_pause">Pause on WiFi</string>
+    <string name="amier_wifi_pause_desc">On WiFi, internet goes direct without the server; it goes through the VPN again automatically on mobile data.</string>
     <string name="amier_history_title">Usage history</string>
     <string name="amier_history_days">%1$d days</string>
     <string name="amier_history_summary">Total %1$s · average %2$s/day</string>

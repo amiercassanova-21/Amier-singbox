@@ -1,5 +1,6 @@
 package io.nekohasekai.sagernet.amier.ui.settings
 
+import androidx.compose.material.icons.rounded.Wifi
 import androidx.compose.material.icons.rounded.Engineering
 import androidx.compose.material.icons.rounded.Backup
 import androidx.compose.material.icons.rounded.SettingsEthernet
@@ -208,6 +209,7 @@ fun AmierSettingsScreen(
     var mtu by remember { mutableStateOf(DataStore.mtu) }
     var showMtu by remember { mutableStateOf(false) }
     var expert by remember { mutableStateOf(DataStore.amierExpert) }
+    var wifiPause by remember { mutableStateOf(DataStore.amierWifiPause) }
     var stableInterval by remember { mutableStateOf(StablePing.clampIntervalMinutes(DataStore.amierStableInterval)) }
     var stableSwitch by remember { mutableStateOf(StablePing.clampSwitchPercent(DataStore.amierStableSwitch)) }
     var stableMax by remember { mutableStateOf(StablePing.clampMaxMembers(DataStore.amierStableMax)) }
@@ -287,6 +289,12 @@ fun AmierSettingsScreen(
                     stringResource(R.string.amier_open_dashboard),
                     stringResource(R.string.amier_metacubexd_desc),
                 ) { onOpenDashboard() }
+            }
+            Divider()
+            SwitchRow(Icons.Rounded.Wifi, stringResource(R.string.amier_wifi_pause), stringResource(R.string.amier_wifi_pause_desc), wifiPause) {
+                wifiPause = it
+                DataStore.amierWifiPause = it
+                reloadIfRunning()
             }
             Divider()
             SwitchRow(Icons.Rounded.Public, stringResource(R.string.amier_ipv6), stringResource(R.string.amier_ipv6_desc), ipv6) {
