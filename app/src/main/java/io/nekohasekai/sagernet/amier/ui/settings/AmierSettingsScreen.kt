@@ -1,5 +1,6 @@
 package io.nekohasekai.sagernet.amier.ui.settings
 
+import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -135,6 +136,14 @@ internal fun DnsPickerDialog(current: String, onDismiss: () -> Unit, onSave: (St
                             Column {
                                 Text(presetLabel(p))
                                 Text(stringResource(dnsDescRes(p)), style = MaterialTheme.typography.labelSmall, color = palette.muted)
+                                if (p != DnsPreset.CUSTOM) {
+                                    Text(
+                                        p.address,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontSize = 10.sp,
+                                        color = palette.muted.copy(alpha = 0.7f),
+                                    )
+                                }
                             }
                         }
                     }
