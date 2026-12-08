@@ -30,7 +30,10 @@ class ProxyInstance(profile: ProxyEntity, var service: BaseService.Interface? = 
     // only use this in temporary instance
     fun buildConfigTmp() {
         notTmp = false
+        // Config sementara tidak boleh mengubah catatan Jeda WiFi milik config yang sedang berjalan.
+        val wifiMark = io.nekohasekai.sagernet.amier.settings.WifiPause.builtForWifi
         buildConfig()
+        io.nekohasekai.sagernet.amier.settings.WifiPause.builtForWifi = wifiMark
     }
 
     override suspend fun init() {

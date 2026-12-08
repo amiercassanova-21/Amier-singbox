@@ -1,5 +1,7 @@
 package io.nekohasekai.sagernet.bg
 
+import kotlinx.coroutines.delay
+import io.nekohasekai.sagernet.ktx.runOnMainDispatcher
 import android.app.ActivityManager
 import android.app.Service
 import android.content.Context
@@ -41,6 +43,8 @@ import libcore.SpeedTestStatus
 import moe.matsuri.nb4a.Protocols
 import moe.matsuri.nb4a.proxy.config.ConfigBean
 import moe.matsuri.nb4a.utils.Util
+
+private var amierWifiJob: kotlinx.coroutines.Job? = null
 
 class BaseService {
 
@@ -525,24 +529,32 @@ class BaseService {
         // networks
         var upstreamInterfaceName: String?
 
+        /**
+         * Amier Jeda di WiFi: tunggu sebentar (hindari bolak-balik), baca ulang jaringan, lalu mulai ulang
+         * VPN di thread utama bila jenis jaringannya berbeda dengan config yang sedang berjalan.
+         */
+        fun amierCheckWifiPause() {
+            if (!DataStore.amierWifiPause) return
+            amierWifiJob?.cancel()
+            amierWifiJob = runOnMainDispatcher {
+                delay(4_000)
+                val w = io.nekohasekai.sagernet.amier.settings.WifiPause
+                val now = w.wifiState(SagerNet.underlyingNetwork)
+                if (data.state == State.Connected && w.shouldRestart(DataStore.amierWifiPause, w.builtForWifi, now)) {
+                    Logs.d("Jeda WiFi: jaringan berubah (wifi=$now), memulai ulang VPN")
+                    w.builtForWifi = now
+                    data.restartService()
+                }
+            }
+        }
+
         suspend fun preInit() {
             DefaultNetworkListener.start(this) {
                 SagerNet.connectivity.getLinkProperties(it)?.also { link ->
                     SagerNet.underlyingNetwork = it
                     DataStore.vpnService?.updateUnderlyingNetwork()
                     // Amier: Jeda di WiFi — bangun ulang config saat pindah WiFi <-> data seluler.
-                    val wifiNow = io.nekohasekai.sagernet.amier.settings.WifiPause.isWifi(it)
-                    if (data.state == State.Connected &&
-                        io.nekohasekai.sagernet.amier.settings.WifiPause.shouldRestart(
-                            DataStore.amierWifiPause,
-                            io.nekohasekai.sagernet.amier.settings.WifiPause.builtForWifi,
-                            wifiNow,
-                        )
-                    ) {
-                        Logs.d("Jeda WiFi: jaringan berubah (wifi=$wifiNow), memulai ulang VPN")
-                        io.nekohasekai.sagernet.amier.settings.WifiPause.builtForWifi = wifiNow
-                        data.restartService()
-                    }
+                    amierCheckWifiPause()
                     //
                     val oldName = upstreamInterfaceName
                     if (oldName != link.interfaceName) {
@@ -638,6 +650,8 @@ class BaseService {
 
                     startProcesses()
                     data.changeState(State.Connected)
+                    // Amier: jaringan bisa berubah saat menyambung — cek ulang.
+                    amierCheckWifiPause()
 
                     lateInit()
                 } catch (_: CancellationException) { // if the job was cancelled, it is canceller's responsibility to call stopRunner

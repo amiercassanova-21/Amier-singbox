@@ -1297,7 +1297,7 @@ fun buildConfig(
             )
             // Amier: Jeda di WiFi — saat HP di WiFi, semua lalu lintas & DNS langsung (tanpa server).
             if (!forExport && DataStore.amierWifiPause) {
-                val onWifi = WifiPause.isWifi(SagerNet.underlyingNetwork)
+                val onWifi = WifiPause.wifiState(SagerNet.underlyingNetwork) == true
                 WifiPause.builtForWifi = onWifi
                 if (onWifi) {
                     val (wifiRoute, wifiDns) = WifiPause.allDirectRules(TAG_DIRECT, "dns-direct")
@@ -1361,7 +1361,7 @@ fun buildConfig(
                     disable_cache = true
                     query_type = listOf("A", "AAAA")
                 }
-                if (DataStore.fakeDnsForAll) {
+                if (DataStore.fakeDnsForAll && WifiPause.builtForWifi != true) {
                     dns.rules.add(0, fakeRule)
                 } else {
                     dns.rules.add(fakeRule)
