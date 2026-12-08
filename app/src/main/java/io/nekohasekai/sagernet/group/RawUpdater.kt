@@ -293,6 +293,7 @@ object RawUpdater : GroupUpdater() {
             mergeCurrentSubscriptionSettings(currentSub, subscription)
         }
         SagerDatabase.groupDao.updateGroup(proxyGroup)
+        io.nekohasekai.sagernet.amier.usage.ExpiryReminder.check()
         finishUpdate(proxyGroup)
 
         userInterface?.onUpdateSuccess(

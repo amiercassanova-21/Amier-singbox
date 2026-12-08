@@ -1758,6 +1758,14 @@
     <string name="amier_dns_cat_malware">Blok malware</string>
     <string name="amier_dns_cat_ads">Blok iklan</string>
     <string name="amier_dns_cat_family">Keluarga</string>
+    <string name="amier_history_title">Riwayat pemakaian</string>
+    <string name="amier_history_days">%1$d hari</string>
+    <string name="amier_history_summary">Total %1$s · rata-rata %2$s/hari</string>
+    <string name="amier_history_today">Hari ini</string>
+    <string name="amier_expiry_channel">Masa aktif akun</string>
+    <string name="amier_expiry_title">Masa aktif akun segera habis</string>
+    <string name="amier_expiry_days">%1$s habis dalam %2$d hari. Perpanjang agar VPN tetap bisa dipakai.</string>
+    <string name="amier_expiry_today">%1$s habis hari ini. Perpanjang agar VPN tetap bisa dipakai.</string>
     <string name="amier_section_backup_app">Cadangan</string>
     <string name="amier_backup_restore">Cadangkan &amp; pulihkan</string>
     <string name="amier_backup_restore_desc">Simpan atau pulihkan server dan setelan, di HP atau lewat WebDAV</string>

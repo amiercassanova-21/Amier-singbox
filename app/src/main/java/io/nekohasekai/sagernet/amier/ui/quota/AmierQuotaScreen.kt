@@ -94,6 +94,8 @@ fun AmierQuotaScreen(onShowMessage: (String) -> Unit) {
         )
         Spacer(Modifier.height(6.dp))
         Text(stringResource(R.string.amier_quota_intro), color = palette.muted, style = MaterialTheme.typography.bodySmall)
+        Spacer(Modifier.height(16.dp))
+        UsageHistoryCard()
 
         SectionLabel(stringResource(R.string.amier_quota_limits))
         Group {
