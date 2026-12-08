@@ -1418,7 +1418,6 @@
     <string name="pref_help_fake_dns_range_6">IPv6 CIDR pool allocated to FakeDNS virtual addresses (default fc00::/18).</string>
     <string name="pref_help_vpn_session_name">Custom name displayed in Android\'s VPN status and system dialogs.</string>
     <string name="pref_help_http_proxy_bypass">Hostnames or CIDR ranges bypassed by the system HTTP proxy (one per line).</string>
-    <string name="pref_help_debug_listen">Address and port for the Clash API / debug HTTP server (e.g. 127.0.0.1:9090).</string>
     <string name="pref_help_log_max_line">Maximum number of log lines kept in the in-app log viewer.</string>
     <string name="pref_help_ip_test_servers">Endpoint URL(s) used to check external IP and proxy connectivity.</string>
     <string name="pref_help_mdns_interfaces">Network interface names where mDNS local discovery is allowed.</string>

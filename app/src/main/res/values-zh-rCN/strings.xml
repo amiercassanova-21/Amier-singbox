@@ -1331,7 +1331,6 @@
     <string name="pref_help_fake_dns_range_6">分配给 FakeDNS 虚拟地址的 IPv6 网段（默认 fc00::/18）。</string>
     <string name="pref_help_vpn_session_name">在 Android 系统 VPN 状态与弹窗中显示的自定义名称。</string>
     <string name="pref_help_http_proxy_bypass">系统 HTTP 代理绕过的主机名或网段（每行一条）。</string>
-    <string name="pref_help_debug_listen">Clash API 与调试 HTTP 服务的监听地址与端口（如 127.0.0.1:9090）。</string>
     <string name="pref_help_log_max_line">应用内日志查看器保留的最大日志行数。</string>
     <string name="pref_help_ip_test_servers">用于检测出口 IP 与代理连通性的测试服务器 URL。</string>
     <string name="pref_help_mdns_interfaces">允许进行 mDNS 本地发现的网络接口名称。</string>

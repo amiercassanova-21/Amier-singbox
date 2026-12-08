@@ -392,7 +392,6 @@ object DataStore : OnPreferenceDataStoreChangeListener {
     var disableTcpKeepAlive by configurationStore.boolean(Key.DISABLE_TCP_KEEP_ALIVE) { false }
     var tcpKeepAliveIdle by configurationStore.string(Key.TCP_KEEP_ALIVE_IDLE) { "" }
     var tcpKeepAliveInterval by configurationStore.string(Key.TCP_KEEP_ALIVE_INTERVAL) { "" }
-    var debugListen by configurationStore.string(Key.DEBUG_LISTEN) { "" }
     var allowAppsBypassVpn by configurationStore.boolean(Key.ALLOW_APPS_BYPASS_VPN) { false }
     var vpnSessionName by configurationStore.string(Key.VPN_SESSION_NAME) { "" }
     var showGroupInNotification by configurationStore.boolean(Key.SHOW_GROUP_IN_NOTIFICATION) { false }

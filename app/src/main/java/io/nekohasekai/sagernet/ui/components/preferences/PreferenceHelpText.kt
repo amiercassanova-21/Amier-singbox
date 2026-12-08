@@ -60,7 +60,6 @@ fun resolvePreferenceHelpRes(key: String): Int? = when (key) {
     Key.FAKE_DNS_RANGE_6 -> R.string.pref_help_fake_dns_range_6
     Key.VPN_SESSION_NAME -> R.string.pref_help_vpn_session_name
     Key.HTTP_PROXY_BYPASS -> R.string.pref_help_http_proxy_bypass
-    Key.DEBUG_LISTEN -> R.string.pref_help_debug_listen
     Key.LOG_MAX_LINE -> R.string.pref_help_log_max_line
     Key.IP_TEST_SERVERS -> R.string.pref_help_ip_test_servers
     Key.MDNS_INTERFACES -> R.string.pref_help_mdns_interfaces

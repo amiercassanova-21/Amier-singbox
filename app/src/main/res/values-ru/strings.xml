@@ -1275,7 +1275,6 @@
     <string name="pref_help_fake_dns_range_6">Пул IPv6 CIDR, выделяемый для виртуальных адресов FakeDNS (по умолчанию fc00::/18).</string>
     <string name="pref_help_vpn_session_name">Пользовательское имя, отображаемое в статусе VPN и системных диалогах Android.</string>
     <string name="pref_help_http_proxy_bypass">Имена хостов или диапазоны CIDR в обход системного HTTP-прокси (по одному на строку).</string>
-    <string name="pref_help_debug_listen">Адрес и порт для Clash API / отладочного HTTP-сервера (например, 127.0.0.1:9090).</string>
     <string name="pref_help_log_max_line">Максимальное количество строк журнала, хранящихся во встроенном просмотрщике логов.</string>
     <string name="pref_help_ip_test_servers">URL конечных точек для проверки внешнего IP и подключения через прокси.</string>
     <string name="pref_help_mdns_interfaces">Имена сетевых интерфейсов, на которых разрешено локальное обнаружение mDNS.</string>

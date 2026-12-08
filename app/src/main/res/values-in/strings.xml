@@ -1275,7 +1275,6 @@
     <string name="pref_help_fake_dns_range_6">Pool CIDR IPv6 yang dialokasikan untuk alamat virtual FakeDNS (bawaan fc00::/18).</string>
     <string name="pref_help_vpn_session_name">Nama kustom yang tampil di status VPN dan dialog sistem Android.</string>
     <string name="pref_help_http_proxy_bypass">Hostname atau rentang CIDR yang dilewati proxy HTTP sistem (satu per baris).</string>
-    <string name="pref_help_debug_listen">Alamat dan port untuk Clash API / server HTTP debug (mis. 127.0.0.1:9090).</string>
     <string name="pref_help_log_max_line">Jumlah maksimal baris log yang disimpan di penampil log dalam aplikasi.</string>
     <string name="pref_help_ip_test_servers">URL endpoint untuk mengecek IP eksternal dan konektivitas proxy.</string>
     <string name="pref_help_mdns_interfaces">Nama antarmuka jaringan tempat penemuan lokal mDNS diizinkan.</string>
