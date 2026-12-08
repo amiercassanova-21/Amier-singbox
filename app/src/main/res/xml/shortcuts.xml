@@ -4,7 +4,7 @@
         android:icon="@drawable/ic_qu_shadowsocks_launcher"
         android:shortcutId="toggle"
         android:shortcutLongLabel="@string/quick_toggle"
-        android:shortcutShortLabel="@string/quick_toggle">
+        android:shortcutShortLabel="@string/amier_quick_toggle_short">
         <intent
             android:action="android.intent.action.MAIN"
             android:targetClass="io.nekohasekai.sagernet.QuickToggleShortcut"

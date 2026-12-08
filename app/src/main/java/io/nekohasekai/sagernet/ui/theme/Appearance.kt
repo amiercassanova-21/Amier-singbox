@@ -278,7 +278,9 @@ object Appearance {
 
     fun reload(broadcast: Boolean = true) {
         // Amier: tampilan tetap; setelan tema lama tidak dibaca lagi.
-        val loaded = AmierLook.SETTINGS
+        val loaded = AmierLook.SETTINGS.copy(
+            hapticsEnabled = DataStore.configurationStore.getBoolean(AppearancePrefKeys.HAPTICS, true),
+        )
         _settings.value = loaded
         if (::appContext.isInitialized) {
             persistScope.launch {

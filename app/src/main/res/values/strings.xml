@@ -1911,6 +1911,7 @@
     <string name="amier_dns_cat_ads">Blocks ads</string>
     <string name="amier_dns_cat_family">Family</string>
     <string name="amier_language_desc">App language</string>
+    <string name="amier_quick_toggle_short">VPN on/off</string>
     <string name="amier_widget_on">VPN connected</string>
     <string name="amier_widget_off">VPN off · tap to connect</string>
     <string name="amier_widget_busy">Connecting…</string>

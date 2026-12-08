@@ -285,7 +285,16 @@ class MainActivity :
         if (it) showComposeSnackbar(getString(R.string.vpn_permission_denied))
     }
 
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        // Amier: tetap di layar yang sama saat aplikasi dibuat ulang (mis. ganti bahasa).
+        outState.putString("amierDestination", currentDestination.value.name)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
+        savedInstanceState?.getString("amierDestination")
+            ?.let { name -> MainDestination.entries.firstOrNull { it.name == name } }
+            ?.let { currentDestination.value = it }
         val splashScreen = installSplashScreen()
         splashScreen.setOnExitAnimationListener { splashViewProvider ->
             val splashView = splashViewProvider.view

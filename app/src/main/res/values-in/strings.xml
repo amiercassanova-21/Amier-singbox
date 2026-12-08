@@ -1759,6 +1759,7 @@
     <string name="amier_dns_cat_ads">Blok iklan</string>
     <string name="amier_dns_cat_family">Keluarga</string>
     <string name="amier_language_desc">Bahasa aplikasi</string>
+    <string name="amier_quick_toggle_short">VPN on/off</string>
     <string name="amier_widget_on">VPN terhubung</string>
     <string name="amier_widget_off">VPN mati · ketuk untuk sambung</string>
     <string name="amier_widget_busy">Menyambung…</string>
