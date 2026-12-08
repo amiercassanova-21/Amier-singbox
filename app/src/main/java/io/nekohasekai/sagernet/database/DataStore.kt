@@ -371,7 +371,9 @@ object DataStore : OnPreferenceDataStoreChangeListener {
         set(value) = configurationStore.putString("webdavPassword", value)
 
     var webdavPath: String?
-        get() = configurationStore.getString(Key.WEBDAV_PATH) ?: "MeowBox" // 设置默认值
+        // Pengguna lama yang sudah mengatur WebDAV tetap memakai folder "MeowBox" agar backup lamanya terbaca.
+        get() = configurationStore.getString(Key.WEBDAV_PATH)
+            ?: if (!webdavServer.isNullOrBlank()) "MeowBox".also { configurationStore.putString(Key.WEBDAV_PATH, it) } else "AmierSingbox"
         set(value) = configurationStore.putString(Key.WEBDAV_PATH, value)
 
     var globalMode by configurationStore.boolean(Key.GLOBAL_MODE)

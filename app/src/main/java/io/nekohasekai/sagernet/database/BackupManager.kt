@@ -26,7 +26,8 @@ import org.xmlpull.v1.XmlPullParserFactory
 object BackupManager {
 
     const val BACKUP_VERSION = 3
-    private const val BACKUP_PREFIX = "meowbox_backup_"
+    private const val BACKUP_PREFIX = "amier_backup_"
+    private const val MEOWBOX_BACKUP_PREFIX = "meowbox_backup_"
     private const val HUSI_BACKUP_PREFIX = "husi_backup_"
 
     data class BackupPayload(
@@ -58,7 +59,7 @@ object BackupManager {
 
     fun defaultBackupFileName(): String = "$BACKUP_PREFIX${fileNameTimestamp()}.json"
 
-    fun isBackupFileName(name: String): Boolean = (name.startsWith(BACKUP_PREFIX) || name.startsWith(HUSI_BACKUP_PREFIX)) &&
+    fun isBackupFileName(name: String): Boolean = (name.startsWith(BACKUP_PREFIX) || name.startsWith(MEOWBOX_BACKUP_PREFIX) || name.startsWith(HUSI_BACKUP_PREFIX)) &&
         name.endsWith(".json", ignoreCase = true)
 
     private fun encodeUrlSafe(bytes: ByteArray): String = Base64.encodeToString(bytes, Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING)
@@ -302,7 +303,7 @@ object BackupManager {
                     if (DataStore.allowInsecureOnRequest) allowInsecure()
                     setURL("$cleanDir/")
                     setMethod("MKCOL")
-                    setUserAgent("MeowBox")
+                    setUserAgent("AmierSingbox")
                     if (auth != null) setHeader("Authorization", auth)
                 }.executeRaw()
                 runCatching { mkcolResp.content }
@@ -312,7 +313,7 @@ object BackupManager {
                 if (DataStore.allowInsecureOnRequest) allowInsecure()
                 setURL("$cleanDir/$fileName")
                 setMethod("PUT")
-                setUserAgent("MeowBox")
+                setUserAgent("AmierSingbox")
                 setHeader("Content-Type", "application/json; charset=utf-8")
                 if (auth != null) setHeader("Authorization", auth)
                 setContent(jsonContent.toByteArray(Charsets.UTF_8))
@@ -339,7 +340,7 @@ object BackupManager {
                 if (DataStore.allowInsecureOnRequest) allowInsecure()
                 setURL("$cleanDir/")
                 setMethod("PROPFIND")
-                setUserAgent("MeowBox")
+                setUserAgent("AmierSingbox")
                 setHeader("Depth", "1")
                 setHeader("Content-Type", "application/xml; charset=utf-8")
                 if (auth != null) setHeader("Authorization", auth)
@@ -369,7 +370,7 @@ object BackupManager {
                 if (DataStore.allowInsecureOnRequest) allowInsecure()
                 setURL("$cleanDir/$fileName")
                 setMethod("GET")
-                setUserAgent("MeowBox")
+                setUserAgent("AmierSingbox")
                 if (auth != null) setHeader("Authorization", auth)
             }.executeRaw()
             val body = Util.getStringBox(resp.contentString)
@@ -394,7 +395,7 @@ object BackupManager {
                 if (DataStore.allowInsecureOnRequest) allowInsecure()
                 setURL("$cleanDir/$fileName")
                 setMethod("DELETE")
-                setUserAgent("MeowBox")
+                setUserAgent("AmierSingbox")
                 if (auth != null) setHeader("Authorization", auth)
             }.executeRaw()
             runCatching { resp.content }

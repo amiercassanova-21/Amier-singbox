@@ -86,7 +86,7 @@ class WebDAVSettingsActivity : ThemedActivity() {
                                     store = store,
                                     key = Key.WEBDAV_PATH,
                                     titleRes = R.string.webdav_path,
-                                    defaultValue = "MeowBox",
+                                    defaultValue = "AmierSingbox",
                                     icon = Icons.Rounded.FolderOpen,
                                 )
                                 PrefActionRow(
@@ -109,7 +109,7 @@ class WebDAVSettingsActivity : ThemedActivity() {
                                                     if (DataStore.allowInsecureOnRequest) allowInsecure()
                                                     setURL(server)
                                                     setMethod("OPTIONS")
-                                                    setUserAgent("MeowBox")
+                                                    setUserAgent("AmierSingbox")
                                                     if (auth != null) setHeader("Authorization", auth)
                                                 }.executeRaw()
                                                 runCatching { resp.content }
