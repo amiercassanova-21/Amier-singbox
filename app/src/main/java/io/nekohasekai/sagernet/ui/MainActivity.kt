@@ -204,7 +204,6 @@ import io.nekohasekai.sagernet.ui.screens.RouteScreen
 import io.nekohasekai.sagernet.ui.screens.SettingsScreen
 import io.nekohasekai.sagernet.ui.screens.ToolsScreen
 import io.nekohasekai.sagernet.ui.screens.WebviewScreen
-import io.nekohasekai.sagernet.ui.settings.AppearanceSettingsSheet
 import io.nekohasekai.sagernet.ui.theme.Appearance
 import io.nekohasekai.sagernet.ui.theme.NavigationBarStyle
 import io.nekohasekai.sagernet.utils.AppReleaseInfo
@@ -286,7 +285,16 @@ class MainActivity :
         if (it) showComposeSnackbar(getString(R.string.vpn_permission_denied))
     }
 
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        // Amier: tetap di layar yang sama saat aplikasi dibuat ulang (mis. ganti bahasa).
+        outState.putString("amierDestination", currentDestination.value.name)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
+        savedInstanceState?.getString("amierDestination")
+            ?.let { name -> MainDestination.entries.firstOrNull { it.name == name } }
+            ?.let { currentDestination.value = it }
         val splashScreen = installSplashScreen()
         splashScreen.setOnExitAnimationListener { splashViewProvider ->
             val splashView = splashViewProvider.view
@@ -444,7 +452,6 @@ class MainActivity :
 
         val appearance by Appearance.settings.collectAsStateWithLifecycle()
         val backgroundActive = appearance.backgroundType != BackgroundType.NONE
-        var showAppearanceSheet by rememberSaveable { mutableStateOf(false) }
         var pendingAppUpdate by remember { mutableStateOf<AppReleaseInfo?>(null) }
 
         LaunchedEffect(Unit) {
@@ -613,9 +620,6 @@ class MainActivity :
                                     "menu_route" -> go(MainDestination.ROUTE)
                                     "menu_group" -> go(MainDestination.GROUP)
                                     "menu_configuration" -> go(MainDestination.CONFIGURATION)
-                                    "ui_customization" -> {
-                                        showAppearanceSheet = true
-                                    }
                                     "menu_log" -> go(MainDestination.LOGCAT)
                                     "menu_about" -> go(MainDestination.ABOUT)
                                     "amier_quota_reset" -> go(MainDestination.QUOTA)
@@ -685,7 +689,6 @@ class MainActivity :
 
                             MainDestination.AMIER_SETTINGS -> AmierSettingsScreen(
                                 onShowMessage = { showComposeSnackbar(it) },
-                                onOpenAppearance = { showAppearanceSheet = true },
                                 onOpenApps = { startActivity(Intent(this@MainActivity, AppManagerActivity::class.java)) },
                                 onOpenQuota = {
                                     subOriginFlow.value = MainDestination.AMIER_SETTINGS
@@ -795,11 +798,6 @@ class MainActivity :
                         )
                     }
                 }
-
-                AppearanceSettingsSheet(
-                    visible = showAppearanceSheet,
-                    onDismiss = { showAppearanceSheet = false },
-                )
 
                 FloatingBulletinHost(
                     hostState = composeSnackbarHostState,

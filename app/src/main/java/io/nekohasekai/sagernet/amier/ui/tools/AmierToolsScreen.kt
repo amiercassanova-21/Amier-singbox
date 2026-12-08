@@ -86,7 +86,6 @@ private val entryUi: Map<String, EntryUi> = mapOf(
     "menu_route" to EntryUi(R.string.menu_route, R.string.amier_route_desc, Icons.Rounded.AccountTree),
     "menu_group" to EntryUi(R.string.menu_group, R.string.amier_group_desc, Icons.Rounded.FolderCopy),
     "menu_configuration" to EntryUi(R.string.menu_configuration, R.string.amier_configuration_desc, Icons.Rounded.Router),
-    "ui_customization" to EntryUi(R.string.amier_appearance, R.string.amier_appearance_desc, Icons.Rounded.Palette),
     "menu_log" to EntryUi(R.string.menu_log, R.string.amier_log_desc, Icons.Rounded.Terminal),
     "menu_about" to EntryUi(R.string.menu_about, R.string.amier_about_desc, Icons.Rounded.Info),
 )

@@ -14,7 +14,7 @@
     <string name="theme">Tema</string>
     <string name="document">Dokumentasi</string>
     <string name="group_default">Tanpa Grup</string>
-    <string name="quick_toggle">Alihkan</string>
+    <string name="quick_toggle">Sambung/Putus</string>
     <string name="quick_enable">Aktifkan</string>
     <string name="quick_disable">Nonaktifkan</string>
     <string name="tile_title">Pengalih</string>
@@ -1758,6 +1758,8 @@
     <string name="amier_dns_cat_malware">Blok malware</string>
     <string name="amier_dns_cat_ads">Blok iklan</string>
     <string name="amier_dns_cat_family">Keluarga</string>
+    <string name="amier_language_desc">Bahasa aplikasi</string>
+    <string name="amier_quick_toggle_short">VPN on/off</string>
     <string name="amier_widget_on">VPN terhubung</string>
     <string name="amier_widget_off">VPN mati · ketuk untuk sambung</string>
     <string name="amier_widget_busy">Menyambung…</string>

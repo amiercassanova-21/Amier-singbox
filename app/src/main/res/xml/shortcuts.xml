@@ -4,30 +4,10 @@
         android:icon="@drawable/ic_qu_shadowsocks_launcher"
         android:shortcutId="toggle"
         android:shortcutLongLabel="@string/quick_toggle"
-        android:shortcutShortLabel="@string/quick_toggle">
+        android:shortcutShortLabel="@string/amier_quick_toggle_short">
         <intent
             android:action="android.intent.action.MAIN"
             android:targetClass="io.nekohasekai.sagernet.QuickToggleShortcut"
-            android:targetPackage="com.amier.singbox" />
-    </shortcut>
-    <shortcut
-        android:icon="@drawable/ic_qu_shadowsocks_launcher"
-        android:shortcutId="enable"
-        android:shortcutLongLabel="@string/quick_enable"
-        android:shortcutShortLabel="@string/quick_enable">
-        <intent
-            android:action="android.intent.action.MAIN"
-            android:targetClass="io.nekohasekai.sagernet.ui.QuickEnableShortcut"
-            android:targetPackage="com.amier.singbox" />
-    </shortcut>
-    <shortcut
-        android:icon="@drawable/ic_qu_shadowsocks_launcher"
-        android:shortcutId="disable"
-        android:shortcutLongLabel="@string/quick_disable"
-        android:shortcutShortLabel="@string/quick_disable">
-        <intent
-            android:action="android.intent.action.MAIN"
-            android:targetClass="io.nekohasekai.sagernet.ui.QuickDisableShortcut"
             android:targetPackage="com.amier.singbox" />
     </shortcut>
     <shortcut

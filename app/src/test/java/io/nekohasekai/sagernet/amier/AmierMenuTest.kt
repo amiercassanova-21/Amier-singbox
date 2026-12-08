@@ -9,7 +9,7 @@ class AmierMenuTest {
         "stun_test", "speed_test", "ruleset_match_title", "cellular_network_title", "network_interfaces_title",
         "backup_groups_and_configurations", "backup_rules", "backup_settings", "webdav_settings",
         "backup_to_webdav", "restore_from_webdav", "backup_import",
-        "menu_dashboard", "menu_route", "settings", "menu_log", "menu_about", "ui_customization", "menu_group",
+        "menu_dashboard", "menu_route", "settings", "menu_log", "menu_about", "menu_group", // ui_customization sengaja dihapus (tampilan tetap Amier)
     )
 
     @Test fun semuaFiturLamaTerjangkau() = assertEquals(emptySet<String>(), legacy - AmierMenu.entries.map { it.id }.toSet())

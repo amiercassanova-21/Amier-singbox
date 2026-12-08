@@ -1,5 +1,9 @@
 package io.nekohasekai.sagernet.amier.ui.settings
 
+import io.nekohasekai.sagernet.utils.AppLocale
+import io.nekohasekai.sagernet.ui.settings.OptionDialog
+import androidx.compose.ui.res.stringArrayResource
+import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.Wifi
 import androidx.compose.material.icons.rounded.Engineering
 import androidx.compose.material.icons.rounded.Backup
@@ -187,7 +191,6 @@ internal fun DnsPickerDialog(current: String, onDismiss: () -> Unit, onSave: (St
 @Composable
 fun AmierSettingsScreen(
     onShowMessage: (String) -> Unit,
-    onOpenAppearance: () -> Unit,
     onOpenApps: () -> Unit,
     onOpenQuota: () -> Unit,
     onOpenAbout: () -> Unit,
@@ -204,6 +207,11 @@ fun AmierSettingsScreen(
     var autoUpdate by remember { mutableStateOf(AppUpdateManager.autoCheckEnabled) }
     var showDns by remember { mutableStateOf(false) }
     var showStable by remember { mutableStateOf(false) }
+    val languageEntries = stringArrayResource(R.array.language_entries)
+    val languageValues = stringArrayResource(R.array.language_values)
+    var language by remember { mutableStateOf(DataStore.configurationStore.getString(Key.APP_LANGUAGE, "").orEmpty()) }
+    val languageLabel = languageValues.indexOf(language).takeIf { it in languageEntries.indices }?.let { languageEntries[it] } ?: language
+    var showLanguage by remember { mutableStateOf(false) }
     var ipv6 by remember { mutableStateOf(NetSettings.ipv6On(DataStore.ipv6Mode)) }
     var bypassLan by remember { mutableStateOf(DataStore.bypassLan) }
     var mtu by remember { mutableStateOf(DataStore.mtu) }
@@ -255,7 +263,7 @@ fun AmierSettingsScreen(
                 DataStore.configurationStore.putBoolean(Key.PERSIST_ACROSS_REBOOT, it)
             }
             Divider()
-            NavRow(Icons.Rounded.Palette, stringResource(R.string.amier_appearance_lang), stringResource(R.string.amier_appearance_lang_desc), onClick = onOpenAppearance)
+            NavRow(Icons.Rounded.Language, stringResource(R.string.language), stringResource(R.string.amier_language_desc), value = languageLabel) { showLanguage = true }
         }
 
         Section(stringResource(R.string.amier_section_connection)) {
@@ -333,6 +341,22 @@ fun AmierSettingsScreen(
                 NavRow(Icons.Rounded.Tune, stringResource(R.string.amier_advanced_expert), stringResource(R.string.amier_advanced_expert_desc), onClick = onOpenAdvanced)
             }
         }
+    }
+
+    if (showLanguage) {
+        OptionDialog(
+            icon = Icons.Rounded.Language,
+            title = stringResource(R.string.language),
+            options = languageValues.toList(),
+            selected = language,
+            label = { v -> languageValues.indexOf(v).takeIf { it in languageEntries.indices }?.let { languageEntries[it] } ?: v },
+            onSelect = { v ->
+                language = v
+                DataStore.configurationStore.putString(Key.APP_LANGUAGE, v)
+                AppLocale.apply(v)
+            },
+            onDismiss = { showLanguage = false },
+        )
     }
 
     if (showMtu) {
