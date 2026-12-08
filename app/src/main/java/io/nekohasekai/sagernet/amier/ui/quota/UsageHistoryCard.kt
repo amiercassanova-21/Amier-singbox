@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import io.nekohasekai.sagernet.R
 import io.nekohasekai.sagernet.amier.format.formatAmount
 import io.nekohasekai.sagernet.amier.ui.theme.LocalAmierPalette
+import io.nekohasekai.sagernet.amier.usage.activeDays
 import io.nekohasekai.sagernet.amier.usage.usageSeries
 import io.nekohasekai.sagernet.database.SagerDatabase
 import java.time.LocalDate
@@ -85,7 +86,7 @@ fun UsageHistoryCard() {
         }
         Spacer(Modifier.height(4.dp))
         Text(
-            stringResource(R.string.amier_history_summary, amount(total), amount(total / days)),
+            stringResource(R.string.amier_history_summary, amount(total), amount(total / activeDays(series))),
             color = palette.muted,
             style = MaterialTheme.typography.bodySmall,
         )
@@ -93,8 +94,8 @@ fun UsageHistoryCard() {
         val bar = palette.accent
         val empty = palette.border
         Canvas(Modifier.fillMaxWidth().height(120.dp)) {
-            val gap = if (days > 7) 3.dp.toPx() else 8.dp.toPx()
-            val w = (size.width - gap * (series.size - 1)) / series.size
+            val gap = minOf(if (days > 7) 3.dp.toPx() else 8.dp.toPx(), size.width / (series.size * 3))
+            val w = ((size.width - gap * (series.size - 1)) / series.size).coerceAtLeast(1f)
             series.forEachIndexed { i, (_, v) ->
                 val h = if (v == 0L) 2.dp.toPx() else (size.height * v / max).coerceAtLeast(3.dp.toPx())
                 drawRoundRect(

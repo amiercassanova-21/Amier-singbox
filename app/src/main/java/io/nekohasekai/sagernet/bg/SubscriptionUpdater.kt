@@ -72,6 +72,8 @@ object SubscriptionUpdater {
             }
 
         override suspend fun doWork(): Result {
+            // Amier: cek masa aktif walau tidak ada subscription yang diperbarui.
+            io.nekohasekai.sagernet.amier.usage.ExpiryReminder.check()
             var subscriptions =
                 SagerDatabase.groupDao.subscriptions().filter { it.subscription!!.autoUpdate }
             if (!DataStore.serviceState.connected) {
