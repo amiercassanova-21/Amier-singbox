@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_desc">Универсальный прокси-инструментарий для Android, написанный на Kotlin.</string>
+    <string name="app_desc">A lightweight, easy-to-use VPN app powered by sing-box.</string>
     <string name="project">Проект</string>
     <string name="github">Исходный код</string>
     <string name="telegram">Канал обновлений в Telegram</string>
@@ -825,7 +825,7 @@
     <string name="about_license_title">GNU General Public License</string>
     <string name="about_license_tap_expand">ПО с открытым исходным кодом · Нажмите, чтобы прочитать полную лицензию</string>
     <string name="about_license_tap_collapse">ПО с открытым исходным кодом · Нажмите, чтобы свернуть</string>
-    <string name="about_footer">Создано для открытого прокси-сообщества</string>
+    <string name="about_footer">Amier Singbox · based on NekoBox &amp; MeowBox (GPL-3.0)</string>
     <string name="hwid_support">Поддержка HWID</string>
     <string name="spoof_app">Подмена приложения</string>
     <string name="spoof_app_none">Нет</string>

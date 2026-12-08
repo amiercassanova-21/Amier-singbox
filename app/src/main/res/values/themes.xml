@@ -24,7 +24,7 @@
     <style name="Theme.MeowBox.Starting" parent="Theme.SplashScreen">
         <item name="windowSplashScreenBackground">?android:colorBackground</item>
         <item name="windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_foreground</item>
-        <item name="windowSplashScreenAnimationDuration">600</item>
+        <item name="windowSplashScreenIconBackgroundColor">#0D1120</item>
         <item name="postSplashScreenTheme">@style/Theme.MeowBox</item>
     </style>
 </resources>

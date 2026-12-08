@@ -247,7 +247,7 @@ fun LogcatScreen(
                     IconButton(
                         onClick = hapticClick {
                             runOnDefaultDispatcher {
-                                SendLog.sendLog(context, "MeowBox")
+                                SendLog.sendLog(context, "AmierSingbox")
                             }
                         },
                         shapes = IconButtonDefaults.shapes(),

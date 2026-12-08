@@ -47,8 +47,6 @@ import io.nekohasekai.sagernet.R
 import io.nekohasekai.sagernet.ui.components.AppMotion
 import io.nekohasekai.sagernet.ui.components.navigation.stableStatusBarTopPadding
 
-private const val TELEGRAM_CHANNEL_URL = "https://t.me/uwuowoumuchannel"
-private const val TELEGRAM_GROUP_URL = "https://t.me/+MEVNxO_1OjM0Mjll"
 
 @Composable
 fun AppearanceSettingsSheet(
@@ -104,7 +102,6 @@ fun AppearanceSettingsSheet(
                             ),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        CommunityGroup()
                         ColorsGroup(initiallyExpanded = false)
                         IconsAndFontGroup(initiallyExpanded = false)
                         LayoutDisplayGroup(initiallyExpanded = false)
@@ -120,33 +117,3 @@ fun AppearanceSettingsSheet(
     }
 }
 
-@Composable
-private fun CommunityGroup() {
-    val cs = MaterialTheme.colorScheme
-    val uriHandler = LocalUriHandler.current
-
-    SettingGroup(
-        icon = Icons.Filled.Forum,
-        title = stringResource(R.string.ui_community),
-        initiallyExpanded = true,
-    ) {
-        PrefItem(
-            icon = Icons.Filled.Campaign,
-            title = stringResource(R.string.ui_telegram_channel),
-            subtitle = stringResource(R.string.ui_telegram_channel_desc),
-            shape = itemShape(0, 2),
-            container = cs.secondaryContainer,
-            content = cs.onSecondaryContainer,
-            onClick = { uriHandler.openUri(TELEGRAM_CHANNEL_URL) },
-        )
-        PrefItem(
-            icon = Icons.Filled.Groups,
-            title = stringResource(R.string.ui_telegram_group),
-            subtitle = stringResource(R.string.ui_telegram_group_desc),
-            shape = itemShape(1, 2),
-            container = cs.primaryContainer,
-            content = cs.onPrimaryContainer,
-            onClick = { uriHandler.openUri(TELEGRAM_GROUP_URL) },
-        )
-    }
-}

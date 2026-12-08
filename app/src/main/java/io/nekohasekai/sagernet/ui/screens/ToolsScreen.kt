@@ -1,5 +1,6 @@
 package io.nekohasekai.sagernet.ui.screens
 
+import io.nekohasekai.sagernet.amier.WebDavFolder
 import android.app.Activity
 import android.content.Intent
 import android.text.format.Formatter
@@ -224,11 +225,7 @@ fun ToolsScreen(
             onShowMessage("WebDAV server URL is empty")
             return null
         }
-        val path = DataStore.configurationStore.getString(Key.WEBDAV_PATH, "MeowBox")
-            .orEmpty()
-            .trim()
-            .trim('/')
-            .ifBlank { "MeowBox" }
+        val path = WebDavFolder.resolve(DataStore.configurationStore.getString(Key.WEBDAV_PATH))
         val user = DataStore.configurationStore.getString(Key.WEBDAV_USERNAME, "").orEmpty()
         val pass = DataStore.configurationStore.getString(Key.WEBDAV_PASSWORD, "").orEmpty()
         return Triple("$server/$path", user, pass)

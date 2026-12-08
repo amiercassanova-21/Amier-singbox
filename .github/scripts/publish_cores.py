@@ -1,4 +1,4 @@
-"""Publish already tested and signed MeowBox core packages; never overwrite an existing release."""
+"""Publish already tested and signed Amier Singbox core packages; never overwrite an existing release."""
 import argparse, json, subprocess
 from pathlib import Path
 from cryptography.hazmat.primitives import hashes, serialization
@@ -35,15 +35,15 @@ for channel in ["stable", "preview"]:
     tag = f"core-{channel}-{manifest['version']}-{manifest['revision']}"
     notes = directory / "release-notes.md"
     notes.write_text(
-        f"MeowBox sing-box {manifest['version']} ({channel}), Android adaptation r{manifest['revision']}.\n\n"
-        "Install or switch from Settings / About -> Kernel manager in MeowBox. These native libraries are not standalone APKs.\n\n"
+        f"Amier Singbox sing-box {manifest['version']} ({channel}), Android adaptation r{manifest['revision']}.\n\n"
+        "Install or switch from Settings / About -> Kernel manager in Amier Singbox. These native libraries are not standalone APKs.\n\n"
         f"JNI bridge: `{manifest['bridge']}`. Manifest is signed by the MeowBox release key; the app verifies signature, ABI, size and SHA-256 before loading.\n",
         encoding="utf-8",
     )
     command = [
         "gh", "release", "create", tag, *map(str, assets),
         "--target", a.target,
-        "--title", f"sing-box {manifest['version']} · MeowBox r{manifest['revision']}",
+        "--title", f"sing-box {manifest['version']} · Amier Singbox r{manifest['revision']}",
         "--notes-file", str(notes),
         "--latest=false",
     ]

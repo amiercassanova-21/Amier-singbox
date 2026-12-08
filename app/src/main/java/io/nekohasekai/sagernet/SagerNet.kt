@@ -89,6 +89,14 @@ class SagerNet :
 
         if (isMainProcess) {
             clearStaleServiceIfNeeded()
+            // Amier: sekali saja — pengguna lama WebDAV tetap memakai folder MeowBox.
+            runCatching {
+                val store = DataStore.configurationStore
+                val migrated = store.getBoolean("amierWebdavMigrated") ?: false
+                io.nekohasekai.sagernet.amier.WebDavFolder.legacyFolder(store.getString(Key.WEBDAV_PATH), store.getString(Key.WEBDAV_SERVER), migrated)
+                    ?.let { store.putString(Key.WEBDAV_PATH, it) }
+                if (!migrated) store.putBoolean("amierWebdavMigrated", true)
+            }
             Appearance.init(this)
             Onboarding.init(this)
             Theme.apply(this)
