@@ -530,6 +530,19 @@ class BaseService {
                 SagerNet.connectivity.getLinkProperties(it)?.also { link ->
                     SagerNet.underlyingNetwork = it
                     DataStore.vpnService?.updateUnderlyingNetwork()
+                    // Amier: Jeda di WiFi — bangun ulang config saat pindah WiFi <-> data seluler.
+                    val wifiNow = io.nekohasekai.sagernet.amier.settings.WifiPause.isWifi(it)
+                    if (data.state == State.Connected &&
+                        io.nekohasekai.sagernet.amier.settings.WifiPause.shouldRestart(
+                            DataStore.amierWifiPause,
+                            io.nekohasekai.sagernet.amier.settings.WifiPause.builtForWifi,
+                            wifiNow,
+                        )
+                    ) {
+                        Logs.d("Jeda WiFi: jaringan berubah (wifi=$wifiNow), memulai ulang VPN")
+                        io.nekohasekai.sagernet.amier.settings.WifiPause.builtForWifi = wifiNow
+                        data.restartService()
+                    }
                     //
                     val oldName = upstreamInterfaceName
                     if (oldName != link.interfaceName) {

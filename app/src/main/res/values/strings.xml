@@ -1912,6 +1912,7 @@
     <string name="amier_dns_cat_family">Family</string>
     <string name="amier_widget_on">VPN connected</string>
     <string name="amier_widget_off">VPN off · tap to connect</string>
+    <string name="amier_widget_busy">Connecting…</string>
     <string name="amier_widget_today">Today %1$s</string>
     <string name="amier_widget_left">Quota left %1$s</string>
     <string name="amier_widget_desc">VPN status and quota; tap to connect or disconnect</string>

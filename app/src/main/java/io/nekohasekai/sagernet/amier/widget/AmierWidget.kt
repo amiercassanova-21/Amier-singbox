@@ -17,6 +17,8 @@ import io.nekohasekai.sagernet.database.DataStore
 import io.nekohasekai.sagernet.database.SagerDatabase
 import io.nekohasekai.sagernet.ktx.Logs
 import io.nekohasekai.sagernet.ktx.runOnDefaultDispatcher
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 /** Sisa kuota bulanan; null bila tidak ada batas. */
 fun quotaRemaining(limit: Long, used: Long): Long? = if (limit <= 0L) null else (limit - used).coerceAtLeast(0L)
@@ -24,34 +26,42 @@ fun quotaRemaining(limit: Long, used: Long): Long? = if (limit <= 0L) null else 
 /** Widget layar utama: status VPN, pemakaian hari ini / sisa kuota, ketuk untuk sambung/putus. */
 class AmierWidget : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
-        refresh(context)
+        val pending = goAsync()
+        refresh(context, onDone = { pending.finish() })
     }
 
     companion object {
         @Volatile private var lastRefresh = 0L
 
         /** Perbarui semua widget (aman dipanggil dari proses mana pun). */
-        fun refresh(context: Context, throttleMs: Long = 0L) {
+        private val lock = Mutex()
+
+        fun refresh(context: Context, throttleMs: Long = 0L, onDone: () -> Unit = {}) {
             val now = System.currentTimeMillis()
-            if (throttleMs > 0 && now - lastRefresh < throttleMs) return
+            if (throttleMs > 0 && now - lastRefresh < throttleMs) {
+                onDone()
+                return
+            }
             lastRefresh = now
             val app = context.applicationContext
             runOnDefaultDispatcher {
-                try {
+                // Satu per satu, dan status dibaca terakhir, agar urutan Menyambung -> Terhubung tidak tertukar.
+                lock.withLock { try {
                     val manager = AppWidgetManager.getInstance(app) ?: return@runOnDefaultDispatcher
                     val ids = manager.getAppWidgetIds(ComponentName(app, AmierWidget::class.java))
                     if (ids.isEmpty()) return@runOnDefaultDispatcher
                     manager.updateAppWidget(ids, build(app))
                 } catch (e: Exception) {
                     Logs.w(e)
-                }
+                } finally {
+                    onDone()
+                } }
             }
         }
 
         private fun amount(bytes: Long) = formatAmount(bytes).let { "${it.first} ${it.second}" }
 
         private fun build(ctx: Context): RemoteViews {
-            val connected = DataStore.serviceState.connected
             val p = currentQuotaPeriod()
             val dao = SagerDatabase.dailyUsageDao
             val todayBytes = effectiveToday(p.todayKey, dao.getDay(p.todayKey)?.let { it.rx + it.tx } ?: 0L, p.base)
@@ -68,9 +78,16 @@ class AmierWidget : AppWidgetProvider() {
                 Intent(ctx, QuickToggleShortcut::class.java).setAction(Intent.ACTION_MAIN).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
             )
+            val state = DataStore.serviceState
+            val connected = state.connected
+            val status = when {
+                connected -> R.string.amier_widget_on
+                state.canStop -> R.string.amier_widget_busy
+                else -> R.string.amier_widget_off
+            }
             return RemoteViews(ctx.packageName, R.layout.amier_widget).apply {
                 setImageViewResource(R.id.widget_icon, if (connected) R.drawable.ic_service_active else R.drawable.ic_service_idle)
-                setTextViewText(R.id.widget_status, ctx.getString(if (connected) R.string.amier_widget_on else R.string.amier_widget_off))
+                setTextViewText(R.id.widget_status, ctx.getString(status))
                 setTextViewText(R.id.widget_detail, detail)
                 setOnClickPendingIntent(R.id.widget_root, toggle)
             }

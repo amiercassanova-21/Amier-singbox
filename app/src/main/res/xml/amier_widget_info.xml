@@ -3,10 +3,10 @@
     android:description="@string/amier_widget_desc"
     android:initialLayout="@layout/amier_widget"
     android:minWidth="180dp"
-    android:minHeight="40dp"
+    android:minHeight="60dp"
     android:previewLayout="@layout/amier_widget"
     android:resizeMode="horizontal"
     android:targetCellWidth="3"
     android:targetCellHeight="1"
-    android:updatePeriodMillis="0"
+    android:updatePeriodMillis="1800000"
     android:widgetCategory="home_screen" />

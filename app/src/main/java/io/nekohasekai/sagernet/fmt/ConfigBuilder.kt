@@ -1295,11 +1295,17 @@ fun buildConfig(
                     action = "hijack-dns"
                 },
             )
-            // Amier: Jeda di WiFi — di WiFi lalu lintas & DNS langsung, di data seluler tetap lewat VPN.
-            if (DataStore.amierWifiPause) {
-                val (wifiRoute, wifiDns) = WifiPause.rules(TAG_DIRECT, "dns-direct")
-                route.rules.add(2, wifiRoute)
-                dns.rules.add(0, wifiDns)
+            // Amier: Jeda di WiFi — saat HP di WiFi, semua lalu lintas & DNS langsung (tanpa server).
+            if (!forExport && DataStore.amierWifiPause) {
+                val onWifi = WifiPause.isWifi(SagerNet.underlyingNetwork)
+                WifiPause.builtForWifi = onWifi
+                if (onWifi) {
+                    val (wifiRoute, wifiDns) = WifiPause.allDirectRules(TAG_DIRECT, "dns-direct")
+                    route.rules.add(2, wifiRoute)
+                    dns.rules.add(0, wifiDns)
+                }
+            } else {
+                WifiPause.builtForWifi = null
             }
             if (DataStore.bypassLanInCore) {
                 route.rules.add(

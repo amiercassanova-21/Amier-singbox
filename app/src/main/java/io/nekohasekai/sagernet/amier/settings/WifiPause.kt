@@ -1,17 +1,38 @@
 package io.nekohasekai.sagernet.amier.settings
 
+import android.net.Network
+import android.net.NetworkCapabilities
+import io.nekohasekai.sagernet.SagerNet
 import moe.matsuri.nb4a.SingBoxOptions.DNSRule_DefaultOptions
 import moe.matsuri.nb4a.SingBoxOptions.Rule_DefaultOptions
 
-/** "Jeda di WiFi": saat HP memakai WiFi, lalu lintas & DNS langsung (tanpa server); di data seluler tetap lewat VPN. */
+/**
+ * "Jeda di WiFi": proses VPN memantau jaringan; saat HP memakai WiFi, config dibangun ulang dengan
+ * semua lalu lintas & DNS langsung (tanpa server). Saat kembali ke data seluler, dibangun ulang lewat VPN.
+ * (Rule `network_type` sing-box tidak dipakai karena core ini tidak mengenali jenis jaringan Android.)
+ */
 object WifiPause {
-    fun rules(directTag: String, directDns: String): Pair<Rule_DefaultOptions, DNSRule_DefaultOptions> {
+    /** Jenis jaringan saat config terakhir dibangun: true = WiFi, false = bukan, null = fitur tidak aktif. */
+    @Volatile var builtForWifi: Boolean? = null
+
+    fun isWifi(network: Network?): Boolean = try {
+        val n = network ?: SagerNet.connectivity.activeNetwork
+        n != null && SagerNet.connectivity.getNetworkCapabilities(n)?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) == true
+    } catch (e: Exception) {
+        false
+    }
+
+    fun shouldRestart(enabled: Boolean, builtForWifi: Boolean?, nowWifi: Boolean): Boolean =
+        enabled && builtForWifi != null && builtForWifi != nowWifi
+
+    /** Aturan "semua langsung" (route & DNS), disisipkan paling atas setelah pembajakan DNS. */
+    fun allDirectRules(directTag: String, directDns: String): Pair<Rule_DefaultOptions, DNSRule_DefaultOptions> {
         val route = Rule_DefaultOptions().apply {
-            _hack_config_map["network_type"] = listOf("wifi")
+            ip_cidr = listOf("0.0.0.0/0", "::/0")
             outbound = directTag
         }
         val dns = DNSRule_DefaultOptions().apply {
-            _hack_config_map["network_type"] = listOf("wifi")
+            _hack_config_map["domain_regex"] = listOf(".*")
             server = directDns
         }
         return route to dns
