@@ -71,6 +71,7 @@ object DataStore : OnPreferenceDataStoreChangeListener {
     var amierStableInterval by configurationStore.int(Key.AMIER_STABLE_INTERVAL) { 3 }
     var amierStableSwitch by configurationStore.int(Key.AMIER_STABLE_SWITCH) { 15 }
     var amierStableMax by configurationStore.int(Key.AMIER_STABLE_MAX) { 10 }
+    var amierExpert by configurationStore.boolean("amierExpertMode") { false }
 
     // only in bg process
     var vpnService: VpnService? = null

@@ -1051,8 +1051,6 @@
     <string name="disable_tcp_keep_alive">Disable TCP Keep-Alive</string>
     <string name="tcp_keep_alive_idle">TCP Keep-Alive Idle</string>
     <string name="tcp_keep_alive_help">Go duration format (e.g. 5m, 75s). Leave empty to use core default.</string>
-    <string name="debug_listen">Debug Listen Address</string>
-    <string name="debug_listen_help">Optional pprof debug HTTP listener (e.g. 127.0.0.1:9091). Leave empty to disable.</string>
 
     <!-- Route & Assets parity with husi-dev -->
     <string name="route_action">Rule Action</string>
@@ -1093,7 +1091,6 @@
     <string name="blurred_address">Blur Server Address</string>
     <string name="privacy_mode">Privacy Mode</string>
     <string name="log_max_line">Max Log Lines</string>
-    <string name="security_advisory">Security Advisory</string>
     <string name="dns_optimistic_timeout">Optimistic Cache Timeout</string>
     <string name="dns_optimistic_timeout_help">Go duration format (e.g. 30m, 3d). Applied when Optimistic DNS Cache is enabled.</string>
     <string name="mdns_interfaces">mDNS Interfaces</string>
@@ -1107,7 +1104,6 @@
     <string name="always_show_address_summary">Display server host and port directly on profile cards</string>
     <string name="blurred_address_summary">Mask parts of the server address and port on profile cards</string>
     <string name="privacy_mode_summary">Block screenshots and hide app preview in the recent apps switcher</string>
-    <string name="security_advisory_summary">Show an Insecure badge on profiles using plaintext or unverified TLS</string>
     <string name="route_opt_bypass_lan_summary">Exclude private local network ranges from the VPN tunnel</string>
     <string name="bypass_lan_in_core_summary">Route private IP ranges directly inside sing-box instead of VPN routes</string>
     <string name="advanced_dns_cache_summary">Cache resolved DNS responses in sing-box for faster lookups</string>
@@ -1232,8 +1228,6 @@
     <string name="connection_test_ignore_handshake_time_summary">Exclude initial TCP/TLS handshake time when measuring URL test latency</string>
     <string name="ip_test_servers">IP Test Servers</string>
     <string name="ip_test_servers_description">Custom endpoints for IP / exit address detection, one URL per line</string>
-    <string name="auto_detect_ip">Auto Detect IP</string>
-    <string name="auto_detect_ip_summary">Automatically detect outbound IP address after connecting or testing</string>
 
     <string name="action_amneziawg" translatable="false">AmneziaWG 2/3</string>
     <string name="wireguard_persistent_keepalive">Persistent Keepalive</string>
@@ -1917,6 +1911,20 @@
     <string name="amier_dns_cat_malware">Blocks malware</string>
     <string name="amier_dns_cat_ads">Blocks ads</string>
     <string name="amier_dns_cat_family">Family</string>
+    <string name="amier_section_backup_app">Backup</string>
+    <string name="amier_backup_restore">Backup &amp; restore</string>
+    <string name="amier_backup_restore_desc">Save or restore servers and settings, locally or via WebDAV</string>
+    <string name="amier_ipv6">Enable IPv6</string>
+    <string name="amier_ipv6_desc">Lets sites use IPv6. Turn on only if your server and network support it; off is more stable on most mobile networks.</string>
+    <string name="amier_bypass_lan">Bypass local network</string>
+    <string name="amier_bypass_lan_desc">Router, printer and devices on the same WiFi are reached directly, not through the VPN.</string>
+    <string name="amier_mtu">MTU</string>
+    <string name="amier_mtu_desc">Maximum packet size. Lower it (e.g. 1400) if some sites fail to load.</string>
+    <string name="amier_mtu_field">MTU (1280–9000)</string>
+    <string name="amier_expert">Expert mode</string>
+    <string name="amier_expert_desc">Show technical settings and tools (for experienced users).</string>
+    <string name="amier_advanced_expert">Advanced settings</string>
+    <string name="amier_advanced_expert_desc">All technical sing-box settings: DNS, TUN, routing, cache, logs</string>
     <string name="amier_about_fork">Based on</string>
     <string name="amier_about_hl_title">Amier features</string>
     <string name="amier_about_hl_desc">Daily/monthly quota, Stable Ping, locked configs and hotspot sharing.</string>
@@ -1943,8 +1951,6 @@
     <string name="amier_auto_update">Check for updates automatically</string>
     <string name="amier_auto_update_desc">Show a dialog when a new release is out</string>
     <string name="amier_about_update">About &amp; updates</string>
-    <string name="amier_advanced_all">All advanced settings</string>
-    <string name="amier_advanced_all_desc">Every sing-box and app setting</string>
     <string name="amier_applied_reload">Saved. VPN reconnected to apply it.</string>
     <string name="amier_host_intro">Find the IP address of one or more hosts (one per line, max 20).</string>
     <string name="amier_host_input_hint">example.com\nsub.example.com</string>

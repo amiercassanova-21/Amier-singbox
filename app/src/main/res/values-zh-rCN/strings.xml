@@ -967,8 +967,6 @@
     <string name="disable_tcp_keep_alive">禁用 TCP Keep-Alive</string>
     <string name="tcp_keep_alive_idle">TCP Keep-Alive 空闲时间</string>
     <string name="tcp_keep_alive_help">Go 时长格式（如 5m、75s），留空使用核心默认值。</string>
-    <string name="debug_listen">调试监听地址</string>
-    <string name="debug_listen_help">可选 pprof 调试 HTTP 监听地址（如 127.0.0.1:9091），留空禁用。</string>
 
     <!-- Route & Assets parity with husi-dev -->
     <string name="route_action">规则动作</string>
@@ -1009,7 +1007,6 @@
     <string name="blurred_address">模糊服务器地址</string>
     <string name="privacy_mode">隐私模式</string>
     <string name="log_max_line">日志最大行数</string>
-    <string name="security_advisory">安全提示</string>
     <string name="dns_optimistic_timeout">乐观缓存超时</string>
     <string name="dns_optimistic_timeout_help">Go 时长格式（如 30m、3d），开启乐观 DNS 缓存时生效。</string>
     <string name="mdns_interfaces">mDNS 接口</string>
@@ -1023,7 +1020,6 @@
     <string name="always_show_address_summary">在配置卡片上始终显示服务器地址和端口</string>
     <string name="blurred_address_summary">在配置卡片上模糊隐藏部分服务器地址和端口</string>
     <string name="privacy_mode_summary">禁止截屏并在最近任务列表中隐藏应用预览</string>
-    <string name="security_advisory_summary">在明文或跳过证书验证的配置上显示不安全提示</string>
     <string name="route_opt_bypass_lan_summary">从 VPN 隧道中排除局域网私有地址段</string>
     <string name="bypass_lan_in_core_summary">在 sing-box 内核中直连私有 IP，而非通过 VPN 路由排除</string>
     <string name="advanced_dns_cache_summary">在 sing-box 中缓存 DNS 解析结果以加快后续查询</string>
@@ -1145,8 +1141,6 @@
     <string name="connection_test_ignore_handshake_time_summary">测量 URL 测试延迟时排除初始 TCP/TLS 握手耗时</string>
     <string name="ip_test_servers">IP 检测服务器</string>
     <string name="ip_test_servers_description">用于检测出口 IP 的自定义端点，每行一个 URL</string>
-    <string name="auto_detect_ip">自动检测 IP</string>
-    <string name="auto_detect_ip_summary">连接或测试后自动检测出口 IP 地址</string>
 
     <string name="action_amneziawg" translatable="false">AmneziaWG 2/3</string>
     <string name="wireguard_persistent_keepalive">持久保活</string>

@@ -1,5 +1,6 @@
 package io.nekohasekai.sagernet.amier.ui.tools
 
+import io.nekohasekai.sagernet.database.DataStore
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -94,7 +95,7 @@ private val entryUi: Map<String, EntryUi> = mapOf(
 @Composable
 fun AmierToolsScreen(onEntry: (MenuEntry) -> Unit) {
     val palette = LocalAmierPalette.current
-    val bySection = AmierMenu.entries.groupBy { it.section }
+    val bySection = AmierMenu.visible(DataStore.amierExpert).groupBy { it.section }
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()

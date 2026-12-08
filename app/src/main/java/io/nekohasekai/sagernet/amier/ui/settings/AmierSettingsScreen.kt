@@ -1,5 +1,11 @@
 package io.nekohasekai.sagernet.amier.ui.settings
 
+import androidx.compose.material.icons.rounded.Engineering
+import androidx.compose.material.icons.rounded.Backup
+import androidx.compose.material.icons.rounded.SettingsEthernet
+import androidx.compose.material.icons.rounded.Router
+import androidx.compose.material.icons.rounded.Public
+import io.nekohasekai.sagernet.amier.settings.NetSettings
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.background
@@ -187,6 +193,7 @@ fun AmierSettingsScreen(
     onOpenAdvanced: () -> Unit,
     onBack: () -> Unit = {},
     onOpenDashboard: () -> Unit = {},
+    onOpenBackup: () -> Unit = {},
 ) {
     val palette = LocalAmierPalette.current
     val reloadMsg = stringResource(R.string.amier_applied_reload)
@@ -196,6 +203,11 @@ fun AmierSettingsScreen(
     var autoUpdate by remember { mutableStateOf(AppUpdateManager.autoCheckEnabled) }
     var showDns by remember { mutableStateOf(false) }
     var showStable by remember { mutableStateOf(false) }
+    var ipv6 by remember { mutableStateOf(NetSettings.ipv6On(DataStore.ipv6Mode)) }
+    var bypassLan by remember { mutableStateOf(DataStore.bypassLan) }
+    var mtu by remember { mutableStateOf(DataStore.mtu) }
+    var showMtu by remember { mutableStateOf(false) }
+    var expert by remember { mutableStateOf(DataStore.amierExpert) }
     var stableInterval by remember { mutableStateOf(StablePing.clampIntervalMinutes(DataStore.amierStableInterval)) }
     var stableSwitch by remember { mutableStateOf(StablePing.clampSwitchPercent(DataStore.amierStableSwitch)) }
     var stableMax by remember { mutableStateOf(StablePing.clampMaxMembers(DataStore.amierStableMax)) }
@@ -276,6 +288,24 @@ fun AmierSettingsScreen(
                     stringResource(R.string.amier_metacubexd_desc),
                 ) { onOpenDashboard() }
             }
+            Divider()
+            SwitchRow(Icons.Rounded.Public, stringResource(R.string.amier_ipv6), stringResource(R.string.amier_ipv6_desc), ipv6) {
+                ipv6 = it
+                DataStore.ipv6Mode = NetSettings.ipv6ModeFor(it)
+                reloadIfRunning()
+            }
+            Divider()
+            SwitchRow(Icons.Rounded.Router, stringResource(R.string.amier_bypass_lan), stringResource(R.string.amier_bypass_lan_desc), bypassLan) {
+                bypassLan = it
+                DataStore.bypassLan = it
+                reloadIfRunning()
+            }
+            Divider()
+            NavRow(Icons.Rounded.SettingsEthernet, stringResource(R.string.amier_mtu), stringResource(R.string.amier_mtu_desc), value = mtu.toString()) { showMtu = true }
+        }
+
+        Section(stringResource(R.string.amier_section_backup_app)) {
+            NavRow(Icons.Rounded.Backup, stringResource(R.string.amier_backup_restore), stringResource(R.string.amier_backup_restore_desc), onClick = onOpenBackup)
         }
 
         Section(stringResource(R.string.amier_section_app)) {
@@ -285,12 +315,38 @@ fun AmierSettingsScreen(
             }
             Divider()
             NavRow(Icons.Rounded.Info, stringResource(R.string.amier_about_update), stringResource(R.string.amier_about_desc), onClick = onOpenAbout)
+            Divider()
+            SwitchRow(Icons.Rounded.Engineering, stringResource(R.string.amier_expert), stringResource(R.string.amier_expert_desc), expert) {
+                expert = it
+                DataStore.amierExpert = it
+            }
+            if (expert) {
+                Divider()
+                NavRow(Icons.Rounded.Tune, stringResource(R.string.amier_advanced_expert), stringResource(R.string.amier_advanced_expert_desc), onClick = onOpenAdvanced)
+            }
         }
+    }
 
-        Spacer(Modifier.height(16.dp))
-        Box(Modifier.clip(RoundedCornerShape(20.dp)).background(palette.card)) {
-            NavRow(Icons.Rounded.Tune, stringResource(R.string.amier_advanced_all), stringResource(R.string.amier_advanced_all_desc), onClick = onOpenAdvanced)
-        }
+    if (showMtu) {
+        var text by remember { mutableStateOf(mtu.toString()) }
+        AppDialog(
+            icon = Icons.Rounded.SettingsEthernet,
+            title = stringResource(R.string.amier_mtu),
+            onDismiss = { showMtu = false },
+            text = { NumberField(stringResource(R.string.amier_mtu_field), text) { text = it } },
+            confirmButton = {
+                DialogConfirmButton(label = stringResource(R.string.amier_save)) {
+                    val v = NetSettings.clampMtu(text.trim().toIntOrNull() ?: mtu)
+                    showMtu = false
+                    if (v != mtu) {
+                        mtu = v
+                        DataStore.mtu = v
+                        reloadIfRunning()
+                    }
+                }
+            },
+            dismissButton = { DialogCancelButton(label = stringResource(android.R.string.cancel)) { showMtu = false } },
+        )
     }
 
     if (showStable) {
