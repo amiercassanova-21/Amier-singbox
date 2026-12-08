@@ -254,6 +254,18 @@
         <activity
             android:name="io.nekohasekai.sagernet.ui.apps.AppListActivity"
             android:configChanges="uiMode" />
+        <receiver
+            android:name="io.nekohasekai.sagernet.amier.widget.AmierWidget"
+            android:exported="false"
+            android:process=":bg"
+            android:label="@string/app_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/amier_widget_info" />
+        </receiver>
         <activity
             android:name=".QuickToggleShortcut"
             android:excludeFromRecents="true"

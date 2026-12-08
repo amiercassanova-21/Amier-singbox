@@ -1758,6 +1758,14 @@
     <string name="amier_dns_cat_malware">Blok malware</string>
     <string name="amier_dns_cat_ads">Blok iklan</string>
     <string name="amier_dns_cat_family">Keluarga</string>
+    <string name="amier_widget_on">VPN terhubung</string>
+    <string name="amier_widget_off">VPN mati · ketuk untuk sambung</string>
+    <string name="amier_widget_busy">Menyambung…</string>
+    <string name="amier_widget_today">Hari ini %1$s</string>
+    <string name="amier_widget_left">Sisa kuota %1$s</string>
+    <string name="amier_widget_desc">Status VPN dan kuota; ketuk untuk sambung atau putus</string>
+    <string name="amier_wifi_pause">Jeda di WiFi</string>
+    <string name="amier_wifi_pause_desc">Di WiFi internet langsung tanpa server; otomatis lewat VPN lagi saat pakai data seluler.</string>
     <string name="amier_history_title">Riwayat pemakaian</string>
     <string name="amier_history_days">%1$d hari</string>
     <string name="amier_history_summary">Total %1$s · rata-rata %2$s/hari</string>

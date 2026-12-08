@@ -72,6 +72,7 @@ object DataStore : OnPreferenceDataStoreChangeListener {
     var amierStableSwitch by configurationStore.int(Key.AMIER_STABLE_SWITCH) { 15 }
     var amierStableMax by configurationStore.int(Key.AMIER_STABLE_MAX) { 10 }
     var amierExpert by configurationStore.boolean("amierExpertMode") { false }
+    var amierWifiPause by configurationStore.boolean("amierWifiPause") { false }
     var amierExpiryNotified by configurationStore.string("amierExpiryNotified") { "" }
 
     // only in bg process
