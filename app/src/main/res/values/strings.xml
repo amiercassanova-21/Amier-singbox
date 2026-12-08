@@ -1910,6 +1910,14 @@
     <string name="amier_dns_cat_malware">Blocks malware</string>
     <string name="amier_dns_cat_ads">Blocks ads</string>
     <string name="amier_dns_cat_family">Family</string>
+    <string name="amier_history_title">Usage history</string>
+    <string name="amier_history_days">%1$d days</string>
+    <string name="amier_history_summary">Total %1$s · average %2$s/day</string>
+    <string name="amier_history_today">Today</string>
+    <string name="amier_expiry_channel">Account expiry</string>
+    <string name="amier_expiry_title">Account expiring soon</string>
+    <string name="amier_expiry_days">%1$s expires in %2$d day(s). Renew it so the VPN keeps working.</string>
+    <string name="amier_expiry_today">%1$s expires today. Renew it so the VPN keeps working.</string>
     <string name="amier_section_backup_app">Backup</string>
     <string name="amier_backup_restore">Backup &amp; restore</string>
     <string name="amier_backup_restore_desc">Save or restore servers and settings, locally or via WebDAV</string>

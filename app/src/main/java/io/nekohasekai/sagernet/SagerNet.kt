@@ -89,6 +89,8 @@ class SagerNet :
 
         if (isMainProcess) {
             clearStaleServiceIfNeeded()
+            // Amier: pengingat masa aktif subscription.
+            runOnDefaultDispatcher { io.nekohasekai.sagernet.amier.usage.ExpiryReminder.check() }
             // Amier: sekali saja — pengguna lama WebDAV tetap memakai folder MeowBox.
             runCatching {
                 val store = DataStore.configurationStore

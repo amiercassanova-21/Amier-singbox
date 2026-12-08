@@ -42,6 +42,7 @@ object UsageRecorder {
             pendingTx = 0L
             pendingRx = 0L
             QuotaGuard.check()
+            ExpiryReminder.checkThrottled()
         } catch (e: Exception) {
             Logs.w(e)
         }
