@@ -254,9 +254,6 @@ fun buildConfig(
                         external_ui_download_url = "https://github.com/MetaCubeX/metacubexd/archive/refs/heads/gh-pages.zip"
                     }
                 }
-                DataStore.debugListen.trim().takeIf { it.isNotEmpty() }?.let { listenAddr ->
-                    _hack_config_map["debug"] = mapOf("listen" to listenAddr)
-                }
             }
             DataStore.certProvider.trim().takeIf { it.isNotEmpty() && it != "system" }?.let { store ->
                 _hack_config_map["certificate"] = mapOf("store" to store)

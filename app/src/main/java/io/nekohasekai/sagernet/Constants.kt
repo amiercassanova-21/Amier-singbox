@@ -262,7 +262,6 @@ object Key {
     const val DISABLE_TCP_KEEP_ALIVE = "disableTcpKeepAlive"
     const val TCP_KEEP_ALIVE_IDLE = "tcpKeepAliveIdle"
     const val TCP_KEEP_ALIVE_INTERVAL = "tcpKeepAliveInterval"
-    const val DEBUG_LISTEN = "debugListen"
     const val ALLOW_APPS_BYPASS_VPN = "allowAppsBypassVpn"
     const val VPN_SESSION_NAME = "vpnSessionName"
     const val SHOW_GROUP_IN_NOTIFICATION = "showGroupInNotification"

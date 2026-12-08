@@ -923,8 +923,6 @@
     <string name="disable_tcp_keep_alive">Nonaktifkan TCP Keep-Alive</string>
     <string name="tcp_keep_alive_idle">Idle TCP Keep-Alive</string>
     <string name="tcp_keep_alive_help">Format durasi Go (mis. 5m, 75s). Kosongkan untuk pakai bawaan core.</string>
-    <string name="debug_listen">Alamat Listen Debug</string>
-    <string name="debug_listen_help">Listener HTTP debug pprof opsional (mis. 127.0.0.1:9091). Kosongkan untuk menonaktifkan.</string>
     <string name="route_action">Aksi Aturan</string>
     <string name="route_invert">Balikkan Kecocokan</string>
     <string name="route_ssid">SSID Wi-Fi</string>
@@ -961,7 +959,6 @@
     <string name="blurred_address">Buramkan Alamat Server</string>
     <string name="privacy_mode">Mode Privasi</string>
     <string name="log_max_line">Maksimal Baris Log</string>
-    <string name="security_advisory">Peringatan Keamanan</string>
     <string name="dns_optimistic_timeout">Batas Waktu Cache Optimistik</string>
     <string name="dns_optimistic_timeout_help">Format durasi Go (mis. 30m, 3d). Berlaku saat Cache DNS Optimistik aktif.</string>
     <string name="mdns_interfaces">Antarmuka mDNS</string>
@@ -975,7 +972,6 @@
     <string name="always_show_address_summary">Tampilkan host dan port server langsung di kartu profil</string>
     <string name="blurred_address_summary">Samarkan sebagian alamat server dan port di kartu profil</string>
     <string name="privacy_mode_summary">Blokir tangkapan layar dan sembunyikan pratinjau aplikasi di daftar aplikasi terbaru</string>
-    <string name="security_advisory_summary">Tampilkan lencana Tidak Aman pada profil tanpa enkripsi atau dengan TLS tak terverifikasi</string>
     <string name="route_opt_bypass_lan_summary">Kecualikan rentang jaringan LAN privat dari tunnel VPN</string>
     <string name="bypass_lan_in_core_summary">Arahkan rentang IP privat langsung di dalam sing-box, bukan lewat rute VPN</string>
     <string name="advanced_dns_cache_summary">Simpan cache hasil resolve DNS di sing-box agar pencarian lebih cepat</string>
@@ -1097,8 +1093,6 @@
     <string name="connection_test_ignore_handshake_time_summary">Jangan hitung waktu handshake TCP/TLS awal saat mengukur latensi tes URL</string>
     <string name="ip_test_servers">Server Tes IP</string>
     <string name="ip_test_servers_description">Endpoint kustom untuk deteksi IP / alamat keluar, satu URL per baris</string>
-    <string name="auto_detect_ip">Deteksi IP Otomatis</string>
-    <string name="auto_detect_ip_summary">Otomatis deteksi alamat IP keluar setelah terhubung atau selesai tes</string>
     <string name="wireguard_persistent_keepalive">Persistent Keepalive</string>
     <string name="wireguard_reserved">Reserved</string>
     <string name="amneziawg_obfuscation_awg10">Obfuskasi AmneziaWG 1.0</string>
@@ -1281,7 +1275,6 @@
     <string name="pref_help_fake_dns_range_6">Pool CIDR IPv6 yang dialokasikan untuk alamat virtual FakeDNS (bawaan fc00::/18).</string>
     <string name="pref_help_vpn_session_name">Nama kustom yang tampil di status VPN dan dialog sistem Android.</string>
     <string name="pref_help_http_proxy_bypass">Hostname atau rentang CIDR yang dilewati proxy HTTP sistem (satu per baris).</string>
-    <string name="pref_help_debug_listen">Alamat dan port untuk Clash API / server HTTP debug (mis. 127.0.0.1:9090).</string>
     <string name="pref_help_log_max_line">Jumlah maksimal baris log yang disimpan di penampil log dalam aplikasi.</string>
     <string name="pref_help_ip_test_servers">URL endpoint untuk mengecek IP eksternal dan konektivitas proxy.</string>
     <string name="pref_help_mdns_interfaces">Nama antarmuka jaringan tempat penemuan lokal mDNS diizinkan.</string>
@@ -1765,6 +1758,20 @@
     <string name="amier_dns_cat_malware">Blok malware</string>
     <string name="amier_dns_cat_ads">Blok iklan</string>
     <string name="amier_dns_cat_family">Keluarga</string>
+    <string name="amier_section_backup_app">Cadangan</string>
+    <string name="amier_backup_restore">Cadangkan &amp; pulihkan</string>
+    <string name="amier_backup_restore_desc">Simpan atau pulihkan server dan setelan, di HP atau lewat WebDAV</string>
+    <string name="amier_ipv6">Aktifkan IPv6</string>
+    <string name="amier_ipv6_desc">Mengizinkan situs memakai IPv6. Nyalakan hanya kalau server dan jaringan Anda mendukung IPv6; mati lebih stabil di kebanyakan jaringan seluler.</string>
+    <string name="amier_bypass_lan">Lewati jaringan lokal</string>
+    <string name="amier_bypass_lan_desc">Router, printer, dan perangkat di WiFi yang sama diakses langsung, tidak lewat VPN.</string>
+    <string name="amier_mtu">MTU</string>
+    <string name="amier_mtu_desc">Ukuran paket maksimum. Turunkan (mis. 1400) bila ada situs yang gagal dimuat.</string>
+    <string name="amier_mtu_field">MTU (1280–9000)</string>
+    <string name="amier_expert">Mode ahli</string>
+    <string name="amier_expert_desc">Tampilkan setelan dan alat teknis (untuk pengguna berpengalaman).</string>
+    <string name="amier_advanced_expert">Setelan lanjutan</string>
+    <string name="amier_advanced_expert_desc">Semua setelan teknis sing-box: DNS, TUN, routing, cache, log</string>
     <string name="amier_about_fork">Berbasis</string>
     <string name="amier_about_hl_title">Fitur Amier</string>
     <string name="amier_about_hl_desc">Kuota harian/bulanan, Ping Stabil, config terkunci, dan berbagi hotspot.</string>
@@ -1791,8 +1798,6 @@
     <string name="amier_auto_update">Cek pembaruan otomatis</string>
     <string name="amier_auto_update_desc">Tampilkan dialog saat ada rilis baru</string>
     <string name="amier_about_update">Tentang &amp; pembaruan</string>
-    <string name="amier_advanced_all">Semua setelan lanjutan</string>
-    <string name="amier_advanced_all_desc">Seluruh setelan sing-box &amp; aplikasi</string>
     <string name="amier_applied_reload">Tersimpan. VPN disambung ulang untuk menerapkannya.</string>
     <string name="amier_host_intro">Cari alamat IP satu atau banyak host (satu per baris, maks. 20).</string>
     <string name="amier_host_input_hint">contoh.com\nsub.contoh.com</string>

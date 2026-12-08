@@ -704,6 +704,11 @@ class MainActivity :
                                     subOriginFlow.value = MainDestination.AMIER_SETTINGS
                                     currentDestination.value = MainDestination.TRAFFIC
                                 },
+                                onOpenBackup = {
+                                    toolsTabFlow.value = 1
+                                    subOriginFlow.value = MainDestination.AMIER_SETTINGS
+                                    currentDestination.value = MainDestination.TOOLS
+                                },
                             )
 
                             MainDestination.ABOUT -> CompositionLocalProvider(LocalBottomInset provides navBarInset) {

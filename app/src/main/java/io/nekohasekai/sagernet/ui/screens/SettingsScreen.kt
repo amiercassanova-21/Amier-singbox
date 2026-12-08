@@ -320,14 +320,6 @@ fun SettingsScreen(
                         )
                         StoreSwitchPref(
                             store = store,
-                            key = Key.SECURITY_ADVISORY,
-                            icon = Icons.Rounded.Warning,
-                            titleRes = R.string.security_advisory,
-                            summaryRes = R.string.security_advisory_summary,
-                            defaultValue = true,
-                        )
-                        StoreSwitchPref(
-                            store = store,
                             key = AppUpdateManager.KEY_AUTO_CHECK,
                             icon = Icons.Rounded.Update,
                             titleRes = R.string.app_update_auto_check,
@@ -1044,13 +1036,6 @@ fun SettingsScreen(
                             dialogMessageRes = R.string.ip_test_servers_description,
                             defaultValue = "",
                             multiline = true,
-                        )
-                        StoreSwitchPref(
-                            store = store,
-                            key = Key.AUTO_DETECT_IP,
-                            icon = Icons.Rounded.TravelExplore,
-                            titleRes = R.string.auto_detect_ip,
-                            summaryRes = R.string.auto_detect_ip_summary,
                             position = ExpressiveGroupPosition.BOTTOM,
                         )
                     }
@@ -1110,15 +1095,6 @@ fun SettingsScreen(
                                 notifyNeedReload()
                                 true
                             },
-                        )
-                        StoreEditTextPref(
-                            store = store,
-                            key = Key.DEBUG_LISTEN,
-                            icon = Icons.Rounded.BugReport,
-                            titleRes = R.string.debug_listen,
-                            dialogMessageRes = R.string.debug_listen_help,
-                            defaultValue = "",
-                            onChanged = { notifyNeedReload() },
                         )
                         StoreSwitchPref(
                             store = store,

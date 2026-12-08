@@ -34,4 +34,9 @@ object AmierMenu {
         MenuEntry("menu_log", MenuSection.ADVANCED),
         MenuEntry("menu_about", MenuSection.ADVANCED),
     )
+
+    /** Alat & layar teknis — hanya tampil bila Mode ahli menyala. */
+    val expertOnly = setOf("stun_test", "ruleset_match_title", "network_interfaces_title", "settings", "menu_route", "menu_configuration")
+
+    fun visible(expert: Boolean): List<MenuEntry> = if (expert) entries else entries.filter { it.id !in expertOnly }
 }

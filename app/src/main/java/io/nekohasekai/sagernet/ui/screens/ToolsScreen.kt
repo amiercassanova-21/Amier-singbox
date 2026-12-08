@@ -399,7 +399,9 @@ fun ToolsScreen(
                         ) {
                             item {
                                 PrefCategory(titleRes = R.string.tools_network) {
-                                    PrefActionRow(
+                                    // Amier: alat teknis hanya tampil di Mode ahli.
+                                    val expert = DataStore.amierExpert
+                                    if (expert) PrefActionRow(
                                         title = stringResource(R.string.stun_test),
                                         summary = stringResource(R.string.stun_test_summary),
                                         icon = Icons.Rounded.NetworkPing,
@@ -412,11 +414,12 @@ fun ToolsScreen(
                                         title = stringResource(R.string.speed_test),
                                         summary = stringResource(R.string.speed_test_summary),
                                         icon = Icons.Rounded.Speed,
+                                        position = if (expert) ExpressiveGroupPosition.MIDDLE else ExpressiveGroupPosition.TOP,
                                         onClick = {
                                             context.startActivity(Intent(context, SpeedTestActivity::class.java))
                                         },
                                     )
-                                    PrefActionRow(
+                                    if (expert) PrefActionRow(
                                         title = stringResource(R.string.ruleset_match_title),
                                         summary = stringResource(R.string.ruleset_match_summary),
                                         icon = Icons.AutoMirrored.Rounded.Rule,
@@ -428,11 +431,12 @@ fun ToolsScreen(
                                         title = stringResource(R.string.cellular_network_title),
                                         summary = stringResource(R.string.cellular_network_summary),
                                         icon = Icons.Rounded.SignalCellularAlt,
+                                        position = if (expert) ExpressiveGroupPosition.MIDDLE else ExpressiveGroupPosition.BOTTOM,
                                         onClick = {
                                             context.startActivity(Intent(context, CellularNetworkActivity::class.java))
                                         },
                                     )
-                                    PrefActionRow(
+                                    if (expert) PrefActionRow(
                                         title = stringResource(R.string.network_interfaces_title),
                                         summary = stringResource(R.string.network_interfaces_summary),
                                         icon = Icons.Rounded.Lan,

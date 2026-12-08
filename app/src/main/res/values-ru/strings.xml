@@ -923,8 +923,6 @@
     <string name="disable_tcp_keep_alive">Отключить TCP Keep-Alive</string>
     <string name="tcp_keep_alive_idle">Интервал простоя TCP Keep-Alive</string>
     <string name="tcp_keep_alive_help">Формат длительности Go (например, 5m, 75s). Оставьте пустым для значения ядра по умолчанию.</string>
-    <string name="debug_listen">Адрес прослушивания отладки</string>
-    <string name="debug_listen_help">Необязательный HTTP-слушатель отладки pprof (например, 127.0.0.1:9091). Оставьте пустым, чтобы отключить.</string>
     <string name="route_action">Действие правила</string>
     <string name="route_invert">Инвертировать совпадение</string>
     <string name="route_ssid">Wi-Fi SSID</string>
@@ -961,7 +959,6 @@
     <string name="blurred_address">Размывать адрес сервера</string>
     <string name="privacy_mode">Режим приватности</string>
     <string name="log_max_line">Максимум строк журнала</string>
-    <string name="security_advisory">Предупреждения безопасности</string>
     <string name="dns_optimistic_timeout">Тайм-аут оптимистичного кэша</string>
     <string name="dns_optimistic_timeout_help">Формат длительности Go (например, 30m, 3d). Применяется при включённом оптимистичном кэше DNS.</string>
     <string name="mdns_interfaces">Интерфейсы mDNS</string>
@@ -975,7 +972,6 @@
     <string name="always_show_address_summary">Отображать хост и порт сервера прямо на карточках профилей</string>
     <string name="blurred_address_summary">Скрывать часть адреса и порта сервера на карточках профилей</string>
     <string name="privacy_mode_summary">Запретить снимки экрана и скрыть превью приложения в списке недавних</string>
-    <string name="security_advisory_summary">Показывать метку «Небезопасно» на профилях без шифрования или без проверки TLS</string>
     <string name="route_opt_bypass_lan_summary">Исключить локальные частные подсети из VPN-туннеля</string>
     <string name="bypass_lan_in_core_summary">Направлять частные IP-диапазоны напрямую внутри sing-box вместо маршрутов VPN</string>
     <string name="advanced_dns_cache_summary">Кэшировать ответы DNS в sing-box для ускорения запросов</string>
@@ -1097,8 +1093,6 @@
     <string name="connection_test_ignore_handshake_time_summary">Исключать время начального рукопожатия TCP/TLS при измерении задержки URL-теста</string>
     <string name="ip_test_servers">Серверы проверки IP</string>
     <string name="ip_test_servers_description">Пользовательские конечные точки для определения IP / выходного адреса, по одному URL на строку</string>
-    <string name="auto_detect_ip">Автоопределение IP</string>
-    <string name="auto_detect_ip_summary">Автоматически определять исходящий IP-адрес после подключения или проверки</string>
     <string name="wireguard_persistent_keepalive">Постоянный Keepalive</string>
     <string name="wireguard_reserved">Зарезервировано (Reserved)</string>
     <string name="amneziawg_obfuscation_awg10">Обфускация AmneziaWG 1.0</string>
@@ -1281,7 +1275,6 @@
     <string name="pref_help_fake_dns_range_6">Пул IPv6 CIDR, выделяемый для виртуальных адресов FakeDNS (по умолчанию fc00::/18).</string>
     <string name="pref_help_vpn_session_name">Пользовательское имя, отображаемое в статусе VPN и системных диалогах Android.</string>
     <string name="pref_help_http_proxy_bypass">Имена хостов или диапазоны CIDR в обход системного HTTP-прокси (по одному на строку).</string>
-    <string name="pref_help_debug_listen">Адрес и порт для Clash API / отладочного HTTP-сервера (например, 127.0.0.1:9090).</string>
     <string name="pref_help_log_max_line">Максимальное количество строк журнала, хранящихся во встроенном просмотрщике логов.</string>
     <string name="pref_help_ip_test_servers">URL конечных точек для проверки внешнего IP и подключения через прокси.</string>
     <string name="pref_help_mdns_interfaces">Имена сетевых интерфейсов, на которых разрешено локальное обнаружение mDNS.</string>
