@@ -16,7 +16,7 @@
     <string name="theme">Theme</string>
     <string name="document">Document</string>
     <string name="group_default">Ungrouped</string>
-    <string name="quick_toggle">Toggle</string>
+    <string name="quick_toggle">Connect/Disconnect</string>
     <string name="quick_enable">Enable</string>
     <string name="quick_disable">Disable</string>
     <string name="tile_title">Switcher</string>
@@ -1910,6 +1910,7 @@
     <string name="amier_dns_cat_malware">Blocks malware</string>
     <string name="amier_dns_cat_ads">Blocks ads</string>
     <string name="amier_dns_cat_family">Family</string>
+    <string name="amier_language_desc">App language</string>
     <string name="amier_widget_on">VPN connected</string>
     <string name="amier_widget_off">VPN off · tap to connect</string>
     <string name="amier_widget_busy">Connecting…</string>

@@ -30,7 +30,6 @@ object AmierMenu {
         MenuEntry("menu_route", MenuSection.ADVANCED),
         MenuEntry("menu_group", MenuSection.ADVANCED),
         MenuEntry("menu_configuration", MenuSection.ADVANCED),
-        MenuEntry("ui_customization", MenuSection.ADVANCED),
         MenuEntry("menu_log", MenuSection.ADVANCED),
         MenuEntry("menu_about", MenuSection.ADVANCED),
     )
