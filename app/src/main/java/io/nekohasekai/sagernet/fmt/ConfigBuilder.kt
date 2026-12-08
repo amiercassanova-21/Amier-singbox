@@ -1,5 +1,6 @@
 package io.nekohasekai.sagernet.fmt
 
+import io.nekohasekai.sagernet.amier.settings.WifiPause
 import android.widget.Toast
 import io.nekohasekai.sagernet.*
 import io.nekohasekai.sagernet.bg.VpnService
@@ -1294,6 +1295,12 @@ fun buildConfig(
                     action = "hijack-dns"
                 },
             )
+            // Amier: Jeda di WiFi — di WiFi lalu lintas & DNS langsung, di data seluler tetap lewat VPN.
+            if (DataStore.amierWifiPause) {
+                val (wifiRoute, wifiDns) = WifiPause.rules(TAG_DIRECT, "dns-direct")
+                route.rules.add(2, wifiRoute)
+                dns.rules.add(0, wifiDns)
+            }
             if (DataStore.bypassLanInCore) {
                 route.rules.add(
                     Rule_DefaultOptions().apply {

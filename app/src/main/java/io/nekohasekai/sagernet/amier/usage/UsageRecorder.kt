@@ -43,6 +43,7 @@ object UsageRecorder {
             pendingRx = 0L
             QuotaGuard.check()
             ExpiryReminder.checkThrottled()
+            io.nekohasekai.sagernet.amier.widget.AmierWidget.refresh(io.nekohasekai.sagernet.SagerNet.application, throttleMs = 60_000L)
         } catch (e: Exception) {
             Logs.w(e)
         }

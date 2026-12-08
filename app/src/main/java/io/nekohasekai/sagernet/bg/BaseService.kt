@@ -110,6 +110,7 @@ class BaseService {
             state = s
             DataStore.serviceState = s
             binder.stateChanged(s, msg)
+            io.nekohasekai.sagernet.amier.widget.AmierWidget.refresh(io.nekohasekai.sagernet.SagerNet.application)
         }
     }
 
