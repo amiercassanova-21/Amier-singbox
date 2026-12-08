@@ -3,7 +3,9 @@ package io.nekohasekai.sagernet.amier
 import io.nekohasekai.sagernet.amier.settings.WifiPause
 import io.nekohasekai.sagernet.amier.widget.quotaRemaining
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class WidgetWifiTest {
@@ -13,11 +15,20 @@ class WidgetWifiTest {
         assertEquals(0L, quotaRemaining(limit = 1000, used = 1500))
     }
 
-    @Test fun aturanJedaWifi() {
-        val (route, dns) = WifiPause.rules(directTag = "direct", directDns = "dns-direct")
-        assertEquals(listOf("wifi"), route._hack_config_map["network_type"])
+    @Test fun aturanSemuaLangsungTanpaNetworkType() {
+        val (route, dns) = WifiPause.allDirectRules(directTag = "direct", directDns = "dns-direct")
+        assertEquals(listOf("0.0.0.0/0", "::/0"), route.ip_cidr)
         assertEquals("direct", route.outbound)
-        assertEquals(listOf("wifi"), dns._hack_config_map["network_type"])
+        assertFalse(route._hack_config_map.containsKey("network_type"))
         assertEquals("dns-direct", dns.server)
+        assertFalse(dns._hack_config_map.containsKey("network_type"))
+    }
+
+    @Test fun mulaiUlangHanyaBilaJenisJaringanBerubah() {
+        assertTrue(WifiPause.shouldRestart(enabled = true, builtForWifi = false, nowWifi = true))
+        assertTrue(WifiPause.shouldRestart(enabled = true, builtForWifi = true, nowWifi = false))
+        assertFalse(WifiPause.shouldRestart(enabled = true, builtForWifi = true, nowWifi = true))
+        assertFalse(WifiPause.shouldRestart(enabled = false, builtForWifi = false, nowWifi = true))
+        assertFalse(WifiPause.shouldRestart(enabled = true, builtForWifi = null, nowWifi = true))
     }
 }
