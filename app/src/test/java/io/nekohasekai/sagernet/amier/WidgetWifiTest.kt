@@ -17,7 +17,9 @@ class WidgetWifiTest {
 
     @Test fun aturanSemuaLangsungTanpaNetworkType() {
         val (route, dns) = WifiPause.allDirectRules(directTag = "direct", directDns = "dns-direct")
-        assertEquals(listOf("0.0.0.0/0", "::/0"), route.ip_cidr)
+        // Cocok untuk semua koneksi, termasuk tujuan berupa domain / FakeIP.
+        assertEquals(listOf("tcp", "udp"), route._hack_config_map["network"])
+        assertNull(route.ip_cidr)
         assertEquals("direct", route.outbound)
         assertFalse(route._hack_config_map.containsKey("network_type"))
         assertEquals("dns-direct", dns.server)
@@ -30,5 +32,7 @@ class WidgetWifiTest {
         assertFalse(WifiPause.shouldRestart(enabled = true, builtForWifi = true, nowWifi = true))
         assertFalse(WifiPause.shouldRestart(enabled = false, builtForWifi = false, nowWifi = true))
         assertFalse(WifiPause.shouldRestart(enabled = true, builtForWifi = null, nowWifi = true))
+        // Jenis jaringan tidak terbaca sesaat: jangan mulai ulang.
+        assertFalse(WifiPause.shouldRestart(enabled = true, builtForWifi = true, nowWifi = null))
     }
 }
