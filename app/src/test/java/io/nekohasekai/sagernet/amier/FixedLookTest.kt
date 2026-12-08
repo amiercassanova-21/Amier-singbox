@@ -3,7 +3,7 @@ package io.nekohasekai.sagernet.amier
 import io.nekohasekai.sagernet.amier.menu.AmierMenu
 import io.nekohasekai.sagernet.ui.theme.AccentPalette
 import io.nekohasekai.sagernet.ui.theme.AmierLook
-import io.nekohasekai.sagernet.ui.theme.BackgroundType
+import io.nekohasekai.sagernet.ui.background.BackgroundType
 import io.nekohasekai.sagernet.ui.theme.IconBadgeShape
 import io.nekohasekai.sagernet.ui.theme.ThemeMode
 import org.junit.Assert.assertEquals
