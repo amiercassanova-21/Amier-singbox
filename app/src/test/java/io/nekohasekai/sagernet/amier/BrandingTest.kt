@@ -21,3 +21,19 @@ class BrandingTest {
         assertTrue(USER_AGENT.contains("ClashMeta"))
     }
 }
+
+class WebDavFolderTest {
+    @org.junit.Test fun bawaanAmier() = org.junit.Assert.assertEquals("AmierSingbox", io.nekohasekai.sagernet.amier.WebDavFolder.resolve(null))
+
+    @org.junit.Test fun isianDipakaiTanpaGarisMiring() =
+        org.junit.Assert.assertEquals("cadangan/hp", io.nekohasekai.sagernet.amier.WebDavFolder.resolve(" /cadangan/hp/ "))
+
+    @org.junit.Test fun penggunaLamaDenganServerTetapMeowBox() =
+        org.junit.Assert.assertEquals("MeowBox", io.nekohasekai.sagernet.amier.WebDavFolder.legacyFolder(storedPath = null, server = "https://dav.x", migrated = false))
+
+    @org.junit.Test fun sudahDimigrasiAtauPunyaIsianTidakDiubah() {
+        org.junit.Assert.assertNull(io.nekohasekai.sagernet.amier.WebDavFolder.legacyFolder(null, "https://dav.x", migrated = true))
+        org.junit.Assert.assertNull(io.nekohasekai.sagernet.amier.WebDavFolder.legacyFolder("Lain", "https://dav.x", migrated = false))
+        org.junit.Assert.assertNull(io.nekohasekai.sagernet.amier.WebDavFolder.legacyFolder(null, "", migrated = false))
+    }
+}
