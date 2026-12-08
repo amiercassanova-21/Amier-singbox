@@ -70,6 +70,26 @@ import io.nekohasekai.sagernet.utils.AppUpdateManager
 private fun presetLabel(p: DnsPreset): String =
     if (p == DnsPreset.CUSTOM) stringResource(R.string.amier_dns_custom) else p.brand
 
+/** Keterangan singkat (untuk pemula) tiap pilihan DNS. */
+internal fun dnsDescRes(p: DnsPreset): Int = when (p) {
+    DnsPreset.CLOUDFLARE -> R.string.amier_dns_info_cloudflare
+    DnsPreset.GOOGLE -> R.string.amier_dns_info_google
+    DnsPreset.OPENDNS -> R.string.amier_dns_info_opendns
+    DnsPreset.NEXTDNS -> R.string.amier_dns_info_nextdns
+    DnsPreset.CONTROLD -> R.string.amier_dns_info_controld
+    DnsPreset.ALIDNS -> R.string.amier_dns_info_alidns
+    DnsPreset.QUAD9 -> R.string.amier_dns_info_quad9
+    DnsPreset.CLOUDFLARE_SECURITY -> R.string.amier_dns_info_cloudflare_security
+    DnsPreset.CONTROLD_MALWARE -> R.string.amier_dns_info_controld_malware
+    DnsPreset.ADGUARD -> R.string.amier_dns_info_adguard
+    DnsPreset.CONTROLD_ADS -> R.string.amier_dns_info_controld_ads
+    DnsPreset.ADGUARD_FAMILY -> R.string.amier_dns_info_adguard_family
+    DnsPreset.CLOUDFLARE_FAMILY -> R.string.amier_dns_info_cloudflare_family
+    DnsPreset.CLEANBROWSING_FAMILY -> R.string.amier_dns_info_cleanbrowsing_family
+    DnsPreset.OPENDNS_FAMILY -> R.string.amier_dns_info_opendns_family
+    DnsPreset.CUSTOM -> R.string.amier_dns_info_custom
+}
+
 @Composable
 private fun categoryLabel(c: DnsCategory): String = stringResource(
     when (c) {
@@ -114,9 +134,7 @@ internal fun DnsPickerDialog(current: String, onDismiss: () -> Unit, onSave: (St
                             RadioButton(selected = selected == p, onClick = { selected = p })
                             Column {
                                 Text(presetLabel(p))
-                                if (p != DnsPreset.CUSTOM) {
-                                    Text(p.address, style = MaterialTheme.typography.labelSmall, color = palette.muted)
-                                }
+                                Text(stringResource(dnsDescRes(p)), style = MaterialTheme.typography.labelSmall, color = palette.muted)
                             }
                         }
                     }
