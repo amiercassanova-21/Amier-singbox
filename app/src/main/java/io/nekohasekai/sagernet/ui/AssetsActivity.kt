@@ -142,7 +142,7 @@ class AssetsActivity : ThemedActivity() {
         try {
             val req = client.newRequest().apply {
                 setURL(url)
-                setUserAgent("MeowBox")
+                setUserAgent("AmierSingbox")
             }
             val resp = req.execute()
             resp.writeTo(tmp.absolutePath)
@@ -185,7 +185,7 @@ class AssetsActivity : ThemedActivity() {
         try {
             val req = client.newRequest().apply {
                 setURL(url)
-                setUserAgent("MeowBox")
+                setUserAgent("AmierSingbox")
             }
             val resp = req.execute()
             val tmp = File(dest.parentFile, "${dest.name}.tmp")

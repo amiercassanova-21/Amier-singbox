@@ -57,4 +57,4 @@ fun mkPort(): Int {
     return port
 }
 
-const val USER_AGENT = "MeowBox/Android/" + BuildConfig.VERSION_NAME + " (Prefer ClashMeta Format)"
+const val USER_AGENT = "AmierSingbox/Android/" + BuildConfig.VERSION_NAME + " (Prefer ClashMeta Format)"

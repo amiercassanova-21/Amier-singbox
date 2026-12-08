@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name" translatable="false">Amier Singbox</string>
-    <string name="app_name_long" translatable="false">MeowBox for Android</string>
-    <string name="app_desc">The universal proxy toolchain for Android, written in Kotlin.</string>
+    <string name="app_name_long" translatable="false">Amier Singbox for Android</string>
+    <string name="app_desc">A lightweight, easy-to-use VPN app powered by sing-box.</string>
     <string name="project">Project</string>
     <string name="github">Source code</string>
     <string name="telegram">Telegram update channel</string>
@@ -898,7 +898,7 @@
     <string name="ui_collapse">Collapse</string>
 
     <!-- Onboarding -->
-    <string name="onboarding_welcome_title">Welcome to MeowBox</string>
+    <string name="onboarding_welcome_title">Welcome to Amier Singbox</string>
     <string name="onboarding_welcome_body">A modern, expressive proxy client powered by sing-box. Fast, clean, and built for Android.</string>
     <string name="onboarding_routing_title">Smart routing &amp; protocols</string>
     <string name="onboarding_routing_body">Manage subscriptions, 20+ proxy protocols, and flexible routing rules with ease.</string>
@@ -933,8 +933,6 @@
     <string name="about_hl_protocols_desc">VLESS, VMess, Trojan, Hysteria2 &amp; more</string>
     <string name="about_hl_routing_title">Smart Routing</string>
     <string name="about_hl_routing_desc">Flexible rules, per-app proxy &amp; DNS</string>
-    <string name="about_hl_material_title">Material You</string>
-    <string name="about_hl_material_desc">Expressive colors, blur &amp; Liquid Glass</string>
     <string name="about_section_links">Links</string>
     <string name="about_releases">Releases</string>
     <string name="about_releases_desc">Version history and latest APK builds</string>
@@ -946,7 +944,7 @@
     <string name="about_license_title">GNU General Public License</string>
     <string name="about_license_tap_expand">Open source software · Tap to read full license</string>
     <string name="about_license_tap_collapse">Open source software · Tap to collapse</string>
-    <string name="about_footer">Made for the Open Proxy Community</string>
+    <string name="about_footer">Amier Singbox · based on NekoBox &amp; MeowBox (GPL-3.0)</string>
 
     <string name="hwid_support">HWID Support</string>
     <string name="spoof_app">Spoof App</string>
@@ -982,8 +980,8 @@
     <string name="core_download">Download update</string>
     <string name="core_switch">Apply and restart</string>
     <string name="core_restore">Restore built-in core</string>
-    <string name="core_restart_title">Restart MeowBox?</string>
-    <string name="core_restart_message">The proxy will stop and MeowBox will restart with %1$s. Your profiles and settings will be kept.</string>
+    <string name="core_restart_title">Restart Amier Singbox?</string>
+    <string name="core_restart_message">The proxy will stop and Amier Singbox will restart with %1$s. Your profiles and settings will be kept.</string>
     <string name="core_ready">Core verified and saved. Tap Apply and restart to use it.</string>
     <string name="core_latest">No newer compatible core is available for this channel.</string>
     <string name="core_available">Available: %1$s</string>
@@ -998,7 +996,7 @@
     <string name="update_invalid">The update data is invalid. No changes were applied.</string>
     <string name="update_signature">Core signature verification failed. The download was rejected.</string>
     <string name="update_checksum">The core download is incomplete or damaged. Please download it again.</string>
-    <string name="update_incompatible">This core requires a newer MeowBox app. Update the app first.</string>
+    <string name="update_incompatible">This core requires a newer Amier Singbox app. Update the app first.</string>
     <string name="update_storage">Could not save the core. Check available storage and try again.</string>
     <string name="update_stop_failed">The proxy has not stopped yet. Stop it and try again.</string>
     <string name="update_downloading">Downloading: %1$d%%</string>
@@ -1919,6 +1917,9 @@
     <string name="amier_dns_cat_malware">Blocks malware</string>
     <string name="amier_dns_cat_ads">Blocks ads</string>
     <string name="amier_dns_cat_family">Family</string>
+    <string name="amier_about_fork">Based on</string>
+    <string name="amier_about_hl_title">Amier features</string>
+    <string name="amier_about_hl_desc">Daily/monthly quota, Stable Ping, locked configs and hotspot sharing.</string>
     <string name="amier_dns_info_cloudflare">Often the fastest and privacy-friendly; a safe everyday choice.</string>
     <string name="amier_dns_info_google">Stable and rarely down; a good fallback if other DNS feels slow.</string>
     <string name="amier_dns_info_opendns">Run by Cisco; reliable and long used at home and at work.</string>
@@ -1943,7 +1944,7 @@
     <string name="amier_auto_update_desc">Show a dialog when a new release is out</string>
     <string name="amier_about_update">About &amp; updates</string>
     <string name="amier_advanced_all">All advanced settings</string>
-    <string name="amier_advanced_all_desc">Every sing-box and app setting (MeowBox)</string>
+    <string name="amier_advanced_all_desc">Every sing-box and app setting</string>
     <string name="amier_applied_reload">Saved. VPN reconnected to apply it.</string>
     <string name="amier_host_intro">Find the IP address of one or more hosts (one per line, max 20).</string>
     <string name="amier_host_input_hint">example.com\nsub.example.com</string>

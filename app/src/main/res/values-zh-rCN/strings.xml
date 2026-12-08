@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_desc">适用于 Android 之通用代理工具, 使用 Kotlin 编写。</string>
+    <string name="app_desc">A lightweight, easy-to-use VPN app powered by sing-box.</string>
     <string name="project">项目</string>
     <string name="github">源代码</string>
     <string name="telegram">Telegram 更新频道</string>
@@ -820,7 +820,7 @@
     <string name="ui_collapse">收起</string>
 
     <!-- Onboarding -->
-    <string name="onboarding_welcome_title">欢迎使用 MeowBox</string>
+    <string name="onboarding_welcome_title">欢迎使用 Amier Singbox</string>
     <string name="onboarding_welcome_body">由 sing-box 驱动的现代代理客户端，界面流畅清爽，专为 Android 打造。</string>
     <string name="onboarding_routing_title">智能分流与多协议支持</string>
     <string name="onboarding_routing_body">轻松管理订阅分组、20 余种代理协议以及灵活的路由分流规则。</string>
@@ -855,8 +855,6 @@
     <string name="about_hl_protocols_desc">支持 VLESS、VMess、Trojan、Hysteria2 等</string>
     <string name="about_hl_routing_title">智能路由</string>
     <string name="about_hl_routing_desc">灵活分流规则、分应用代理与 DNS 路由</string>
-    <string name="about_hl_material_title">Material You</string>
-    <string name="about_hl_material_desc">动态配色、毛玻璃与液态玻璃效果</string>
     <string name="about_section_links">相关链接</string>
     <string name="about_releases">版本发布</string>
     <string name="about_releases_desc">查看更新日志与最新 APK 构建</string>
@@ -868,7 +866,7 @@
     <string name="about_license_title">GNU 通用公共许可证</string>
     <string name="about_license_tap_expand">开源软件 · 点击展开完整许可证内容</string>
     <string name="about_license_tap_collapse">开源软件 · 点击收起许可证内容</string>
-    <string name="about_footer">为开源代理社区用心打造</string>
+    <string name="about_footer">Amier Singbox · based on NekoBox &amp; MeowBox (GPL-3.0)</string>
 
     <string name="hwid_support">硬件标识符支持</string>
     <string name="spoof_app">伪装应用</string>
@@ -904,8 +902,8 @@
     <string name="core_download">下载内核更新</string>
     <string name="core_switch">应用并重启</string>
     <string name="core_restore">恢复内置内核</string>
-    <string name="core_restart_title">重启 MeowBox？</string>
-    <string name="core_restart_message">代理将停止，MeowBox 将使用 %1$s 重启。节点和设置会保留。</string>
+    <string name="core_restart_title">重启 Amier Singbox？</string>
+    <string name="core_restart_message">代理将停止，Amier Singbox 将使用 %1$s 重启。节点和设置会保留。</string>
     <string name="core_ready">内核已校验并保存，点击“应用并重启”后生效。</string>
     <string name="core_latest">此渠道暂无更新的兼容内核。</string>
     <string name="core_available">发现内核：%1$s</string>
@@ -920,7 +918,7 @@
     <string name="update_invalid">更新数据无效，未应用任何更改。</string>
     <string name="update_signature">内核签名校验失败，已拒绝该下载。</string>
     <string name="update_checksum">内核下载不完整或已损坏，请重新下载。</string>
-    <string name="update_incompatible">此内核需要新版 MeowBox，请先更新应用。</string>
+    <string name="update_incompatible">此内核需要新版 Amier Singbox，请先更新应用。</string>
     <string name="update_storage">无法保存内核，请检查剩余存储空间后重试。</string>
     <string name="update_stop_failed">代理尚未停止，请停止代理后重试。</string>
     <string name="update_downloading">正在下载：%1$d%%</string>

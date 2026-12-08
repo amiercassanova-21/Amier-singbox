@@ -371,7 +371,7 @@ object DataStore : OnPreferenceDataStoreChangeListener {
         set(value) = configurationStore.putString("webdavPassword", value)
 
     var webdavPath: String?
-        get() = configurationStore.getString(Key.WEBDAV_PATH) ?: "MeowBox" // 设置默认值
+        get() = configurationStore.getString(Key.WEBDAV_PATH) ?: io.nekohasekai.sagernet.amier.WebDavFolder.DEFAULT
         set(value) = configurationStore.putString(Key.WEBDAV_PATH, value)
 
     var globalMode by configurationStore.boolean(Key.GLOBAL_MODE)

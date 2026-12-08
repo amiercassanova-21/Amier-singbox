@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_desc">Toolchain proxy serbaguna untuk Android, ditulis dengan Kotlin.</string>
+    <string name="app_desc">Aplikasi VPN berbasis sing-box yang ringan dan mudah dipakai.</string>
     <string name="project">Proyek</string>
     <string name="github">Kode sumber</string>
     <string name="telegram">Channel update Telegram</string>
@@ -783,7 +783,7 @@
     <string name="ui_change">Ubah</string>
     <string name="ui_expand">Perluas</string>
     <string name="ui_collapse">Ciutkan</string>
-    <string name="onboarding_welcome_title">Selamat datang di MeowBox</string>
+    <string name="onboarding_welcome_title">Selamat datang di Amier Singbox</string>
     <string name="onboarding_welcome_body">Klien proxy modern dan ekspresif bertenaga sing-box. Cepat, rapi, dan dibuat khusus untuk Android.</string>
     <string name="onboarding_routing_title">Routing pintar &amp; protokol</string>
     <string name="onboarding_routing_body">Kelola langganan, 20+ protokol proxy, dan aturan routing fleksibel dengan gampang.</string>
@@ -814,8 +814,6 @@
     <string name="about_hl_protocols_desc">VLESS, VMess, Trojan, Hysteria2 &amp; lainnya</string>
     <string name="about_hl_routing_title">Routing Pintar</string>
     <string name="about_hl_routing_desc">Aturan fleksibel, proxy per-aplikasi &amp; DNS</string>
-    <string name="about_hl_material_title">Material You</string>
-    <string name="about_hl_material_desc">Warna ekspresif, blur &amp; Liquid Glass</string>
     <string name="about_section_links">Tautan</string>
     <string name="about_releases">Rilis</string>
     <string name="about_releases_desc">Riwayat versi dan build APK terbaru</string>
@@ -827,7 +825,7 @@
     <string name="about_license_title">GNU General Public License</string>
     <string name="about_license_tap_expand">Perangkat lunak sumber terbuka · Ketuk untuk baca lisensi lengkap</string>
     <string name="about_license_tap_collapse">Perangkat lunak sumber terbuka · Ketuk untuk tutup</string>
-    <string name="about_footer">Dibuat untuk Komunitas Open Proxy</string>
+    <string name="about_footer">Amier Singbox · berbasis NekoBox &amp; MeowBox (GPL-3.0)</string>
     <string name="hwid_support">Dukungan HWID</string>
     <string name="spoof_app">Samarkan Aplikasi</string>
     <string name="spoof_app_none">Tidak ada</string>
@@ -862,8 +860,8 @@
     <string name="core_download">Unduh pembaruan</string>
     <string name="core_switch">Terapkan dan mulai ulang</string>
     <string name="core_restore">Pulihkan core bawaan</string>
-    <string name="core_restart_title">Mulai ulang MeowBox?</string>
-    <string name="core_restart_message">Proxy akan dihentikan dan MeowBox akan mulai ulang dengan %1$s. Profil dan pengaturan kamu tetap aman.</string>
+    <string name="core_restart_title">Mulai ulang Amier Singbox?</string>
+    <string name="core_restart_message">Proxy akan dihentikan dan Amier Singbox akan mulai ulang dengan %1$s. Profil dan pengaturan kamu tetap aman.</string>
     <string name="core_ready">Core terverifikasi dan tersimpan. Ketuk Terapkan dan mulai ulang untuk memakainya.</string>
     <string name="core_latest">Belum ada core kompatibel yang lebih baru di kanal ini.</string>
     <string name="core_available">Tersedia: %1$s</string>
@@ -878,7 +876,7 @@
     <string name="update_invalid">Data pembaruan tidak valid. Tidak ada perubahan yang diterapkan.</string>
     <string name="update_signature">Verifikasi tanda tangan core gagal. Unduhan ditolak.</string>
     <string name="update_checksum">Unduhan core tidak lengkap atau rusak. Coba unduh ulang ya.</string>
-    <string name="update_incompatible">Core ini butuh versi MeowBox yang lebih baru. Perbarui aplikasinya dulu.</string>
+    <string name="update_incompatible">Core ini butuh versi Amier Singbox yang lebih baru. Perbarui aplikasinya dulu.</string>
     <string name="update_storage">Gagal menyimpan core. Cek sisa penyimpanan lalu coba lagi.</string>
     <string name="update_stop_failed">Proxy belum berhenti. Hentikan dulu lalu coba lagi.</string>
     <string name="update_downloading">Mengunduh: %1$d%%</string>
@@ -1767,6 +1765,9 @@
     <string name="amier_dns_cat_malware">Blok malware</string>
     <string name="amier_dns_cat_ads">Blok iklan</string>
     <string name="amier_dns_cat_family">Keluarga</string>
+    <string name="amier_about_fork">Berbasis</string>
+    <string name="amier_about_hl_title">Fitur Amier</string>
+    <string name="amier_about_hl_desc">Kuota harian/bulanan, Ping Stabil, config terkunci, dan berbagi hotspot.</string>
     <string name="amier_dns_info_cloudflare">Sering paling cepat dan menjaga privasi, aman untuk dipakai sehari-hari.</string>
     <string name="amier_dns_info_google">Stabil dan jarang gangguan; pilihan cadangan bila DNS lain terasa lambat.</string>
     <string name="amier_dns_info_opendns">Milik Cisco, andal dan sudah lama dipakai di rumah maupun kantor.</string>
@@ -1791,7 +1792,7 @@
     <string name="amier_auto_update_desc">Tampilkan dialog saat ada rilis baru</string>
     <string name="amier_about_update">Tentang &amp; pembaruan</string>
     <string name="amier_advanced_all">Semua setelan lanjutan</string>
-    <string name="amier_advanced_all_desc">Seluruh setelan sing-box &amp; aplikasi (MeowBox)</string>
+    <string name="amier_advanced_all_desc">Seluruh setelan sing-box &amp; aplikasi</string>
     <string name="amier_applied_reload">Tersimpan. VPN disambung ulang untuk menerapkannya.</string>
     <string name="amier_host_intro">Cari alamat IP satu atau banyak host (satu per baris, maks. 20).</string>
     <string name="amier_host_input_hint">contoh.com\nsub.contoh.com</string>

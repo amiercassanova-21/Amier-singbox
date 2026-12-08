@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_desc">Универсальный прокси-инструментарий для Android, написанный на Kotlin.</string>
+    <string name="app_desc">A lightweight, easy-to-use VPN app powered by sing-box.</string>
     <string name="project">Проект</string>
     <string name="github">Исходный код</string>
     <string name="telegram">Канал обновлений в Telegram</string>
@@ -783,7 +783,7 @@
     <string name="ui_change">Изменить</string>
     <string name="ui_expand">Развернуть</string>
     <string name="ui_collapse">Свернуть</string>
-    <string name="onboarding_welcome_title">Добро пожаловать в MeowBox</string>
+    <string name="onboarding_welcome_title">Добро пожаловать в Amier Singbox</string>
     <string name="onboarding_welcome_body">Современный выразительный прокси-клиент на базе sing-box. Быстрый, удобный и созданный для Android.</string>
     <string name="onboarding_routing_title">Умная маршрутизация и протоколы</string>
     <string name="onboarding_routing_body">Управляйте подписками, более чем 20 прокси-протоколами и гибкими правилами маршрутизации без лишних усилий.</string>
@@ -814,8 +814,6 @@
     <string name="about_hl_protocols_desc">VLESS, VMess, Trojan, Hysteria2 и другие</string>
     <string name="about_hl_routing_title">Умная маршрутизация</string>
     <string name="about_hl_routing_desc">Гибкие правила, прокси для приложений и DNS</string>
-    <string name="about_hl_material_title">Material You</string>
-    <string name="about_hl_material_desc">Выразительные цвета, размытие и Liquid Glass</string>
     <string name="about_section_links">Ссылки</string>
     <string name="about_releases">Релизы</string>
     <string name="about_releases_desc">История версий и последние сборки APK</string>
@@ -827,7 +825,7 @@
     <string name="about_license_title">GNU General Public License</string>
     <string name="about_license_tap_expand">ПО с открытым исходным кодом · Нажмите, чтобы прочитать полную лицензию</string>
     <string name="about_license_tap_collapse">ПО с открытым исходным кодом · Нажмите, чтобы свернуть</string>
-    <string name="about_footer">Создано для открытого прокси-сообщества</string>
+    <string name="about_footer">Amier Singbox · based on NekoBox &amp; MeowBox (GPL-3.0)</string>
     <string name="hwid_support">Поддержка HWID</string>
     <string name="spoof_app">Подмена приложения</string>
     <string name="spoof_app_none">Нет</string>
@@ -862,8 +860,8 @@
     <string name="core_download">Скачать обновление</string>
     <string name="core_switch">Применить и перезапустить</string>
     <string name="core_restore">Восстановить встроенное ядро</string>
-    <string name="core_restart_title">Перезапустить MeowBox?</string>
-    <string name="core_restart_message">Прокси остановится, и MeowBox перезапустится с %1$s. Ваши профили и настройки сохранятся.</string>
+    <string name="core_restart_title">Перезапустить Amier Singbox?</string>
+    <string name="core_restart_message">Прокси остановится, и Amier Singbox перезапустится с %1$s. Ваши профили и настройки сохранятся.</string>
     <string name="core_ready">Ядро проверено и сохранено. Нажмите «Применить и перезапустить», чтобы использовать его.</string>
     <string name="core_latest">Для этого канала нет более нового совместимого ядра.</string>
     <string name="core_available">Доступно: %1$s</string>
@@ -878,7 +876,7 @@
     <string name="update_invalid">Данные обновления повреждены или некорректны. Изменения не применены.</string>
     <string name="update_signature">Проверка подписи ядра не пройдена. Загрузка отклонена.</string>
     <string name="update_checksum">Файл ядра скачан не полностью или повреждён. Скачайте его снова.</string>
-    <string name="update_incompatible">Для этого ядра требуется более новая версия MeowBox. Сначала обновите приложение.</string>
+    <string name="update_incompatible">Для этого ядра требуется более новая версия Amier Singbox. Сначала обновите приложение.</string>
     <string name="update_storage">Не удалось сохранить ядро. Проверьте свободное место и попробуйте снова.</string>
     <string name="update_stop_failed">Прокси ещё не остановлен. Остановите его и попробуйте снова.</string>
     <string name="update_downloading">Загрузка: %1$d%%</string>

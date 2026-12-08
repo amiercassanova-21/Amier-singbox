@@ -114,7 +114,8 @@ import kotlinx.coroutines.launch
 import io.nekohasekai.sagernet.database.DataStore
 import io.nekohasekai.sagernet.ui.components.preferences.rememberComposePreferenceStore
 
-private const val REPO_URL = "https://github.com/HatsuneMikuUwU/MeowBox"
+private const val REPO_URL = "https://github.com/amiercassanova-21/Amier-singbox"
+private const val MEOWBOX_URL = "https://github.com/HatsuneMikuUwU/MeowBox"
 private const val UPSTREAM_URL = "https://github.com/MatsuriDayo/NekoBoxForAndroid"
 
 private data class AboutHighlight(
@@ -136,7 +137,7 @@ private val HIGHLIGHTS =
         AboutHighlight(Icons.Filled.Router, R.string.about_hl_core_title, R.string.about_hl_core_desc),
         AboutHighlight(Icons.Filled.Hub, R.string.about_hl_protocols_title, R.string.about_hl_protocols_desc),
         AboutHighlight(Icons.Filled.AccountTree, R.string.about_hl_routing_title, R.string.about_hl_routing_desc),
-        AboutHighlight(Icons.Filled.Palette, R.string.about_hl_material_title, R.string.about_hl_material_desc),
+        AboutHighlight(Icons.Filled.Palette, R.string.amier_about_hl_title, R.string.amier_about_hl_desc),
     )
 
 private val STACK =
@@ -223,7 +224,7 @@ fun AboutScreen(
             AboutLink(
                 icon = Icons.Filled.Code,
                 title = stringResource(R.string.github),
-                subtitle = "HatsuneMikuUwU/MeowBox",
+                subtitle = "amiercassanova-21/Amier-singbox",
                 onClick = { context.launchCustomTab(REPO_URL) },
             ),
         )
@@ -249,6 +250,14 @@ fun AboutScreen(
                 title = stringResource(R.string.about_upstream),
                 subtitle = "MatsuriDayo/NekoBoxForAndroid",
                 onClick = { context.launchCustomTab(UPSTREAM_URL) },
+            ),
+        )
+        add(
+            AboutLink(
+                icon = Icons.Filled.Layers,
+                title = stringResource(R.string.amier_about_fork),
+                subtitle = "HatsuneMikuUwU/MeowBox",
+                onClick = { context.launchCustomTab(MEOWBOX_URL) },
             ),
         )
     }
