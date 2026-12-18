@@ -1687,6 +1687,10 @@
     <string name="amier_tab_tools">Alat</string>
     <string name="amier_connect">Sambung</string>
     <string name="amier_disconnect">Putus</string>
+    <string name="amier_tap_to_connect">Ketuk untuk sambung</string>
+    <string name="amier_cancel_connect">Batal</string>
+    <string name="amier_stopping_short">Memutus…</string>
+    <string name="amier_dock_open_proxy">Pilih server</string>
     <string name="amier_state_connected">Terhubung</string>
     <string name="amier_no_server">Belum ada server</string>
     <string name="amier_tools_advanced">Lanjutan</string>
@@ -1859,7 +1863,6 @@
     <string name="amier_stable_interval">Tes tiap (menit, 1–30)</string>
     <string name="amier_stable_switch">Pindah bila lebih baik (%, 5–50)</string>
     <string name="amier_stable_max">Akun diuji (3–30)</string>
-    <string name="amier_advanced_desc">Semua alat &amp; setelan</string>
     <string name="amier_select_mode">Mode pemilihan</string>
     <string name="amier_mode_best_ping">Best Ping</string>
     <string name="amier_mode_stable_ping">Ping Stabil</string>

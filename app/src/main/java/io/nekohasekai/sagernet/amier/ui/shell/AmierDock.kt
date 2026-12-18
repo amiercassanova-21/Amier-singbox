@@ -1,8 +1,10 @@
 package io.nekohasekai.sagernet.amier.ui.shell
 
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,6 +15,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -27,6 +30,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -34,10 +38,21 @@ import io.nekohasekai.sagernet.R
 import io.nekohasekai.sagernet.amier.ui.theme.LocalAmierPalette
 import io.nekohasekai.sagernet.bg.BaseService
 
+/** Aksi tombol kanan dock menurut keadaan VPN. */
+enum class DockAction { CONNECT, CANCEL, DISCONNECT, BUSY }
+
+fun dockAction(state: BaseService.State): DockAction = when (state) {
+    BaseService.State.Connected -> DockAction.DISCONNECT
+    BaseService.State.Connecting -> DockAction.CANCEL
+    BaseService.State.Stopping -> DockAction.BUSY
+    else -> DockAction.CONNECT
+}
+
 /**
  * Dock sambung Amier (Beranda & Proxy): kotak bendera, nama server, status
- * (lama tersambung · ping), tombol Sambung/Putus. Ketuk bagian kiri = tes koneksi.
+ * (lama tersambung · ping), tombol Sambung / Batal / Putus. Ketuk bagian kiri = [onInfoClick].
  */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun AmierDock(
     serverName: String,
@@ -46,13 +61,17 @@ fun AmierDock(
     pingMs: Int?,
     elapsed: String?,
     onToggle: () -> Unit,
-    onTest: () -> Unit,
+    onInfoClick: () -> Unit,
     modifier: Modifier = Modifier,
     testing: Boolean = false,
+    infoClickEnabled: Boolean = true,
+    onInfoLongClick: (() -> Unit)? = null,
+    infoClickLabel: String? = null,
 ) {
     val palette = LocalAmierPalette.current
     val connected = state == BaseService.State.Connected
     val transitioning = state == BaseService.State.Connecting || state == BaseService.State.Stopping
+    val action = dockAction(state)
     val shape = RoundedCornerShape(18.dp)
     Row(
         modifier = modifier
@@ -67,7 +86,13 @@ fun AmierDock(
             modifier = Modifier
                 .weight(1f)
                 .clip(RoundedCornerShape(12.dp))
-                .clickable(enabled = connected && !testing, onClick = onTest),
+                .combinedClickable(
+                    enabled = infoClickEnabled,
+                    role = Role.Button,
+                    onClickLabel = infoClickLabel,
+                    onLongClick = onInfoLongClick,
+                    onClick = onInfoClick,
+                ),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(
@@ -112,7 +137,7 @@ fun AmierDock(
                     }.joinToString(" · ")
                     BaseService.State.Connecting -> stringResource(R.string.connecting)
                     BaseService.State.Stopping -> stringResource(R.string.stopping)
-                    else -> stringResource(R.string.not_connected)
+                    else -> stringResource(R.string.amier_tap_to_connect)
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(
@@ -124,7 +149,11 @@ fun AmierDock(
                     Spacer(Modifier.width(6.dp))
                     Text(
                         text = status,
-                        color = if (connected) palette.success else palette.muted,
+                        color = when {
+                            connected -> palette.success
+                            transitioning -> palette.warning
+                            else -> palette.muted
+                        },
                         style = MaterialTheme.typography.labelMedium,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -133,39 +162,55 @@ fun AmierDock(
             }
         }
         Spacer(Modifier.width(10.dp))
-        val buttonShape = RoundedCornerShape(14.dp)
-        val buttonBg = if (connected || transitioning) palette.dockBorder else palette.accent
-        val buttonFg = if (connected || transitioning) palette.text else palette.onAccent
-        Row(
-            modifier = Modifier
-                .clip(buttonShape)
-                .background(buttonBg)
-                .clickable(onClick = onToggle)
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.Center,
-        ) {
-            if (transitioning) {
-                CircularProgressIndicator(
-                    modifier = Modifier.size(16.dp),
-                    color = buttonFg,
-                    strokeWidth = 2.dp,
-                )
-            } else {
-                Icon(
-                    imageVector = if (connected) Icons.Rounded.Stop else Icons.Rounded.PlayArrow,
-                    contentDescription = null,
-                    tint = buttonFg,
-                    modifier = Modifier.size(16.dp),
-                )
-            }
-            Spacer(Modifier.width(6.dp))
-            Text(
-                text = stringResource(if (connected || transitioning) R.string.amier_disconnect else R.string.amier_connect),
-                color = buttonFg,
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.SemiBold,
-            )
+        DockButton(action, onToggle)
+    }
+}
+
+@Composable
+private fun DockButton(action: DockAction, onClick: () -> Unit) {
+    val palette = LocalAmierPalette.current
+    val shape = RoundedCornerShape(14.dp)
+    // Sambung = isi biru (ajakan); Batal/Putus = garis (hati-hati); sedang memutus = tak bisa diketuk.
+    val (fg, filled) = when (action) {
+        DockAction.CONNECT -> palette.onAccent to true
+        DockAction.DISCONNECT -> palette.danger to false
+        DockAction.CANCEL, DockAction.BUSY -> palette.text to false
+    }
+    val border = when (action) {
+        DockAction.DISCONNECT -> palette.danger
+        else -> palette.muted
+    }
+    Row(
+        modifier = Modifier
+            .clip(shape)
+            .then(if (filled) Modifier.background(palette.accent) else Modifier.border(1.5.dp, border, shape))
+            .clickable(enabled = action != DockAction.BUSY, role = Role.Button, onClick = onClick)
+            // Lebar minimum tetap agar teks di kiri tidak bergeser saat label berganti.
+            .widthIn(min = 104.dp)
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.Center,
+    ) {
+        when (action) {
+            DockAction.CONNECT -> Icon(Icons.Rounded.PlayArrow, null, tint = fg, modifier = Modifier.size(16.dp))
+            DockAction.DISCONNECT -> Icon(Icons.Rounded.Stop, null, tint = fg, modifier = Modifier.size(16.dp))
+            DockAction.CANCEL, DockAction.BUSY ->
+                CircularProgressIndicator(modifier = Modifier.size(16.dp), color = fg, strokeWidth = 2.dp)
         }
+        Spacer(Modifier.width(6.dp))
+        Text(
+            text = stringResource(
+                when (action) {
+                    DockAction.CONNECT -> R.string.amier_connect
+                    DockAction.CANCEL -> R.string.amier_cancel_connect
+                    DockAction.DISCONNECT -> R.string.amier_disconnect
+                    DockAction.BUSY -> R.string.amier_stopping_short
+                },
+            ),
+            maxLines = 1,
+            color = fg,
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.SemiBold,
+        )
     }
 }
