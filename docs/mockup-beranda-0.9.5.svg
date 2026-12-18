@@ -1,0 +1,137 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="860" height="1120" viewBox="0 0 860 1120" font-family="'Segoe UI',Roboto,system-ui,sans-serif">
+  <rect width="860" height="1120" fill="#070A14"/>
+  <text x="430" y="40" fill="#E8ECF6" font-size="24" font-weight="700" text-anchor="middle">Beranda Amier Singbox — rancangan 0.9.5</text>
+  <text x="225" y="78" fill="#8E97B0" font-size="16" font-weight="600" text-anchor="middle">SEKARANG</text>
+  <text x="635" y="78" fill="#7CC8FF" font-size="16" font-weight="600" text-anchor="middle">USULAN</text>
+
+  <!-- ===================== LEFT PHONE: CURRENT ===================== -->
+  <g transform="translate(55,100)">
+    <rect width="340" height="720" rx="30" fill="#0D1120" stroke="#222A44" stroke-width="2"/>
+    <!-- header -->
+    <circle cx="36" cy="44" r="13" fill="#1C2340"/>
+    <text x="58" y="50" fill="#E8ECF6" font-size="16" font-weight="700">amier-singbox</text>
+    <rect x="286" y="30" width="30" height="30" rx="9" fill="#151A2E"/>
+    <!-- usage card (focal = big number) -->
+    <rect x="20" y="74" width="300" height="150" rx="16" fill="#151A2E"/>
+    <text x="36" y="98" fill="#8E97B0" font-size="11">Pemakaian data</text>
+    <rect x="236" y="86" width="72" height="20" rx="10" fill="#1b3326"/>
+    <text x="272" y="100" fill="#6EE7A8" font-size="10" text-anchor="middle">Terhubung</text>
+    <text x="36" y="120" fill="#8E97B0" font-size="10">Hari ini</text>
+    <text x="36" y="158" fill="#E8ECF6" font-size="34" font-weight="700">76,8</text>
+    <text x="118" y="158" fill="#8E97B0" font-size="16">KB</text>
+    <text x="308" y="120" fill="#8E97B0" font-size="10" text-anchor="end">Bulan ini</text>
+    <text x="308" y="142" fill="#E8ECF6" font-size="16" font-weight="700" text-anchor="end">17,2 MB</text>
+    <text x="36" y="206" fill="#8E97B0" font-size="9">Tetap tercatat walau diputus</text>
+    <!-- speed card -->
+    <rect x="20" y="234" width="300" height="104" rx="16" fill="#151A2E"/>
+    <text x="36" y="256" fill="#8E97B0" font-size="11">Kecepatan</text>
+    <polyline points="36,320 80,290 120,308 170,300 220,322 300,322" fill="none" stroke="#6E93C7" stroke-width="2"/>
+    <!-- info tiles -->
+    <rect x="20" y="348" width="144" height="60" rx="14" fill="#151A2E"/>
+    <text x="34" y="372" fill="#8E97B0" font-size="10">Mode grup</text>
+    <text x="34" y="394" fill="#E8ECF6" font-size="14" font-weight="600">Manual</text>
+    <rect x="176" y="348" width="144" height="60" rx="14" fill="#151A2E"/>
+    <text x="190" y="372" fill="#8E97B0" font-size="10">IP keluar</text>
+    <text x="190" y="394" fill="#E8ECF6" font-size="14" font-weight="600">—</text>
+    <rect x="20" y="418" width="144" height="60" rx="14" fill="#151A2E"/>
+    <text x="34" y="442" fill="#8E97B0" font-size="10">DNS</text>
+    <text x="34" y="464" fill="#E8ECF6" font-size="14" font-weight="600">dns.google</text>
+    <rect x="176" y="418" width="144" height="60" rx="14" fill="#151A2E"/>
+    <text x="190" y="442" fill="#8E97B0" font-size="10">Profil</text>
+    <text x="190" y="464" fill="#E8ECF6" font-size="13" font-weight="600">Semua profil</text>
+    <!-- 3 shortcuts -->
+    <rect x="20" y="488" width="95" height="66" rx="14" fill="#151A2E"/>
+    <rect x="122" y="488" width="96" height="66" rx="14" fill="#151A2E"/>
+    <rect x="225" y="488" width="95" height="66" rx="14" fill="#151A2E"/>
+    <text x="67" y="548" fill="#8E97B0" font-size="9" text-anchor="middle">MetaCubeXD</text>
+    <text x="170" y="548" fill="#8E97B0" font-size="9" text-anchor="middle">Jaringan</text>
+    <text x="272" y="548" fill="#8E97B0" font-size="9" text-anchor="middle">Lanjutan</text>
+    <!-- bottom connect bar (small, easy to miss) -->
+    <rect x="20" y="604" width="300" height="52" rx="16" fill="#1C2340"/>
+    <circle cx="44" cy="630" r="13" fill="#151A2E"/>
+    <text x="64" y="626" fill="#E8ECF6" font-size="12" font-weight="600">Admin 09</text>
+    <text x="64" y="642" fill="#6EE7A8" font-size="9">Terhubung · 00:00:07</text>
+    <rect x="236" y="616" width="70" height="28" rx="14" fill="#2A3358"/>
+    <text x="271" y="634" fill="#E8ECF6" font-size="11" text-anchor="middle">Putus</text>
+    <!-- bottom nav -->
+    <line x1="20" y1="672" x2="320" y2="672" stroke="#222A44"/>
+    <text x="70" y="700" fill="#7CC8FF" font-size="10" text-anchor="middle">Beranda</text>
+    <text x="170" y="700" fill="#8E97B0" font-size="10" text-anchor="middle">Proxy</text>
+    <text x="270" y="700" fill="#8E97B0" font-size="10" text-anchor="middle">Alat</text>
+  </g>
+
+  <!-- annotation current -->
+  <text x="225" y="852" fill="#F6786A" font-size="12" text-anchor="middle">Aksi utama (Putus) kecil di bawah,</text>
+  <text x="225" y="870" fill="#F6786A" font-size="12" text-anchor="middle">titik pandang malah angka data.</text>
+
+  <!-- ===================== RIGHT PHONE: PROPOSED ===================== -->
+  <g transform="translate(465,100)">
+    <rect width="340" height="720" rx="30" fill="#0D1120" stroke="#2A3358" stroke-width="2"/>
+    <!-- header -->
+    <circle cx="36" cy="44" r="13" fill="#1C2340"/>
+    <text x="58" y="50" fill="#E8ECF6" font-size="16" font-weight="700">amier-singbox</text>
+    <rect x="286" y="30" width="30" height="30" rx="9" fill="#151A2E"/>
+    <!-- CONNECT HERO (focal point) -->
+    <rect x="20" y="74" width="300" height="236" rx="20" fill="#151A2E"/>
+    <!-- glow ring -->
+    <circle cx="170" cy="168" r="70" fill="none" stroke="#7CC8FF" stroke-width="2" opacity="0.25"/>
+    <circle cx="170" cy="168" r="58" fill="#7CC8FF"/>
+    <!-- power icon -->
+    <path d="M170 140 L170 168" stroke="#0A1830" stroke-width="7" stroke-linecap="round"/>
+    <path d="M150 150 A26 26 0 1 0 190 150" fill="none" stroke="#0A1830" stroke-width="7" stroke-linecap="round"/>
+    <text x="170" y="256" fill="#6EE7A8" font-size="15" font-weight="700" text-anchor="middle">Terhubung · 00:00:07</text>
+    <text x="170" y="278" fill="#8E97B0" font-size="11" text-anchor="middle">Admin 09 《01》</text>
+    <text x="170" y="298" fill="#E8ECF6" font-size="11" text-anchor="middle">🇸🇬 103.6.xxx.xx</text>
+    <!-- usage card (smaller, secondary) -->
+    <rect x="20" y="322" width="300" height="86" rx="16" fill="#151A2E"/>
+    <text x="36" y="344" fill="#8E97B0" font-size="10">Hari ini</text>
+    <text x="36" y="372" fill="#E8ECF6" font-size="22" font-weight="700">76,8</text>
+    <text x="92" y="372" fill="#8E97B0" font-size="12">KB</text>
+    <text x="308" y="344" fill="#8E97B0" font-size="10" text-anchor="end">Bulan ini ›</text>
+    <text x="308" y="372" fill="#E8ECF6" font-size="16" font-weight="700" text-anchor="end">17,2 MB</text>
+    <!-- speed card -->
+    <rect x="20" y="420" width="300" height="86" rx="16" fill="#151A2E"/>
+    <text x="36" y="442" fill="#8E97B0" font-size="10">Kecepatan</text>
+    <text x="308" y="442" fill="#8E97B0" font-size="10" text-anchor="end">↓0 ↑0 B/s</text>
+    <polyline points="36,488 80,466 120,478 170,472 220,490 300,490" fill="none" stroke="#6E93C7" stroke-width="2"/>
+    <!-- info tiles WITH chevrons (3, IP moved into hero) -->
+    <rect x="20" y="518" width="95" height="66" rx="14" fill="#151A2E"/>
+    <text x="34" y="542" fill="#8E97B0" font-size="9">Mode grup</text>
+    <text x="34" y="564" fill="#E8ECF6" font-size="12" font-weight="600">Manual</text>
+    <text x="104" y="532" fill="#8E97B0" font-size="11">›</text>
+    <rect x="122" y="518" width="96" height="66" rx="14" fill="#151A2E"/>
+    <text x="136" y="542" fill="#8E97B0" font-size="9">DNS</text>
+    <text x="136" y="564" fill="#E8ECF6" font-size="12" font-weight="600">Google</text>
+    <text x="206" y="532" fill="#8E97B0" font-size="11">›</text>
+    <rect x="225" y="518" width="95" height="66" rx="14" fill="#151A2E"/>
+    <text x="239" y="542" fill="#8E97B0" font-size="9">Profil</text>
+    <text x="239" y="564" fill="#E8ECF6" font-size="11" font-weight="600">Semua</text>
+    <text x="309" y="532" fill="#8E97B0" font-size="11">›</text>
+    <!-- 2 shortcuts (Lanjutan sudah di gear; sisakan yang khas) -->
+    <rect x="20" y="594" width="144" height="62" rx="14" fill="#151A2E"/>
+    <text x="36" y="620" fill="#E8ECF6" font-size="12" font-weight="600">MetaCubeXD</text>
+    <text x="36" y="638" fill="#8E97B0" font-size="9">Pantau koneksi</text>
+    <rect x="176" y="594" width="144" height="62" rx="14" fill="#151A2E"/>
+    <text x="192" y="620" fill="#E8ECF6" font-size="12" font-weight="600">Jaringan seluler</text>
+    <text x="192" y="638" fill="#8E97B0" font-size="9">Sinyal &amp; tipe</text>
+    <!-- bottom nav only -->
+    <line x1="20" y1="672" x2="320" y2="672" stroke="#2A3358"/>
+    <text x="70" y="700" fill="#7CC8FF" font-size="10" text-anchor="middle">Beranda</text>
+    <text x="170" y="700" fill="#8E97B0" font-size="10" text-anchor="middle">Proxy</text>
+    <text x="270" y="700" fill="#8E97B0" font-size="10" text-anchor="middle">Alat</text>
+  </g>
+
+  <!-- annotation proposed -->
+  <text x="635" y="852" fill="#6EE7A8" font-size="12" text-anchor="middle">Tombol daya besar = titik utama.</text>
+  <text x="635" y="870" fill="#6EE7A8" font-size="12" text-anchor="middle">IP + bendera masuk ke sini.</text>
+
+  <!-- change list -->
+  <g transform="translate(55,908)">
+    <text x="0" y="0" fill="#E8ECF6" font-size="15" font-weight="700">Yang berubah</text>
+    <text x="0" y="28" fill="#C7CEDE" font-size="13">1. Tombol daya besar di atas: ketuk = sambung/putus. Status, nama server, durasi, IP + bendera jadi satu.</text>
+    <text x="0" y="52" fill="#C7CEDE" font-size="13">2. Kartu pemakaian jadi lebih ringkas (bukan lagi angka terbesar di layar).</text>
+    <text x="0" y="76" fill="#C7CEDE" font-size="13">3. Kartu info diberi panah › supaya jelas bisa diketuk; IP pindah ke tombol daya, jadi tinggal 3 kartu.</text>
+    <text x="0" y="100" fill="#C7CEDE" font-size="13">4. Kartu aksi tinggal 2 yang khas (MetaCubeXD, Jaringan seluler); "Lanjutan" sudah ada di ikon gerigi.</text>
+    <text x="0" y="124" fill="#8E97B0" font-size="12">Catatan: bar sambung/putus tetap muncul di tab Proxy &amp; Alat, hanya di Beranda digantikan tombol daya.</text>
+  </g>
+</svg>
