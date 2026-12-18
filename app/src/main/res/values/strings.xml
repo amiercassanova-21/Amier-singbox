@@ -1841,6 +1841,8 @@
     <string name="amier_disconnect">Disconnect</string>
     <string name="amier_tap_to_connect">Tap to connect</string>
     <string name="amier_cancel_connect">Cancel</string>
+    <string name="amier_stopping_short">Stopping…</string>
+    <string name="amier_dock_open_proxy">Choose server</string>
     <string name="amier_state_connected">Connected</string>
     <string name="amier_no_server">No server selected</string>
     <string name="amier_tools_advanced">Advanced</string>
@@ -2013,7 +2015,6 @@
     <string name="amier_stable_interval">Test every (minutes, 1–30)</string>
     <string name="amier_stable_switch">Switch when better by (%, 5–50)</string>
     <string name="amier_stable_max">Accounts tested (3–30)</string>
-    <string name="amier_advanced_desc">All tools &amp; settings</string>
     <string name="amier_select_mode">Selection mode</string>
     <string name="amier_mode_best_ping">Best Ping</string>
     <string name="amier_mode_stable_ping">Stable Ping</string>

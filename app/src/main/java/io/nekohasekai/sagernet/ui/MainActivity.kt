@@ -750,29 +750,8 @@ class MainActivity :
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
-                        if (showDock) {
-                            AmierDock(
-                                serverName = serverName ?: stringResource(R.string.amier_no_server),
-                                flag = dockFlagText(detectedIp, serverName),
-                                state = serviceState,
-                                pingMs = dockPingMs,
-                                elapsed = elapsedText,
-                                testing = dockTesting,
-                                onToggle = {
-                                    if (DataStore.serviceState.canStop) {
-                                        SagerNet.stopService()
-                                    } else {
-                                        connect.launch(null)
-                                    }
-                                },
-                                // Beranda: ketuk nama server = buka Proxy untuk ganti server.
-                                // Proxy: ketuk = tes koneksi (seperti sebelumnya, hanya saat tersambung).
-                                infoClickEnabled = destination == MainDestination.HOME || serviceState == BaseService.State.Connected,
-                                onInfoClick = onInfoClick@{
-                                    if (destination == MainDestination.HOME) {
-                                        currentDestination.value = MainDestination.PROXY
-                                        return@onInfoClick
-                                    }
+                        // Tes koneksi dari dock (ping + IP keluar).
+                        val runDockTest: () -> Unit = {
                                     dockTesting = true
                                     val ipToken = ipGate.start()
                                     if (ipToken != null) ipDetectingFlow.value = true
@@ -794,7 +773,39 @@ class MainActivity :
                                             )
                                         }
                                     }
+                                }
+                        if (showDock) {
+                            AmierDock(
+                                serverName = serverName ?: stringResource(R.string.amier_no_server),
+                                flag = dockFlagText(detectedIp, serverName),
+                                state = serviceState,
+                                pingMs = dockPingMs,
+                                elapsed = elapsedText,
+                                testing = dockTesting,
+                                onToggle = {
+                                    if (DataStore.serviceState.canStop) {
+                                        SagerNet.stopService()
+                                    } else {
+                                        connect.launch(null)
+                                    }
                                 },
+                                // Beranda: ketuk nama server = buka Proxy untuk ganti server; tekan lama = tes koneksi.
+                                // Proxy: ketuk = tes koneksi (seperti sebelumnya, hanya saat tersambung).
+                                infoClickEnabled = destination == MainDestination.HOME ||
+                                    (serviceState == BaseService.State.Connected && !dockTesting),
+                                onInfoClick = {
+                                    if (destination == MainDestination.HOME) {
+                                        currentDestination.value = MainDestination.PROXY
+                                    } else {
+                                        runDockTest()
+                                    }
+                                },
+                                onInfoLongClick = { runDockTest() }.takeIf {
+                                    serviceState == BaseService.State.Connected && !dockTesting
+                                },
+                                infoClickLabel = stringResource(
+                                    if (destination == MainDestination.HOME) R.string.amier_dock_open_proxy else R.string.connection_test,
+                                ),
                                 modifier = Modifier.padding(horizontal = 16.dp),
                             )
                         }

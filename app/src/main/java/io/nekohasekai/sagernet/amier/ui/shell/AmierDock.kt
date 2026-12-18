@@ -1,8 +1,10 @@
 package io.nekohasekai.sagernet.amier.ui.shell
 
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,6 +15,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -27,6 +30,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -48,6 +52,7 @@ fun dockAction(state: BaseService.State): DockAction = when (state) {
  * Dock sambung Amier (Beranda & Proxy): kotak bendera, nama server, status
  * (lama tersambung · ping), tombol Sambung / Batal / Putus. Ketuk bagian kiri = [onInfoClick].
  */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun AmierDock(
     serverName: String,
@@ -60,6 +65,8 @@ fun AmierDock(
     modifier: Modifier = Modifier,
     testing: Boolean = false,
     infoClickEnabled: Boolean = true,
+    onInfoLongClick: (() -> Unit)? = null,
+    infoClickLabel: String? = null,
 ) {
     val palette = LocalAmierPalette.current
     val connected = state == BaseService.State.Connected
@@ -79,7 +86,13 @@ fun AmierDock(
             modifier = Modifier
                 .weight(1f)
                 .clip(RoundedCornerShape(12.dp))
-                .clickable(enabled = infoClickEnabled && !testing, onClick = onInfoClick),
+                .combinedClickable(
+                    enabled = infoClickEnabled,
+                    role = Role.Button,
+                    onClickLabel = infoClickLabel,
+                    onLongClick = onInfoLongClick,
+                    onClick = onInfoClick,
+                ),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(
@@ -171,8 +184,10 @@ private fun DockButton(action: DockAction, onClick: () -> Unit) {
         modifier = Modifier
             .clip(shape)
             .then(if (filled) Modifier.background(palette.accent) else Modifier.border(1.5.dp, border, shape))
-            .clickable(enabled = action != DockAction.BUSY, onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            .clickable(enabled = action != DockAction.BUSY, role = Role.Button, onClick = onClick)
+            // Lebar minimum tetap agar teks di kiri tidak bergeser saat label berganti.
+            .widthIn(min = 104.dp)
+            .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center,
     ) {
@@ -188,9 +203,11 @@ private fun DockButton(action: DockAction, onClick: () -> Unit) {
                 when (action) {
                     DockAction.CONNECT -> R.string.amier_connect
                     DockAction.CANCEL -> R.string.amier_cancel_connect
-                    DockAction.DISCONNECT, DockAction.BUSY -> R.string.amier_disconnect
+                    DockAction.DISCONNECT -> R.string.amier_disconnect
+                    DockAction.BUSY -> R.string.amier_stopping_short
                 },
             ),
+            maxLines = 1,
             color = fg,
             style = MaterialTheme.typography.labelLarge,
             fontWeight = FontWeight.SemiBold,

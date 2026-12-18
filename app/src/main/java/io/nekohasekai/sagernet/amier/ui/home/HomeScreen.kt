@@ -1,6 +1,5 @@
 package io.nekohasekai.sagernet.amier.ui.home
 
-import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -22,6 +21,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Dashboard
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.SignalCellularAlt
@@ -211,7 +211,15 @@ private fun UsageCard(state: HomeUiState, onOpen: () -> Unit) {
                     }
                 }
                 Column(horizontalAlignment = Alignment.End) {
-                    Text("${state.periodLabel ?: stringResource(R.string.amier_this_month)} ›", color = palette.muted, style = MaterialTheme.typography.labelMedium)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(state.periodLabel ?: stringResource(R.string.amier_this_month), color = palette.muted, style = MaterialTheme.typography.labelMedium)
+                        Icon(
+                            Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                            contentDescription = null,
+                            tint = palette.muted,
+                            modifier = Modifier.size(14.dp),
+                        )
+                    }
                     val (num, unit) = formatAmount(state.monthBytes)
                     Text(
                         "$num $unit",
