@@ -151,8 +151,8 @@ internal fun DnsPickerDialog(current: String, onDismiss: () -> Unit, onSave: (St
                                     Text(
                                         p.address,
                                         style = MaterialTheme.typography.labelSmall,
-                                        fontSize = 10.sp,
-                                        color = palette.muted.copy(alpha = 0.7f),
+                                        fontSize = 11.sp,
+                                        color = palette.muted,
                                     )
                                 }
                             }

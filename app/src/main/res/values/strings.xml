@@ -1839,6 +1839,8 @@
     <string name="amier_tab_tools">Tools</string>
     <string name="amier_connect">Connect</string>
     <string name="amier_disconnect">Disconnect</string>
+    <string name="amier_tap_to_connect">Tap to connect</string>
+    <string name="amier_cancel_connect">Cancel</string>
     <string name="amier_state_connected">Connected</string>
     <string name="amier_no_server">No server selected</string>
     <string name="amier_tools_advanced">Advanced</string>

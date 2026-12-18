@@ -576,7 +576,6 @@ class MainActivity :
                                     }
                                 },
                                 onCellular = { startActivity(Intent(this@MainActivity, CellularNetworkActivity::class.java)) },
-                                onAdvanced = { currentDestination.value = MainDestination.AMIER_TOOLS },
                                 onOpenQuota = {
                                     subOriginFlow.value = MainDestination.HOME
                                     currentDestination.value = MainDestination.QUOTA
@@ -766,7 +765,14 @@ class MainActivity :
                                         connect.launch(null)
                                     }
                                 },
-                                onTest = {
+                                // Beranda: ketuk nama server = buka Proxy untuk ganti server.
+                                // Proxy: ketuk = tes koneksi (seperti sebelumnya, hanya saat tersambung).
+                                infoClickEnabled = destination == MainDestination.HOME || serviceState == BaseService.State.Connected,
+                                onInfoClick = onInfoClick@{
+                                    if (destination == MainDestination.HOME) {
+                                        currentDestination.value = MainDestination.PROXY
+                                        return@onInfoClick
+                                    }
                                     dockTesting = true
                                     val ipToken = ipGate.start()
                                     if (ipToken != null) ipDetectingFlow.value = true

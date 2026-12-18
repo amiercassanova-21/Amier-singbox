@@ -1,5 +1,6 @@
 package io.nekohasekai.sagernet.amier.ui.home
 
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -24,7 +25,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Dashboard
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.SignalCellularAlt
-import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -81,7 +81,6 @@ fun HomeScreen(
     onOpenSettings: () -> Unit,
     onDashboard: () -> Unit,
     onCellular: () -> Unit,
-    onAdvanced: () -> Unit,
     onOpenQuota: () -> Unit = {},
     onModeClick: () -> Unit = {},
     onIpClick: () -> Unit = {},
@@ -128,13 +127,6 @@ fun HomeScreen(
                 stringResource(R.string.amier_cellular_desc),
                 Modifier.weight(1f),
                 onCellular,
-            )
-            Shortcut(
-                Icons.Rounded.Tune,
-                stringResource(R.string.amier_tools_advanced),
-                stringResource(R.string.amier_advanced_desc),
-                Modifier.weight(1f),
-                onAdvanced,
             )
         }
     }
@@ -208,25 +200,25 @@ private fun UsageCard(state: HomeUiState, onOpen: () -> Unit) {
                     Text(stringResource(R.string.amier_today), color = palette.muted, style = MaterialTheme.typography.labelMedium)
                     val (num, unit) = formatAmount(state.todayBytes)
                     Row(verticalAlignment = Alignment.Bottom) {
-                        Text(num, color = palette.text, style = MaterialTheme.typography.displayMedium, fontWeight = FontWeight.Bold)
+                        Text(num, color = palette.text, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
                         Spacer(Modifier.width(4.dp))
                         Text(
                             unit,
                             color = palette.muted,
-                            style = MaterialTheme.typography.titleLarge,
-                            modifier = Modifier.padding(bottom = 6.dp),
+                            style = MaterialTheme.typography.titleSmall,
+                            modifier = Modifier.padding(bottom = 4.dp),
                         )
                     }
                 }
                 Column(horizontalAlignment = Alignment.End) {
-                    Text(state.periodLabel ?: stringResource(R.string.amier_this_month), color = palette.muted, style = MaterialTheme.typography.labelMedium)
+                    Text("${state.periodLabel ?: stringResource(R.string.amier_this_month)} ›", color = palette.muted, style = MaterialTheme.typography.labelMedium)
                     val (num, unit) = formatAmount(state.monthBytes)
                     Text(
                         "$num $unit",
                         color = palette.text,
-                        style = MaterialTheme.typography.headlineSmall,
+                        style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold,
-                        modifier = Modifier.padding(bottom = 6.dp),
+                        modifier = Modifier.padding(bottom = 4.dp),
                     )
                 }
             }
@@ -371,7 +363,18 @@ private fun InfoTile(label: String, value: String, modifier: Modifier = Modifier
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
             .padding(horizontal = 14.dp, vertical = 12.dp),
     ) {
-        Text(label, color = palette.muted, style = MaterialTheme.typography.labelMedium)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(label, color = palette.muted, style = MaterialTheme.typography.labelMedium, modifier = Modifier.weight(1f))
+            // Panah kecil: tanda kartu ini bisa diketuk.
+            if (onClick != null) {
+                Icon(
+                    Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                    contentDescription = null,
+                    tint = palette.muted,
+                    modifier = Modifier.size(16.dp),
+                )
+            }
+        }
         Spacer(Modifier.height(2.dp))
         Text(
             value,

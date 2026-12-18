@@ -1687,6 +1687,8 @@
     <string name="amier_tab_tools">Alat</string>
     <string name="amier_connect">Sambung</string>
     <string name="amier_disconnect">Putus</string>
+    <string name="amier_tap_to_connect">Ketuk untuk sambung</string>
+    <string name="amier_cancel_connect">Batal</string>
     <string name="amier_state_connected">Terhubung</string>
     <string name="amier_no_server">Belum ada server</string>
     <string name="amier_tools_advanced">Lanjutan</string>
