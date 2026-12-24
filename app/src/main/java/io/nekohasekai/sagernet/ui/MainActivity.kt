@@ -15,42 +15,22 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.RemoteException
-import android.text.format.Formatter
 import android.view.View
 import android.view.animation.PathInterpolator
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.rounded.AccountTree
 import androidx.compose.material.icons.rounded.Build
 import androidx.compose.material.icons.rounded.CloudDownload
@@ -59,20 +39,10 @@ import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Extension
 import androidx.compose.material.icons.rounded.FolderCopy
 import androidx.compose.material.icons.rounded.Info
-import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Router
 import androidx.compose.material.icons.rounded.Settings
-import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.material.icons.rounded.Terminal
-import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.FloatingActionButtonDefaults
-import io.nekohasekai.sagernet.ui.theme.Icon
-import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -82,20 +52,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.core.animation.doOnEnd
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
@@ -163,37 +126,20 @@ import androidx.compose.material.icons.rounded.Work
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import io.nekohasekai.sagernet.ktx.runOnDefaultDispatcher
-import io.nekohasekai.sagernet.ui.background.AnimatedBackground
-import io.nekohasekai.sagernet.ui.background.BackgroundType
-import io.nekohasekai.sagernet.ui.background.LocalAnimatedBackgroundActive
-import io.nekohasekai.sagernet.ui.background.presets.rememberActiveBackground
 import io.nekohasekai.sagernet.ui.components.AppMotion
 import io.nekohasekai.sagernet.ui.components.dialogs.AppDialog
 import io.nekohasekai.sagernet.ui.components.dialogs.AppUpdateDialog
 import io.nekohasekai.sagernet.ui.components.dialogs.DialogCancelButton
 import io.nekohasekai.sagernet.ui.components.dialogs.DialogConfirmButton
-import io.nekohasekai.sagernet.ui.components.hapticClick
-import io.nekohasekai.sagernet.ui.components.navigation.AnimatedNavIcon
-import io.nekohasekai.sagernet.ui.components.navigation.FloatingBarHeight
-import io.nekohasekai.sagernet.ui.components.navigation.FloatingBarHorizontalPadding
-import io.nekohasekai.sagernet.ui.components.navigation.FloatingBarTopPadding
 import io.nekohasekai.sagernet.ui.components.navigation.FloatingBulletinHost
-import io.nekohasekai.sagernet.ui.components.navigation.FloatingGlassButton
-import io.nekohasekai.sagernet.ui.components.navigation.FloatingTabBar
-import io.nekohasekai.sagernet.ui.components.navigation.FloatingTabBarMargin
 import io.nekohasekai.sagernet.ui.components.navigation.LocalBlurBackdrop
 import io.nekohasekai.sagernet.ui.components.navigation.LocalBottomInset
 import io.nekohasekai.sagernet.ui.components.navigation.LocalTopInset
-import io.nekohasekai.sagernet.ui.components.navigation.RollingNumberText
-import io.nekohasekai.sagernet.ui.components.navigation.barGlass
 import io.nekohasekai.sagernet.ui.components.navigation.blurBackdropSource
-import io.nekohasekai.sagernet.ui.components.navigation.blurEffect
 import io.nekohasekai.sagernet.ui.components.navigation.bottomScrim
-import io.nekohasekai.sagernet.ui.components.navigation.floatingTabBarSpace
 import io.nekohasekai.sagernet.ui.components.navigation.floatingTopBarSpace
 import io.nekohasekai.sagernet.ui.components.navigation.rememberBlurBackdrop
 import io.nekohasekai.sagernet.ui.components.navigation.stableNavBarBottomPadding
-import io.nekohasekai.sagernet.ui.components.navigation.stableStatusBarTopPadding
 import io.nekohasekai.sagernet.ui.onboarding.Onboarding
 import io.nekohasekai.sagernet.ui.onboarding.OnboardingScreen
 import io.nekohasekai.sagernet.ui.screens.AboutScreen
@@ -204,8 +150,6 @@ import io.nekohasekai.sagernet.ui.screens.RouteScreen
 import io.nekohasekai.sagernet.ui.screens.SettingsScreen
 import io.nekohasekai.sagernet.ui.screens.ToolsScreen
 import io.nekohasekai.sagernet.ui.screens.WebviewScreen
-import io.nekohasekai.sagernet.ui.theme.Appearance
-import io.nekohasekai.sagernet.ui.theme.NavigationBarStyle
 import io.nekohasekai.sagernet.utils.AppReleaseInfo
 import io.nekohasekai.sagernet.utils.AppUpdateManager
 import io.nekohasekai.sagernet.utils.UpdateCheckResult
@@ -450,8 +394,6 @@ class MainActivity :
             }
         }
 
-        val appearance by Appearance.settings.collectAsStateWithLifecycle()
-        val backgroundActive = appearance.backgroundType != BackgroundType.NONE
         var pendingAppUpdate by remember { mutableStateOf<AppReleaseInfo?>(null) }
 
         LaunchedEffect(Unit) {
@@ -474,7 +416,6 @@ class MainActivity :
             LocalTopInset provides topBarInset,
             LocalBottomInset provides bottomInset,
             LocalBlurBackdrop provides backdrop,
-            LocalAnimatedBackgroundActive provides backgroundActive,
         ) {
             Box(
                 modifier = Modifier
@@ -486,16 +427,6 @@ class MainActivity :
                         .fillMaxSize()
                         .blurBackdropSource(backdrop),
                 ) {
-                    AnimatedVisibility(
-                        visible = backgroundActive,
-                        enter = AppMotion.fadeEnter(),
-                        exit = AppMotion.fadeExit(),
-                    ) {
-                        AnimatedBackground(
-                            type = rememberActiveBackground(),
-                            enableParallax = appearance.backgroundParallax,
-                        )
-                    }
                     val backToSettings: () -> Unit = { currentDestination.value = subOriginFlow.value }
                     val density = LocalDensity.current
                     val slidePx = remember(density) {

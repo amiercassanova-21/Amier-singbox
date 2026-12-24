@@ -17,6 +17,7 @@ import io.nekohasekai.sagernet.database.DataStore
 import io.nekohasekai.sagernet.database.SagerDatabase
 import io.nekohasekai.sagernet.ktx.Logs
 import io.nekohasekai.sagernet.ktx.runOnDefaultDispatcher
+import io.nekohasekai.sagernet.utils.AppLocale
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
@@ -62,15 +63,16 @@ class AmierWidget : AppWidgetProvider() {
         private fun amount(bytes: Long) = formatAmount(bytes).let { "${it.first} ${it.second}" }
 
         private fun build(ctx: Context): RemoteViews {
+            val text = AppLocale.localized(ctx)
             val p = currentQuotaPeriod()
             val dao = SagerDatabase.dailyUsageDao
             val todayBytes = effectiveToday(p.todayKey, dao.getDay(p.todayKey)?.let { it.rx + it.tx } ?: 0L, p.base)
             val monthUsed = effectivePeriod(dao.sumSince(p.effectiveStartKey), p.effectiveStartKey, p.base)
             val left = quotaRemaining(DataStore.amierQuotaMonthlyLimit, monthUsed)
             val detail = if (left != null) {
-                ctx.getString(R.string.amier_widget_left, amount(left))
+                text.getString(R.string.amier_widget_left, amount(left))
             } else {
-                ctx.getString(R.string.amier_widget_today, amount(todayBytes))
+                text.getString(R.string.amier_widget_today, amount(todayBytes))
             }
             val toggle = PendingIntent.getActivity(
                 ctx,
@@ -87,7 +89,7 @@ class AmierWidget : AppWidgetProvider() {
             }
             return RemoteViews(ctx.packageName, R.layout.amier_widget).apply {
                 setImageViewResource(R.id.widget_icon, if (connected) R.drawable.ic_service_active else R.drawable.ic_service_idle)
-                setTextViewText(R.id.widget_status, ctx.getString(status))
+                setTextViewText(R.id.widget_status, text.getString(status))
                 setTextViewText(R.id.widget_detail, detail)
                 setOnClickPendingIntent(R.id.widget_root, toggle)
             }

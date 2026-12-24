@@ -1,5 +1,6 @@
 package io.nekohasekai.sagernet.amier.ui.settings
 
+import io.nekohasekai.sagernet.amier.widget.AmierWidget
 import io.nekohasekai.sagernet.utils.AppLocale
 import io.nekohasekai.sagernet.ui.settings.OptionDialog
 import androidx.compose.ui.res.stringArrayResource
@@ -209,7 +210,7 @@ fun AmierSettingsScreen(
     var showStable by remember { mutableStateOf(false) }
     val languageEntries = stringArrayResource(R.array.language_entries)
     val languageValues = stringArrayResource(R.array.language_values)
-    var language by remember { mutableStateOf(DataStore.configurationStore.getString(Key.APP_LANGUAGE, "").orEmpty()) }
+    var language by remember { mutableStateOf(AppLocale.supportedTag(DataStore.appLanguage)) }
     val languageLabel = languageValues.indexOf(language).takeIf { it in languageEntries.indices }?.let { languageEntries[it] } ?: language
     var showLanguage by remember { mutableStateOf(false) }
     var ipv6 by remember { mutableStateOf(NetSettings.ipv6On(DataStore.ipv6Mode)) }
@@ -354,6 +355,7 @@ fun AmierSettingsScreen(
                 language = v
                 DataStore.configurationStore.putString(Key.APP_LANGUAGE, v)
                 AppLocale.apply(v)
+                AmierWidget.refresh(SagerNet.application)
             },
             onDismiss = { showLanguage = false },
         )

@@ -17,14 +17,10 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -33,7 +29,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
@@ -41,29 +36,29 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
-import androidx.compose.material.icons.filled.AccountTree
+import androidx.compose.material.icons.filled.AddLink
 import androidx.compose.material.icons.filled.BatteryChargingFull
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.DataUsage
 import androidx.compose.material.icons.filled.Notifications
-import androidx.compose.material.icons.filled.Palette
-import androidx.compose.material.icons.filled.Router
 import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.ui.res.painterResource
+import io.nekohasekai.sagernet.amier.ui.theme.LocalAmierPalette
 import io.nekohasekai.sagernet.ui.theme.Icon
 import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -74,8 +69,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -95,26 +88,17 @@ import io.nekohasekai.sagernet.ui.components.hapticClick
 import kotlin.math.absoluteValue
 import kotlinx.coroutines.launch
 
+/** `icon` null = logo burung hantu Amier. */
 private data class OnboardPage(
-    val icon: ImageVector,
+    val icon: ImageVector?,
     val title: String,
     val body: String,
-    val heroShape: Shape,
-    val accentShape: Shape,
 )
 
 private data class CtaState(
     val label: String,
     val icon: ImageVector,
 )
-
-private enum class Palette { Primary, Secondary, Tertiary }
-
-private fun paletteFor(page: Int) = when (page % 3) {
-    0 -> Palette.Primary
-    1 -> Palette.Tertiary
-    else -> Palette.Secondary
-}
 
 @Composable
 fun OnboardingScreen(
@@ -130,50 +114,34 @@ fun OnboardingScreen(
         } else {
             listOf(
                 OnboardPage(
-                    icon = Icons.Filled.Router,
+                    icon = null,
                     title = stringResource(R.string.onboarding_welcome_title),
                     body = stringResource(R.string.onboarding_welcome_body),
-                    heroShape = MaterialShapes.Cookie9Sided.toShape(),
-                    accentShape = MaterialShapes.Sunny.toShape(),
                 ),
                 OnboardPage(
-                    icon = Icons.Filled.AccountTree,
-                    title = stringResource(R.string.onboarding_routing_title),
-                    body = stringResource(R.string.onboarding_routing_body),
-                    heroShape = MaterialShapes.Clover4Leaf.toShape(),
-                    accentShape = MaterialShapes.Cookie6Sided.toShape(),
+                    icon = Icons.Filled.AddLink,
+                    title = stringResource(R.string.onboarding_server_title),
+                    body = stringResource(R.string.onboarding_server_body),
                 ),
                 OnboardPage(
-                    icon = Icons.Filled.Palette,
-                    title = stringResource(R.string.onboarding_customize_title),
-                    body = stringResource(R.string.onboarding_customize_body),
-                    heroShape = MaterialShapes.SoftBurst.toShape(),
-                    accentShape = MaterialShapes.Pill.toShape(),
+                    icon = Icons.Filled.DataUsage,
+                    title = stringResource(R.string.onboarding_quota_title),
+                    body = stringResource(R.string.onboarding_quota_body),
                 ),
                 OnboardPage(
                     icon = Icons.Filled.Speed,
-                    title = stringResource(R.string.onboarding_connect_title),
-                    body = stringResource(R.string.onboarding_connect_body),
-                    heroShape = MaterialShapes.Flower.toShape(),
-                    accentShape = MaterialShapes.Sunny.toShape(),
+                    title = stringResource(R.string.onboarding_stable_title),
+                    body = stringResource(R.string.onboarding_stable_body),
                 ),
             )
         }
 
-    val permissionShapes =
-        listOf(
-            MaterialShapes.Flower.toShape() to MaterialShapes.Sunny.toShape(),
-            MaterialShapes.Clover4Leaf.toShape() to MaterialShapes.Pill.toShape(),
-        )
     val permissionPages =
-        setup.items.mapIndexed { index, item ->
-            val shapePair = permissionShapes[index % permissionShapes.size]
+        setup.items.map { item ->
             OnboardPage(
                 icon = if (item.granted) Icons.Filled.Check else item.icon,
                 title = item.title,
                 body = item.body,
-                heroShape = shapePair.first,
-                accentShape = shapePair.second,
             )
         }
 
@@ -248,7 +216,6 @@ fun OnboardingScreen(
                         .coerceIn(0f, 1f)
                 OnboardingPageContent(
                     page = pages[index],
-                    palette = paletteFor(index),
                     distance = distance,
                 )
             }
@@ -345,109 +312,52 @@ fun OnboardingScreen(
 
 @Composable
 private fun OnboardingHero(
-    icon: ImageVector,
-    heroShape: Shape,
-    accentShape: Shape,
-    palette: Palette,
+    icon: ImageVector?,
     distance: Float,
-    size: Dp,
 ) {
-    val cs = MaterialTheme.colorScheme
-    val heroContainer: Color
-    val onHero: Color
-    val accentContainer: Color
-    val onAccent: Color
-    when (palette) {
-        Palette.Primary -> {
-            heroContainer = cs.primaryContainer
-            onHero = cs.onPrimaryContainer
-            accentContainer = cs.tertiaryContainer
-            onAccent = cs.onTertiaryContainer
-        }
-
-        Palette.Secondary -> {
-            heroContainer = cs.secondaryContainer
-            onHero = cs.onSecondaryContainer
-            accentContainer = cs.primaryContainer
-            onAccent = cs.onPrimaryContainer
-        }
-
-        Palette.Tertiary -> {
-            heroContainer = cs.tertiaryContainer
-            onHero = cs.onTertiaryContainer
-            accentContainer = cs.secondaryContainer
-            onAccent = cs.onSecondaryContainer
-        }
-    }
-
-    val infinite = rememberInfiniteTransition(label = "onboarding_spin")
-    val spin by infinite.animateFloat(
-        initialValue = 0f,
-        targetValue = 360f,
-        animationSpec = infiniteRepeatable(tween(36_000, easing = LinearEasing), RepeatMode.Restart),
-        label = "hero_spin",
-    )
-    val k = size.value / 280f
+    val palette = LocalAmierPalette.current
     val motion = MaterialTheme.motionScheme
-
     Box(
         modifier =
             Modifier
-                .size(size)
                 .graphicsLayer {
                     alpha = 1f - distance
                     val s = 1f - 0.2f * distance
                     scaleX = s
                     scaleY = s
-                },
+                }
+                .size(176.dp)
+                .clip(RoundedCornerShape(44.dp))
+                .background(palette.card)
+                .border(1.dp, palette.border, RoundedCornerShape(44.dp)),
         contentAlignment = Alignment.Center,
     ) {
-        Box(
-            modifier =
-                Modifier
-                    .size((248 * k).dp)
-                    .graphicsLayer { rotationZ = spin }
-                    .clip(heroShape)
-                    .background(heroContainer),
-        )
         AnimatedContent(
             targetState = icon,
             transitionSpec = { AppMotion.crossfade(motion) },
             label = "hero_icon",
         ) { current ->
-            Icon(
-                imageVector = current,
-                contentDescription = null,
-                tint = onHero,
-                modifier = Modifier.size((96 * k).dp),
-            )
+            if (current == null) {
+                Image(
+                    painter = painterResource(R.drawable.amier_logo),
+                    contentDescription = null,
+                    modifier = Modifier.size(128.dp),
+                )
+            } else {
+                Icon(
+                    imageVector = current,
+                    contentDescription = null,
+                    tint = palette.accent,
+                    modifier = Modifier.size(80.dp),
+                )
+            }
         }
-        Box(
-            modifier =
-                Modifier
-                    .align(Alignment.TopEnd)
-                    .offset(x = (-4).dp, y = 4.dp)
-                    .size((76 * k).dp)
-                    .graphicsLayer { rotationZ = -spin * 1.5f }
-                    .clip(accentShape)
-                    .background(accentContainer),
-        )
-        Box(
-            modifier =
-                Modifier
-                    .align(Alignment.BottomStart)
-                    .offset(x = 8.dp, y = (-8).dp)
-                    .size((28 * k).dp)
-                    .clip(CircleShape)
-                    .background(onAccent.copy(alpha = 0.35f)),
-        )
     }
 }
 
 @Composable
 private fun OnboardingPageContent(
     page: OnboardPage,
-    palette: Palette,
     distance: Float,
 ) {
     Column(
@@ -455,20 +365,13 @@ private fun OnboardingPageContent(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        OnboardingHero(
-            icon = page.icon,
-            heroShape = page.heroShape,
-            accentShape = page.accentShape,
-            palette = palette,
-            distance = distance,
-            size = 280.dp,
-        )
+        OnboardingHero(icon = page.icon, distance = distance)
 
         Spacer(Modifier.height(40.dp))
 
         Text(
             text = page.title,
-            style = MaterialTheme.typography.headlineLarge,
+            style = MaterialTheme.typography.headlineMedium,
             textAlign = TextAlign.Center,
             color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.graphicsLayer { alpha = 1f - distance },
