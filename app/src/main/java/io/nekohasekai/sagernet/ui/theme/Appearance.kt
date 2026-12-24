@@ -7,10 +7,6 @@ import androidx.compose.ui.graphics.Color
 import io.nekohasekai.sagernet.Action
 import io.nekohasekai.sagernet.R
 import io.nekohasekai.sagernet.database.DataStore
-import io.nekohasekai.sagernet.ui.background.BackgroundType
-import io.nekohasekai.sagernet.ui.background.presets.RandomInterval
-import java.util.Locale
-import kotlin.math.abs
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -128,61 +124,6 @@ data class RoleOverrides(
         get() = listOf(primary, secondary, tertiary, neutral, neutralVariant, error).count { it != 0 }
 }
 
-enum class PaletteRole(
-    @StringRes val labelRes: Int,
-) {
-    PRIMARY(R.string.ui_role_primary),
-    SECONDARY(R.string.ui_role_secondary),
-    TERTIARY(R.string.ui_role_tertiary),
-    NEUTRAL(R.string.ui_role_neutral),
-    NEUTRAL_VARIANT(R.string.ui_role_neutral_variant),
-    ERROR(R.string.ui_role_error),
-}
-
-fun RoleOverrides.get(role: PaletteRole): Int = when (role) {
-    PaletteRole.PRIMARY -> primary
-    PaletteRole.SECONDARY -> secondary
-    PaletteRole.TERTIARY -> tertiary
-    PaletteRole.NEUTRAL -> neutral
-    PaletteRole.NEUTRAL_VARIANT -> neutralVariant
-    PaletteRole.ERROR -> error
-}
-
-fun RoleOverrides.withRole(
-    role: PaletteRole,
-    argb: Int,
-): RoleOverrides = when (role) {
-    PaletteRole.PRIMARY -> copy(primary = argb)
-    PaletteRole.SECONDARY -> copy(secondary = argb)
-    PaletteRole.TERTIARY -> copy(tertiary = argb)
-    PaletteRole.NEUTRAL -> copy(neutral = argb)
-    PaletteRole.NEUTRAL_VARIANT -> copy(neutralVariant = argb)
-    PaletteRole.ERROR -> copy(error = argb)
-}
-
-enum class ContrastPreset(
-    @StringRes val labelRes: Int,
-    val value: Float,
-) {
-    REDUCED(R.string.ui_contrast_reduced, -1f),
-    STANDARD(R.string.ui_contrast_standard, 0f),
-    MEDIUM(R.string.ui_contrast_medium, 0.5f),
-    HIGH(R.string.ui_contrast_high, 1f),
-}
-
-const val CONTRAST_MIN = -1f
-const val CONTRAST_MAX = 1f
-const val CONTRAST_STEP = 0.1f
-
-fun Float.coerceToContrast(): Float = (Math.round(coerceIn(CONTRAST_MIN, CONTRAST_MAX) / CONTRAST_STEP) * CONTRAST_STEP).let {
-    if (abs(it) < 0.01f) 0f else it
-}
-
-fun Float.contrastLabel(context: Context): String {
-    ContrastPreset.entries.firstOrNull { abs(it.value - this) < 0.01f }?.let { return context.getString(it.labelRes) }
-    return String.format(Locale.US, "%+.1f", this)
-}
-
 data class AppearanceSettings(
     val mode: ThemeMode = ThemeMode.DARK,
     val dynamicColor: Boolean = false,
@@ -212,54 +153,12 @@ data class AppearanceSettings(
     val fontScale: Float = FONT_SCALE_DEFAULT,
     val autoScaleUi: Boolean = false,
     val hapticsEnabled: Boolean = true,
-    val backgroundType: BackgroundType = BackgroundType.NONE,
-    val backgroundParallax: Boolean = true,
-    val randomInterval: RandomInterval = RandomInterval.ON_LAUNCH,
-    val seasonalThemes: Boolean = true,
 )
 
 val AppearanceSettings.seedColor: Color
     get() = if (customSeed != 0) Color(customSeed) else accent.seed
 
-private object AppearancePrefKeys {
-    const val MODE = "ui_mode"
-    const val DYNAMIC = "ui_dynamic"
-    const val ACCENT = "ui_accent"
-    const val AMOLED = "ui_amoled"
-    const val BLUR = "ui_blur"
-    const val BAR_EFFECT = "ui_bar_effect"
-    const val NAV_BAR_STYLE = "ui_navigation_bar_style"
-    const val FONT_FAMILY = "ui_font_family"
-    const val CUSTOM_FONT_NAME = "ui_custom_font_name"
-    const val ICON_STYLE = "ui_icon_style"
-    const val ICON_SHAPE = "ui_icon_shape"
-    const val ARROW_SHAPE = "ui_arrow_shape"
-    const val ARROW_ICON_STYLE = "ui_arrow_icon_style"
-    const val PROFILE_DUAL_COLUMN = "ui_profile_dual_column"
-    const val PALETTE_STYLE = "ui_palette_style"
-    const val COLOR_SPEC = "ui_color_spec"
-    const val SCHEME_PLATFORM = "ui_scheme_platform"
-    const val CONTRAST = "ui_contrast"
-    const val CUSTOM_SEED = "ui_custom_seed"
-    const val CMF_TERTIARY = "ui_cmf_tertiary_seed"
-    const val ROLE_PRIMARY = "ui_role_primary"
-    const val ROLE_SECONDARY = "ui_role_secondary"
-    const val ROLE_TERTIARY = "ui_role_tertiary"
-    const val ROLE_NEUTRAL = "ui_role_neutral"
-    const val ROLE_NEUTRAL_VARIANT = "ui_role_neutral_variant"
-    const val ROLE_ERROR = "ui_role_error"
-    const val ANIMATE_COLOR = "ui_animate_color_change"
-    const val COLOR_ANIM_MS = "ui_color_animation_ms"
-    const val UI_SCALE = "ui_scale"
-    const val FONT_SCALE = "ui_font_scale"
-    const val AUTO_SCALE_UI = "ui_auto_scale_ui"
-    const val HAPTICS = "ui_haptics_enabled"
-    const val BACKGROUND_TYPE = "ui_background_type"
-    const val BACKGROUND_PARALLAX = "ui_background_parallax"
-    const val RANDOM_INTERVAL = "ui_random_interval"
-    const val SEASONAL_THEMES = "ui_seasonal_themes"
-    const val LAST_RANDOM = "ui_last_random_background"
-}
+private const val KEY_HAPTICS = "ui_haptics_enabled"
 
 object Appearance {
     private lateinit var appContext: Context
@@ -279,160 +178,12 @@ object Appearance {
     fun reload(broadcast: Boolean = true) {
         // Amier: tampilan tetap; setelan tema lama tidak dibaca lagi.
         val loaded = AmierLook.SETTINGS.copy(
-            hapticsEnabled = DataStore.configurationStore.getBoolean(AppearancePrefKeys.HAPTICS, true),
+            hapticsEnabled = DataStore.configurationStore.getBoolean(KEY_HAPTICS, true),
         )
         _settings.value = loaded
         if (::appContext.isInitialized) {
             persistScope.launch {
                 syncNotificationTheme(appContext, loaded, broadcast = broadcast)
-            }
-        }
-    }
-
-    fun setMode(mode: ThemeMode) = update { it.copy(mode = mode) }
-
-    fun setDynamicColor(enabled: Boolean) = update { it.copy(dynamicColor = enabled) }
-
-    fun setAccent(accent: AccentPalette) = update { it.copy(accent = accent) }
-
-    fun setAmoled(enabled: Boolean) = update { it.copy(amoled = enabled) }
-
-    fun setBlur(enabled: Boolean) = update { it.copy(blur = enabled) }
-
-    fun setBarEffect(effect: BarEffect) = update { it.copy(barEffect = effect) }
-
-    fun setNavigationBarStyle(style: NavigationBarStyle) = update { it.copy(navigationBarStyle = style) }
-
-    fun setFontFamily(family: AppFontFamily) = update { it.copy(fontFamily = family) }
-
-    fun setCustomFontImported(name: String) = update {
-        it.copy(
-            fontFamily = AppFontFamily.CUSTOM,
-            customFontName = name,
-            customFontRevision = it.customFontRevision + 1,
-        )
-    }
-
-    fun setIconStyle(style: IconStyle) = update { it.copy(iconStyle = style) }
-
-    fun setIconShape(shape: IconBadgeShape) = update { it.copy(iconShape = shape) }
-
-    fun setArrowShape(shape: IconBadgeShape) = update { it.copy(arrowShape = shape) }
-
-    fun setArrowIconStyle(style: ArrowIconStyle) = update { it.copy(arrowIconStyle = style) }
-
-    fun setProfileDualColumn(enabled: Boolean) = update { it.copy(profileDualColumn = enabled) }
-
-    fun setPaletteStyle(style: PaletteStyle) = update { it.copy(paletteStyle = style) }
-
-    fun setColorSpec(spec: ColorSpec) = update { it.copy(colorSpec = spec) }
-
-    fun setSchemePlatform(platform: SchemePlatform) = update { it.copy(schemePlatform = platform) }
-
-    fun setContrast(level: Float) = update { it.copy(contrast = level.coerceToContrast()) }
-
-    fun setCustomSeed(argb: Int) = update { it.copy(customSeed = argb) }
-
-    fun setCmfTertiarySeed(argb: Int) = update { it.copy(cmfTertiarySeed = argb) }
-
-    fun setRoleOverride(
-        role: PaletteRole,
-        argb: Int,
-    ) = update { it.copy(roleOverrides = it.roleOverrides.withRole(role, argb)) }
-
-    fun clearRoleOverrides() = update { it.copy(roleOverrides = RoleOverrides()) }
-
-    fun setAnimateColorChange(enabled: Boolean) = update { it.copy(animateColorChange = enabled) }
-
-    fun setColorAnimationMs(ms: Int) = update { it.copy(colorAnimationMs = ms.coerceToColorAnimMs()) }
-
-    fun setUiScale(scale: Float) = update { it.copy(uiScale = scale.coerceToUiScale()) }
-
-    fun setFontScale(scale: Float) = update { it.copy(fontScale = scale.coerceToFontScale()) }
-
-    fun setAutoScaleUi(enabled: Boolean) = update { it.copy(autoScaleUi = enabled) }
-
-    fun setHapticsEnabled(enabled: Boolean) = update { it.copy(hapticsEnabled = enabled) }
-
-    fun setBackgroundType(type: BackgroundType) = update { it.copy(backgroundType = type) }
-
-    fun setBackgroundParallax(enabled: Boolean) = update { it.copy(backgroundParallax = enabled) }
-
-    fun setRandomInterval(interval: RandomInterval) = update { it.copy(randomInterval = interval) }
-
-    fun setSeasonalThemes(enabled: Boolean) = update { it.copy(seasonalThemes = enabled) }
-
-    fun lastRandomBackground(): String? = DataStore.configurationStore.getString(AppearancePrefKeys.LAST_RANDOM)
-
-    fun setLastRandomBackground(name: String) {
-        persistScope.launch {
-            DataStore.configurationStore.putString(AppearancePrefKeys.LAST_RANDOM, name)
-        }
-    }
-
-    private fun persistDiffToDataStore(prev: AppearanceSettings, next: AppearanceSettings) {
-        val store = DataStore.configurationStore
-        if (prev.mode != next.mode) store.putString(AppearancePrefKeys.MODE, next.mode.name)
-        if (prev.dynamicColor != next.dynamicColor) store.putBoolean(AppearancePrefKeys.DYNAMIC, next.dynamicColor)
-        if (prev.accent != next.accent) store.putString(AppearancePrefKeys.ACCENT, next.accent.name)
-        if (prev.amoled != next.amoled) store.putBoolean(AppearancePrefKeys.AMOLED, next.amoled)
-        if (prev.blur != next.blur) store.putBoolean(AppearancePrefKeys.BLUR, next.blur)
-        if (prev.barEffect != next.barEffect) store.putString(AppearancePrefKeys.BAR_EFFECT, next.barEffect.name)
-        if (prev.navigationBarStyle != next.navigationBarStyle) store.putString(AppearancePrefKeys.NAV_BAR_STYLE, next.navigationBarStyle.name)
-        if (prev.fontFamily != next.fontFamily) store.putString(AppearancePrefKeys.FONT_FAMILY, next.fontFamily.name)
-        if (prev.customFontName != next.customFontName) store.putString(AppearancePrefKeys.CUSTOM_FONT_NAME, next.customFontName)
-        if (prev.iconStyle != next.iconStyle) store.putString(AppearancePrefKeys.ICON_STYLE, next.iconStyle.name)
-        if (prev.iconShape != next.iconShape) store.putString(AppearancePrefKeys.ICON_SHAPE, next.iconShape.name)
-        if (prev.arrowShape != next.arrowShape) store.putString(AppearancePrefKeys.ARROW_SHAPE, next.arrowShape.name)
-        if (prev.arrowIconStyle != next.arrowIconStyle) store.putString(AppearancePrefKeys.ARROW_ICON_STYLE, next.arrowIconStyle.name)
-        if (prev.profileDualColumn != next.profileDualColumn) store.putBoolean(AppearancePrefKeys.PROFILE_DUAL_COLUMN, next.profileDualColumn)
-        if (prev.paletteStyle != next.paletteStyle) store.putString(AppearancePrefKeys.PALETTE_STYLE, next.paletteStyle.name)
-        if (prev.colorSpec != next.colorSpec) store.putString(AppearancePrefKeys.COLOR_SPEC, next.colorSpec.name)
-        if (prev.schemePlatform != next.schemePlatform) store.putString(AppearancePrefKeys.SCHEME_PLATFORM, next.schemePlatform.name)
-        if (prev.contrast != next.contrast) store.putFloat(AppearancePrefKeys.CONTRAST, next.contrast)
-        if (prev.customSeed != next.customSeed) store.putInt(AppearancePrefKeys.CUSTOM_SEED, next.customSeed)
-        if (prev.cmfTertiarySeed != next.cmfTertiarySeed) store.putInt(AppearancePrefKeys.CMF_TERTIARY, next.cmfTertiarySeed)
-        if (prev.roleOverrides.primary != next.roleOverrides.primary) store.putInt(AppearancePrefKeys.ROLE_PRIMARY, next.roleOverrides.primary)
-        if (prev.roleOverrides.secondary != next.roleOverrides.secondary) store.putInt(AppearancePrefKeys.ROLE_SECONDARY, next.roleOverrides.secondary)
-        if (prev.roleOverrides.tertiary != next.roleOverrides.tertiary) store.putInt(AppearancePrefKeys.ROLE_TERTIARY, next.roleOverrides.tertiary)
-        if (prev.roleOverrides.neutral != next.roleOverrides.neutral) store.putInt(AppearancePrefKeys.ROLE_NEUTRAL, next.roleOverrides.neutral)
-        if (prev.roleOverrides.neutralVariant != next.roleOverrides.neutralVariant) store.putInt(AppearancePrefKeys.ROLE_NEUTRAL_VARIANT, next.roleOverrides.neutralVariant)
-        if (prev.roleOverrides.error != next.roleOverrides.error) store.putInt(AppearancePrefKeys.ROLE_ERROR, next.roleOverrides.error)
-        if (prev.animateColorChange != next.animateColorChange) store.putBoolean(AppearancePrefKeys.ANIMATE_COLOR, next.animateColorChange)
-        if (prev.colorAnimationMs != next.colorAnimationMs) store.putInt(AppearancePrefKeys.COLOR_ANIM_MS, next.colorAnimationMs)
-        if (prev.uiScale != next.uiScale) store.putFloat(AppearancePrefKeys.UI_SCALE, next.uiScale)
-        if (prev.fontScale != next.fontScale) store.putFloat(AppearancePrefKeys.FONT_SCALE, next.fontScale)
-        if (prev.autoScaleUi != next.autoScaleUi) store.putBoolean(AppearancePrefKeys.AUTO_SCALE_UI, next.autoScaleUi)
-        if (prev.hapticsEnabled != next.hapticsEnabled) store.putBoolean(AppearancePrefKeys.HAPTICS, next.hapticsEnabled)
-        if (prev.backgroundType != next.backgroundType) store.putString(AppearancePrefKeys.BACKGROUND_TYPE, next.backgroundType.name)
-        if (prev.backgroundParallax != next.backgroundParallax) store.putBoolean(AppearancePrefKeys.BACKGROUND_PARALLAX, next.backgroundParallax)
-        if (prev.randomInterval != next.randomInterval) store.putString(AppearancePrefKeys.RANDOM_INTERVAL, next.randomInterval.name)
-        if (prev.seasonalThemes != next.seasonalThemes) store.putBoolean(AppearancePrefKeys.SEASONAL_THEMES, next.seasonalThemes)
-    }
-
-    private fun hasThemeColorChanged(prev: AppearanceSettings, next: AppearanceSettings): Boolean =
-        prev.mode != next.mode ||
-            prev.dynamicColor != next.dynamicColor ||
-            prev.accent != next.accent ||
-            prev.amoled != next.amoled ||
-            prev.paletteStyle != next.paletteStyle ||
-            prev.colorSpec != next.colorSpec ||
-            prev.schemePlatform != next.schemePlatform ||
-            prev.contrast != next.contrast ||
-            prev.customSeed != next.customSeed ||
-            prev.cmfTertiarySeed != next.cmfTertiarySeed ||
-            prev.roleOverrides != next.roleOverrides
-
-    private fun update(block: (AppearanceSettings) -> AppearanceSettings) {
-        val prev = _settings.value
-        val next = block(prev)
-        if (prev == next) return
-        _settings.value = next
-        val syncColors = hasThemeColorChanged(prev, next)
-        persistScope.launch {
-            persistDiffToDataStore(prev, next)
-            if (syncColors && ::appContext.isInitialized) {
-                syncNotificationTheme(appContext, next, broadcast = true)
             }
         }
     }

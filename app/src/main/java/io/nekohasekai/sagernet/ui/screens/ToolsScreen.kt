@@ -68,6 +68,7 @@ import androidx.core.content.FileProvider
 import io.nekohasekai.sagernet.BuildConfig
 import io.nekohasekai.sagernet.Key
 import io.nekohasekai.sagernet.R
+import io.nekohasekai.sagernet.amier.widget.AmierWidget
 import io.nekohasekai.sagernet.database.BackupManager
 import io.nekohasekai.sagernet.database.DataStore
 import io.nekohasekai.sagernet.ktx.onMainDispatcher
@@ -687,6 +688,7 @@ fun ToolsScreen(
                                         AppLocale.apply(
                                             DataStore.configurationStore.getString(Key.APP_LANGUAGE, "").orEmpty(),
                                         )
+                                        AmierWidget.refresh(context)
                                     }
                                     Toast.makeText(context, R.string.action_import_msg, Toast.LENGTH_SHORT).show()
                                     (context as? Activity)?.recreate()
