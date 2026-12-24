@@ -1,6 +1,8 @@
 package io.nekohasekai.sagernet.ui.screens
 
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 import io.nekohasekai.sagernet.ui.settings.OptionDialog
 import io.nekohasekai.sagernet.amier.backup.AutoBackup
 import androidx.compose.runtime.LaunchedEffect
@@ -160,7 +162,7 @@ fun ToolsScreen(
     LaunchedEffect(autoBackupDays) {
         while (autoBackupDays > 0) {
             delay(2000)
-            autoBackupLast = AutoBackup.parseLast(DataStore.amierAutoBackupLast)
+            autoBackupLast = withContext(Dispatchers.IO) { AutoBackup.parseLast(DataStore.amierAutoBackupLast) }
         }
     }
 
@@ -605,14 +607,20 @@ fun ToolsScreen(
             options = AutoBackup.INTERVALS,
             selected = autoBackupDays,
             label = { context.getString(autoBackupLabel(it)) },
-            onSelect = { days ->
-                if (days == 0 || resolveWebDavConfig() != null) {
-                    autoBackupDays = days
-                    DataStore.amierAutoBackupDays = days
-                    AutoBackup.reschedule()
+            onSelect = { autoBackupDays = it },
+            // Dialog memanggil onSelect di setiap ketukan; jadwal hanya dipasang ulang bila pilihan akhirnya berubah.
+            onDismiss = {
+                showAutoBackup = false
+                val saved = AutoBackup.validInterval(DataStore.amierAutoBackupDays)
+                if (autoBackupDays != saved) {
+                    if (autoBackupDays == 0 || resolveWebDavConfig() != null) {
+                        DataStore.amierAutoBackupDays = autoBackupDays
+                        AutoBackup.reschedule()
+                    } else {
+                        autoBackupDays = saved
+                    }
                 }
             },
-            onDismiss = { showAutoBackup = false },
         )
     }
 
@@ -739,7 +747,6 @@ fun ToolsScreen(
                                 onMainDispatcher {
                                     busy = false
                                     if (doSettings) {
-                                        AutoBackup.reschedule()
                                         AppLocale.apply(
                                             DataStore.configurationStore.getString(Key.APP_LANGUAGE, "").orEmpty(),
                                         )
