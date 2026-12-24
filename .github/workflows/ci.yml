@@ -57,6 +57,8 @@ jobs:
           path: |
             app/src/main/jniLibs/arm64-v8a/libhev-socks5-tunnel.so
             app/src/main/jniLibs/arm64-v8a/libroottun.so
+            app/src/main/jniLibs/armeabi-v7a/libhev-socks5-tunnel.so
+            app/src/main/jniLibs/armeabi-v7a/libroottun.so
           key: hevtun-${{ hashFiles('hev_status') }}
       - name: Gradle Dependencies Cache
         uses: actions/cache@v6
@@ -96,6 +98,7 @@ jobs:
         run: |
           set -euo pipefail
           AAPT2="$(ls -d "${ANDROID_HOME}"/build-tools/* | sort -V | tail -1)/aapt2"
+          test "$(ls upload_apks/*.apk | wc -l)" = 2
           for apk in upload_apks/*.apk; do
             badging="$("$AAPT2" dump badging "$apk")"
             pkg="$(grep -m1 '^package:' <<<"$badging")"
@@ -103,7 +106,11 @@ jobs:
             grep -qE "^package: name='com\.amier\.singbox(\.debug)?'" <<<"$pkg"
             abis="$(unzip -l "$apk" | awk '{print $4}' | grep '^lib/' | cut -d/ -f2 | sort -u | tr '\n' ' ')"
             echo "$apk -> ABI: ${abis}"
-            test "$abis" = "arm64-v8a "
+            # Isi APK harus sesuai namanya, lengkap dengan core dan hev-tun.
+            case "$apk" in *arm64-v8a*) want=arm64-v8a ;; *armeabi-v7a*) want=armeabi-v7a ;; *) echo "ABI tak dikenal"; exit 1 ;; esac
+            test "$abis" = "$want "
+            libs="$(unzip -l "$apk")"
+            for so in libgojni libhev-socks5-tunnel libroottun; do grep -q "lib/$want/$so.so" <<<"$libs"; done
           done
       - name: Upload Artifacts
         uses: actions/upload-artifact@v7

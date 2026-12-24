@@ -239,16 +239,19 @@ object AppUpdateManager {
                 apks.add(asset)
             }
         }
-        if (apks.isEmpty()) return null
-
-        val abis = Build.SUPPORTED_ABIS.orEmpty()
-        for (abi in abis) {
-            val match = apks.firstOrNull { it.optString("name").contains(abi, ignoreCase = true) }
-            if (match != null) return match
-        }
-        return apks.firstOrNull { it.optString("name").contains("universal", ignoreCase = true) }
-            ?: apks.firstOrNull()
+        return apks.getOrNull(pickApkIndex(apks.map { it.optString("name") }, Build.SUPPORTED_ABIS.orEmpty().toList()))
     }
+
+    /** Urutan APK yang cocok untuk HP ini; -1 bila semuanya khusus prosesor lain. */
+    internal fun pickApkIndex(names: List<String>, abis: List<String>): Int {
+        for (abi in abis) {
+            val i = names.indexOfFirst { it.contains(abi, ignoreCase = true) }
+            if (i >= 0) return i
+        }
+        return names.indexOfFirst { name -> KNOWN_ABIS.none { name.contains(it, ignoreCase = true) } }
+    }
+
+    private val KNOWN_ABIS = listOf("arm64-v8a", "armeabi-v7a", "x86")
 
     internal fun isNewerRelease(
         remoteTag: String,
