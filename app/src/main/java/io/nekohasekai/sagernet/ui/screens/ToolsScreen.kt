@@ -604,7 +604,7 @@ fun ToolsScreen(
             title = stringResource(R.string.amier_auto_backup),
             options = AutoBackup.INTERVALS,
             selected = autoBackupDays,
-            label = { stringResource(autoBackupLabel(it)) },
+            label = { context.getString(autoBackupLabel(it)) },
             onSelect = { days ->
                 if (days == 0 || resolveWebDavConfig() != null) {
                     autoBackupDays = days
