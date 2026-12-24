@@ -22,8 +22,8 @@ cut_chars() { python3 -c 'import sys; t=sys.stdin.read(); n=int(sys.argv[1]); pr
 FAIL=0
 send() { # METHOD ARGS... — token tidak pernah dicetak, hanya jawaban Telegram
   local r
-  r=$(curl -sS -X POST "https://api.telegram.org/bot${TG_TOKEN}/$1" "${@:2}") || { echo "Gagal menghubungi Telegram."; FAIL=1; return; }
-  grep -q '"ok":true' <<<"$r" || { echo "Telegram menolak: $r"; FAIL=1; }
+  r=$(curl -sS --connect-timeout 20 --max-time 300 -X POST "https://api.telegram.org/bot${TG_TOKEN}/$1" "${@:2}") || { echo "Gagal menghubungi Telegram."; FAIL=1; return; }
+  if grep -q '"ok":true' <<<"$r"; then echo "$1: ok"; else echo "Telegram menolak: $r"; FAIL=1; fi
 }
 
 small=(); big=(); total=0
