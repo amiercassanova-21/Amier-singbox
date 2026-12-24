@@ -1629,7 +1629,7 @@
     <string name="amier_backup_restore">Cadangkan &amp; pulihkan</string>
     <string name="amier_backup_restore_desc">Simpan atau pulihkan server dan setelan, di HP atau lewat WebDAV</string>
     <string name="amier_ipv6">Aktifkan IPv6</string>
-    <string name="amier_ipv6_desc">Mengizinkan situs memakai IPv6. Nyalakan hanya kalau server dan jaringan Anda mendukung IPv6; mati lebih stabil di kebanyakan jaringan seluler.</string>
+    <string name="amier_ipv6_desc">Mengizinkan situs memakai IPv6. Nyalakan hanya kalau server dan jaringan Anda mendukung IPv6; mati lebih stabil di kebanyakan jaringan seluler, dan IPv6 diblokir sehingga tidak bocor ke luar VPN.</string>
     <string name="amier_bypass_lan">Lewati jaringan lokal</string>
     <string name="amier_bypass_lan_desc">Router, printer, dan perangkat di WiFi yang sama diakses langsung, tidak lewat VPN.</string>
     <string name="amier_mtu">MTU</string>
@@ -1738,6 +1738,14 @@
     <string name="amier_backup_import_desc">Pulihkan dari file cadangan</string>
     <string name="amier_webdav_settings_desc">Server untuk cadangan daring</string>
     <string name="amier_backup_to_webdav_desc">Unggah cadangan ke WebDAV</string>
+    <string name="amier_auto_backup">Cadangan otomatis</string>
+    <string name="amier_auto_backup_desc">Mengunggah cadangan lengkap ke WebDAV dengan sendirinya; 5 terbaru per HP disimpan.</string>
+    <string name="amier_auto_backup_off">Mati</string>
+    <string name="amier_auto_backup_daily">Setiap hari</string>
+    <string name="amier_auto_backup_weekly">Setiap minggu</string>
+    <string name="amier_auto_backup_waiting">Cadangan pertama berjalan begitu ada internet.</string>
+    <string name="amier_auto_backup_ok">Cadangan terakhir berhasil: %1$s</string>
+    <string name="amier_auto_backup_failed">Cadangan terakhir gagal: %1$s (%2$s)</string>
     <string name="amier_restore_webdav_desc">Unduh &amp; pulihkan dari WebDAV</string>
     <string name="amier_settings_desc">Semua setelan sing-box &amp; aplikasi</string>
     <string name="amier_route_desc">Aturan jalur lalu lintas</string>

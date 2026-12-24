@@ -4,7 +4,9 @@ import io.nekohasekai.sagernet.amier.lock.LockedBackup
 import io.nekohasekai.sagernet.amier.lock.LockedProfile
 import android.os.Parcelable
 import android.util.Base64
+import io.nekohasekai.sagernet.Key
 import io.nekohasekai.sagernet.SagerNet
+import io.nekohasekai.sagernet.amier.WebDavFolder
 import io.nekohasekai.sagernet.database.preference.KeyValuePair
 import io.nekohasekai.sagernet.database.preference.PublicDatabase
 import io.nekohasekai.sagernet.fmt.KryoConverters
@@ -269,6 +271,19 @@ object BackupManager {
     }
 
     // --- WebDAV Operations (matching husi-dev PROPFIND / MKCOL / PUT / GET / DELETE) ---
+
+    /** URL folder, nama pengguna, kata sandi; null bila server belum diatur. */
+    fun webDavConfig(): Triple<String, String, String>? {
+        val store = DataStore.configurationStore
+        val server = store.getString(Key.WEBDAV_SERVER, "").orEmpty().trim().trimEnd('/')
+        if (server.isBlank()) return null
+        val path = WebDavFolder.resolve(store.getString(Key.WEBDAV_PATH))
+        return Triple(
+            "$server/$path",
+            store.getString(Key.WEBDAV_USERNAME, "").orEmpty(),
+            store.getString(Key.WEBDAV_PASSWORD, "").orEmpty(),
+        )
+    }
 
     internal fun newWebDavClient(): HTTPClient = Libcore.newHttpClient().apply {
         if (DataStore.serviceState.started) {
