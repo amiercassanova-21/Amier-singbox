@@ -658,8 +658,8 @@
     <string name="onboarding_server_body">Tempel link, pindai kode QR, atau tambahkan langganan di tab Proxy. Mendukung 20+ protokol.</string>
     <string name="onboarding_quota_title">Pantau pemakaian data</string>
     <string name="onboarding_quota_body">Lihat pemakaian harian dan bulanan, pasang batas, dan dapatkan peringatan sebelum kuota habis.</string>
-    <string name="onboarding_stable_title">Selalu di server paling stabil</string>
-    <string name="onboarding_stable_body">Ping Stabil menguji server secara berkala dan pindah sendiri ke yang paling stabil.</string>
+    <string name="onboarding_stable_title">Tetap di server paling stabil</string>
+    <string name="onboarding_stable_body">Pilih mode Ping Stabil, lalu aplikasi menguji server secara berkala dan pindah ke yang paling stabil.</string>
     <string name="onboarding_perm_notif_title">Izinkan notifikasi</string>
     <string name="onboarding_perm_notif_cta">Izinkan notifikasi</string>
     <string name="onboarding_perm_notif_body">Jaga notifikasi status VPN tetap tampil dan terima peringatan koneksi dengan lancar.</string>

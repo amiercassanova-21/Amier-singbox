@@ -773,8 +773,8 @@
     <string name="onboarding_server_body">Paste a link, scan a QR code or add a subscription in the Proxy tab. Supports 20+ protocols.</string>
     <string name="onboarding_quota_title">Keep an eye on your data</string>
     <string name="onboarding_quota_body">See daily and monthly usage, set limits, and get a warning before your quota runs out.</string>
-    <string name="onboarding_stable_title">Always on the most stable server</string>
-    <string name="onboarding_stable_body">Stable Ping tests your servers regularly and switches to the most stable one by itself.</string>
+    <string name="onboarding_stable_title">Stay on the most stable server</string>
+    <string name="onboarding_stable_body">Choose Stable Ping mode and the app tests your servers regularly, then switches to the most stable one.</string>
     <string name="onboarding_perm_notif_title">Allow notifications</string>
     <string name="onboarding_perm_notif_cta">Allow notifications</string>
     <string name="onboarding_perm_notif_body">Keep the VPN status notification visible and receive connection alerts reliably.</string>
