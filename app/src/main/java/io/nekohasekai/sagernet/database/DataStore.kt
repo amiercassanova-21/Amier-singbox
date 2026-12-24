@@ -73,6 +73,10 @@ object DataStore : OnPreferenceDataStoreChangeListener {
     var amierStableMax by configurationStore.int(Key.AMIER_STABLE_MAX) { 10 }
     var amierExpert by configurationStore.boolean("amierExpertMode") { false }
     var amierWifiPause by configurationStore.boolean("amierWifiPause") { false }
+    var amierAutoBackupDays by configurationStore.int("amierAutoBackupDays") { 0 }
+    var amierAutoBackupLast by configurationStore.string("amierAutoBackupLast") { "" }
+    var amierAutoBackupId by configurationStore.string("amierAutoBackupId") { "" }
+    var amierAutoBackupName by configurationStore.string("amierAutoBackupName") { "" }
     var amierExpiryNotified by configurationStore.string("amierExpiryNotified") { "" }
 
     // only in bg process

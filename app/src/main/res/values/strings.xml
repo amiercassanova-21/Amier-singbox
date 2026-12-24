@@ -1781,7 +1781,7 @@
     <string name="amier_backup_restore">Backup &amp; restore</string>
     <string name="amier_backup_restore_desc">Save or restore servers and settings, locally or via WebDAV</string>
     <string name="amier_ipv6">Enable IPv6</string>
-    <string name="amier_ipv6_desc">Lets sites use IPv6. Turn on only if your server and network support it; off is more stable on most mobile networks.</string>
+    <string name="amier_ipv6_desc">Lets sites use IPv6. Turn on only if your server and network support it; off is more stable on most mobile networks, and IPv6 is then blocked so it can\'t leak outside the VPN.</string>
     <string name="amier_bypass_lan">Bypass local network</string>
     <string name="amier_bypass_lan_desc">Router, printer and devices on the same WiFi are reached directly, not through the VPN.</string>
     <string name="amier_mtu">MTU</string>
@@ -1890,6 +1890,14 @@
     <string name="amier_backup_import_desc">Restore from a backup file</string>
     <string name="amier_webdav_settings_desc">Server for online backup</string>
     <string name="amier_backup_to_webdav_desc">Upload a backup to WebDAV</string>
+    <string name="amier_auto_backup">Automatic backup</string>
+    <string name="amier_auto_backup_desc">Uploads a full backup to WebDAV by itself; the 5 newest per phone are kept.</string>
+    <string name="amier_auto_backup_off">Off</string>
+    <string name="amier_auto_backup_daily">Every day</string>
+    <string name="amier_auto_backup_weekly">Every week</string>
+    <string name="amier_auto_backup_waiting">The first backup runs as soon as there is internet.</string>
+    <string name="amier_auto_backup_ok">Last backup succeeded: %1$s</string>
+    <string name="amier_auto_backup_failed">Last backup failed: %1$s (%2$s)</string>
     <string name="amier_restore_webdav_desc">Download &amp; restore from WebDAV</string>
     <string name="amier_settings_desc">All sing-box &amp; app settings</string>
     <string name="amier_route_desc">Rules for where traffic goes</string>

@@ -1,6 +1,14 @@
 package io.nekohasekai.sagernet.ui.screens
 
-import io.nekohasekai.sagernet.amier.WebDavFolder
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
+import io.nekohasekai.sagernet.ui.settings.OptionDialog
+import io.nekohasekai.sagernet.amier.backup.AutoBackup
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.material.icons.rounded.Schedule
+import android.text.format.DateUtils
+import android.content.Context
 import android.app.Activity
 import android.content.Intent
 import android.text.format.Formatter
@@ -105,6 +113,27 @@ private enum class WebDAVListMode {
     DELETE,
 }
 
+private fun autoBackupLabel(days: Int): Int = when (days) {
+    1 -> R.string.amier_auto_backup_daily
+    7 -> R.string.amier_auto_backup_weekly
+    else -> R.string.amier_auto_backup_off
+}
+
+private fun autoBackupSummary(context: Context, days: Int, last: AutoBackup.Last?): String {
+    if (days == 0) return context.getString(R.string.amier_auto_backup_desc)
+    if (last == null) return context.getString(R.string.amier_auto_backup_waiting)
+    val time = DateUtils.formatDateTime(
+        context,
+        last.time,
+        DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME or DateUtils.FORMAT_ABBREV_MONTH,
+    )
+    return if (last.error == null) {
+        context.getString(R.string.amier_auto_backup_ok, time)
+    } else {
+        context.getString(R.string.amier_auto_backup_failed, time, last.error)
+    }
+}
+
 @Composable
 fun ToolsScreen(
     onBack: () -> Unit,
@@ -125,6 +154,17 @@ fun ToolsScreen(
 
     var webDavListMode by remember { mutableStateOf<WebDAVListMode?>(null) }
     var webDavEntries by remember { mutableStateOf<List<BackupManager.WebDAVEntry>>(emptyList()) }
+
+    var autoBackupDays by remember { mutableIntStateOf(AutoBackup.validInterval(DataStore.amierAutoBackupDays)) }
+    var autoBackupLast by remember { mutableStateOf(AutoBackup.parseLast(DataStore.amierAutoBackupLast)) }
+    var showAutoBackup by remember { mutableStateOf(false) }
+    // Cadangan berjalan di proses lain; segarkan hasilnya selagi layar terbuka.
+    LaunchedEffect(autoBackupDays) {
+        while (autoBackupDays > 0) {
+            delay(2000)
+            autoBackupLast = withContext(Dispatchers.IO) { AutoBackup.parseLast(DataStore.amierAutoBackupLast) }
+        }
+    }
 
     val hasExportSelection = backupGroups || backupRules || backupSettings
 
@@ -220,17 +260,8 @@ fun ToolsScreen(
         }
     }
 
-    fun resolveWebDavConfig(): Triple<String, String, String>? {
-        val server = DataStore.configurationStore.getString(Key.WEBDAV_SERVER, "").orEmpty().trim().trimEnd('/')
-        if (server.isBlank()) {
-            onShowMessage("WebDAV server URL is empty")
-            return null
-        }
-        val path = WebDavFolder.resolve(DataStore.configurationStore.getString(Key.WEBDAV_PATH))
-        val user = DataStore.configurationStore.getString(Key.WEBDAV_USERNAME, "").orEmpty()
-        val pass = DataStore.configurationStore.getString(Key.WEBDAV_PASSWORD, "").orEmpty()
-        return Triple("$server/$path", user, pass)
-    }
+    fun resolveWebDavConfig(): Triple<String, String, String>? = BackupManager.webDavConfig()
+        ?: null.also { onShowMessage(context.getString(R.string.webdav_server_empty)) }
 
     fun uploadToWebDav() {
         if (!hasExportSelection) return
@@ -541,6 +572,13 @@ fun ToolsScreen(
                                         onClick = { uploadToWebDav() },
                                     )
                                     PrefActionRow(
+                                        title = stringResource(R.string.amier_auto_backup) +
+                                            " · " + stringResource(autoBackupLabel(autoBackupDays)),
+                                        summary = autoBackupSummary(context, autoBackupDays, autoBackupLast),
+                                        icon = Icons.Rounded.Schedule,
+                                        onClick = { showAutoBackup = true },
+                                    )
+                                    PrefActionRow(
                                         title = stringResource(R.string.restore_from_webdav),
                                         icon = Icons.Rounded.CloudDownload,
                                         enabled = !busy,
@@ -560,6 +598,30 @@ fun ToolsScreen(
                 }
             }
         }
+    }
+
+    if (showAutoBackup) {
+        OptionDialog(
+            icon = Icons.Rounded.Schedule,
+            title = stringResource(R.string.amier_auto_backup),
+            options = AutoBackup.INTERVALS,
+            selected = autoBackupDays,
+            label = { context.getString(autoBackupLabel(it)) },
+            onSelect = { autoBackupDays = it },
+            // Dialog memanggil onSelect di setiap ketukan; jadwal hanya dipasang ulang bila pilihan akhirnya berubah.
+            onDismiss = {
+                showAutoBackup = false
+                val saved = AutoBackup.validInterval(DataStore.amierAutoBackupDays)
+                if (autoBackupDays != saved) {
+                    if (autoBackupDays == 0 || resolveWebDavConfig() != null) {
+                        DataStore.amierAutoBackupDays = autoBackupDays
+                        AutoBackup.reschedule()
+                    } else {
+                        autoBackupDays = saved
+                    }
+                }
+            },
+        )
     }
 
     webDavListMode?.let { mode ->

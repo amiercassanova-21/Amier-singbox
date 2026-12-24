@@ -4,7 +4,10 @@ import io.nekohasekai.sagernet.amier.lock.LockedBackup
 import io.nekohasekai.sagernet.amier.lock.LockedProfile
 import android.os.Parcelable
 import android.util.Base64
+import io.nekohasekai.sagernet.Key
 import io.nekohasekai.sagernet.SagerNet
+import io.nekohasekai.sagernet.amier.WebDavFolder
+import io.nekohasekai.sagernet.amier.backup.AutoBackup
 import io.nekohasekai.sagernet.database.preference.KeyValuePair
 import io.nekohasekai.sagernet.database.preference.PublicDatabase
 import io.nekohasekai.sagernet.fmt.KryoConverters
@@ -117,7 +120,7 @@ object BackupManager {
                 )
             }
             if (backupSettings) {
-                put("settings", exportSettingsJson(PublicDatabase.kvPairDao.all()))
+                put("settings", exportSettingsJson(PublicDatabase.kvPairDao.all().filterNot(::isLocalSetting)))
             }
         }
         return root.toString(2)
@@ -203,6 +206,8 @@ object BackupManager {
         )
     }
 
+    internal fun isLocalSetting(pair: KeyValuePair) = pair.key.startsWith(AutoBackup.LOCAL_KEY_PREFIX)
+
     suspend fun restoreBackup(
         payload: BackupPayload,
         restoreGroupsAndConfig: Boolean,
@@ -214,9 +219,11 @@ object BackupManager {
         }
 
         if (restoreSettings && payload.settings != null) {
+            // Amier: jadwal cadangan otomatis tetap milik HP ini.
+            val settings = payload.settings.filterNot(::isLocalSetting) + PublicDatabase.kvPairDao.all().filter(::isLocalSetting)
             PublicDatabase.kvPairDao.reset()
-            if (payload.settings.isNotEmpty()) {
-                PublicDatabase.kvPairDao.insert(payload.settings)
+            if (settings.isNotEmpty()) {
+                PublicDatabase.kvPairDao.insert(settings)
             }
             Appearance.reload(broadcast = true)
         }
@@ -269,6 +276,19 @@ object BackupManager {
     }
 
     // --- WebDAV Operations (matching husi-dev PROPFIND / MKCOL / PUT / GET / DELETE) ---
+
+    /** URL folder, nama pengguna, kata sandi; null bila server belum diatur. */
+    fun webDavConfig(): Triple<String, String, String>? {
+        val store = DataStore.configurationStore
+        val server = store.getString(Key.WEBDAV_SERVER, "").orEmpty().trim().trimEnd('/')
+        if (server.isBlank()) return null
+        val path = WebDavFolder.resolve(store.getString(Key.WEBDAV_PATH))
+        return Triple(
+            "$server/$path",
+            store.getString(Key.WEBDAV_USERNAME, "").orEmpty(),
+            store.getString(Key.WEBDAV_PASSWORD, "").orEmpty(),
+        )
+    }
 
     internal fun newWebDavClient(): HTTPClient = Libcore.newHttpClient().apply {
         if (DataStore.serviceState.started) {
