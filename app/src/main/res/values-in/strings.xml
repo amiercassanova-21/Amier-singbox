@@ -1639,6 +1639,7 @@
     <string name="amier_expert_desc">Tampilkan setelan dan alat teknis (untuk pengguna berpengalaman).</string>
     <string name="amier_advanced_expert">Setelan lanjutan</string>
     <string name="amier_advanced_expert_desc">Semua setelan teknis sing-box: DNS, TUN, routing, cache, log</string>
+    <string name="amier_about_dev">Admin / pengembang</string>
     <string name="amier_about_fork">Berbasis</string>
     <string name="amier_about_hl_title">Fitur Amier</string>
     <string name="amier_about_hl_desc">Kuota harian/bulanan, Ping Stabil, config terkunci, dan berbagi hotspot.</string>

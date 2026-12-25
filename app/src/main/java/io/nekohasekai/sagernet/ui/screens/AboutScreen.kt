@@ -6,6 +6,8 @@
 
 package io.nekohasekai.sagernet.ui.screens
 
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloat
@@ -50,6 +52,7 @@ import androidx.compose.material.icons.filled.Update
 import androidx.compose.material.icons.filled.Update
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Router
+import androidx.compose.material.icons.filled.SupportAgent
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import io.nekohasekai.sagernet.ui.theme.Icon
@@ -115,6 +118,7 @@ import io.nekohasekai.sagernet.database.DataStore
 import io.nekohasekai.sagernet.ui.components.preferences.rememberComposePreferenceStore
 
 private const val REPO_URL = "https://github.com/amiercassanova-21/Amier-singbox"
+private const val DEV_CONTACT = "kang_rebahan"
 private const val MEOWBOX_URL = "https://github.com/HatsuneMikuUwU/MeowBox"
 private const val UPSTREAM_URL = "https://github.com/MatsuriDayo/NekoBoxForAndroid"
 
@@ -217,6 +221,19 @@ fun AboutScreen(
                         }
                         checkingUpdate = false
                     }
+                },
+            ),
+        )
+        add(
+            AboutLink(
+                icon = Icons.Filled.SupportAgent,
+                title = stringResource(R.string.amier_about_dev),
+                subtitle = "Telegram · @$DEV_CONTACT",
+                onClick = {
+                    // Langsung ke aplikasi Telegram bila terpasang; selain itu lewat peramban.
+                    val url = "https://t.me/$DEV_CONTACT"
+                    runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
+                        .onFailure { context.launchCustomTab(url) }
                 },
             ),
         )

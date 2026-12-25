@@ -1791,6 +1791,7 @@
     <string name="amier_expert_desc">Show technical settings and tools (for experienced users).</string>
     <string name="amier_advanced_expert">Advanced settings</string>
     <string name="amier_advanced_expert_desc">All technical sing-box settings: DNS, TUN, routing, cache, logs</string>
+    <string name="amier_about_dev">Admin / developer</string>
     <string name="amier_about_fork">Based on</string>
     <string name="amier_about_hl_title">Amier features</string>
     <string name="amier_about_hl_desc">Daily/monthly quota, Stable Ping, locked configs and hotspot sharing.</string>
