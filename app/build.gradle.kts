@@ -65,6 +65,7 @@ android {
     }
     androidResources {
         generateLocaleConfig = true
+        if (System.getenv("UKUR_LOCALE") == "1") localeFilters += listOf("en", "in")
     }
 }
 

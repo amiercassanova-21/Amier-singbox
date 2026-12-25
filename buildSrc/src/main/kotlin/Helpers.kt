@@ -152,7 +152,7 @@ fun Project.setupApp() {
             getByName("release") {
                 proguardFiles(
                     getDefaultProguardFile("proguard-android-optimize.txt"),
-                    file("proguard-rules.pro"),
+                    file(if (System.getenv("UKUR_R8") == "1") "proguard-new.pro" else "proguard-rules.pro"),
                 )
             }
         }
