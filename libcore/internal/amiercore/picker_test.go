@@ -264,3 +264,23 @@ func TestSwitchPercentIsConfigurable(t *testing.T) {
 		t.Fatal("5 % limit should switch")
 	}
 }
+
+func TestBestAndStillBetter(t *testing.T) {
+	setup(t)
+	fill("a", 100, 100, 100)
+	fill("b", 300, 300, 60) // one lucky ping
+	fill("c", 50, 50)       // too few
+	if g := Best(ModeLowest, "a,b,c"); g != "b" {
+		t.Fatalf("got %q", g)
+	}
+	if !StillBetter(ModeLowest, "b", "a") {
+		t.Fatal("60 vs 100 should be better")
+	}
+	Record("b", 300)
+	if StillBetter(ModeLowest, "b", "a") {
+		t.Fatal("300 vs 100 must not be better")
+	}
+	if g := Best(ModeStable, "c"); g != "" {
+		t.Fatalf("got %q", g)
+	}
+}

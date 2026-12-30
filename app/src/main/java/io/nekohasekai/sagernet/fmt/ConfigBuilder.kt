@@ -437,7 +437,7 @@ fun buildConfig(
                     return existingTag
                 }
                 val members = psBean.resolveMembers(entity.id)
-                val memberTags = members.map { m -> m.id to buildChain(m.id, m) }
+                val memberTags = members.map { m -> m to buildChain(m.id, m) }
                 val setTag = readableTag(psBean.displayName())
                 // Amier: grup otomatis memakai mesin sendiri; ekspor & tes tetap memakai jenis bawaan sing-box.
                 val setOutbound = if (memberTags.isNotEmpty() && !forTest && !forExport && entity.id == DataStore.amierAutoProxy) {

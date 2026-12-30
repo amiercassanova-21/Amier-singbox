@@ -193,6 +193,13 @@ func (b *Balancer) ApplyProbe(index int, ms int64) {
 	b.applyProbeResultLocked(be, ms, time.Now())
 }
 
+// DropProbe ends a probe asked for by OnPassiveFail without using its result.
+func (b *Balancer) DropProbe(index int) {
+	b.stateMu.Lock()
+	b.backends[index].probing = false
+	b.stateMu.Unlock()
+}
+
 // ApplyRound records one probe of every server, in order.
 func (b *Balancer) ApplyRound(results []int64) { b.applyRoundResults(results, time.Now()) }
 

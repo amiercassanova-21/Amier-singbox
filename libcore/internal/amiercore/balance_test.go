@@ -295,6 +295,10 @@ func TestPassiveFailDegradesAndAsksForOneProbe(t *testing.T) {
 	if b.backends[0].status != HealthDegraded || b.AllHealthy() {
 		t.Fatalf("status %s", b.backends[0].status)
 	}
+	b.DropProbe(0) // phone signal lost: the server is not blamed
+	if b.backends[0].consecFail != 0 || b.backends[0].probing {
+		t.Fatalf("%+v", b.backends[0])
+	}
 	b.ApplyProbe(0, -1)
 	b.ApplyProbe(0, -1)
 	if b.backends[0].status != HealthDead {

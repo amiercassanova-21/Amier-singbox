@@ -27,6 +27,9 @@ interface PingRowDao {
     @Query("INSERT OR REPLACE INTO amier_ping(profileId, history, score, label) VALUES(:profileId, :history, :score, :label)")
     fun put(profileId: Long, history: String, score: Int, label: String)
 
+    @Query("DELETE FROM amier_ping WHERE profileId NOT IN (SELECT id FROM proxy_entities)")
+    fun deleteOrphans()
+
     @Query("DELETE FROM amier_ping")
     fun reset()
 }

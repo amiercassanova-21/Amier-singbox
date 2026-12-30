@@ -2,6 +2,7 @@ package io.nekohasekai.sagernet.amier.proxy
 
 import io.nekohasekai.sagernet.CONNECTION_TEST_URL
 import io.nekohasekai.sagernet.database.DataStore
+import io.nekohasekai.sagernet.database.ProxyEntity
 import io.nekohasekai.sagernet.database.SagerDatabase
 import io.nekohasekai.sagernet.fmt.internal.ProxySetBean
 import moe.matsuri.nb4a.SingBoxOptions
@@ -14,9 +15,14 @@ object AutoPick {
     const val TYPE = "amier-auto"
     val BALANCE_SIZES = listOf(3, 5, 10)
 
-    /** [members]: id akun → tag outbound. */
-    fun outbound(bean: ProxySetBean, members: List<Pair<Long, String>>): SingBoxOptions.Outbound {
-        val histories = SagerDatabase.pingRowDao.all().associate { it.profileId to it.history }
+    /** [tags]: akun → tag outbound. */
+    fun outbound(bean: ProxySetBean, tags: List<Pair<ProxyEntity, String>>): SingBoxOptions.Outbound {
+        SagerDatabase.pingRowDao.deleteOrphans()
+        val stored = SagerDatabase.pingRowDao.all().associate { it.profileId to it.history }
+        val pings = tags.associate { (e, _) -> e.id to if (e.status == 1) e.ping else null }
+        val histories = tags.associate { (e, _) -> e.id to startHistory(stored[e.id], pings[e.id]) }
+        // Akun dengan ping terkecil diuji lebih dulu; penting bila akunnya ratusan.
+        val members = tags.map { (e, tag) -> e.id to tag }.sortedBy { pings[it.first] ?: Int.MAX_VALUE }
         return SingBoxOptions.Outbound().apply {
             type = TYPE
             _hack_config_map.putAll(
@@ -37,6 +43,9 @@ object AutoPick {
     }
 
     // ---------- fungsi murni (diuji) ----------
+
+    /** Riwayat awal: yang tersimpan, atau hasil tes terakhir dari sebelum riwayat ada. */
+    fun startHistory(stored: String?, lastPing: Int?): String = stored?.takeIf { it.isNotEmpty() } ?: lastPing?.toString().orEmpty()
 
     /** Nama mode di inti untuk jenis ProxySet yang disimpan [autoSetSpec]. */
     fun mode(management: Int): String = when (management) {

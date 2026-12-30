@@ -169,6 +169,7 @@ fun ProxyScreen(
                 delay(250)
             }
             val result = withContext(Dispatchers.IO) {
+                AmierAutoGroup.migrateStablePing()
                 val auto = AmierAutoGroup.entity()
                 val autoGroup = auto?.groupId
                 val all = SagerDatabase.groupDao.allGroups().filter { it.id != autoGroup }

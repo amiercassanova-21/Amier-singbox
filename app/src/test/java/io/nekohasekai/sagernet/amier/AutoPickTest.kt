@@ -3,6 +3,7 @@ package io.nekohasekai.sagernet.amier
 import io.nekohasekai.sagernet.amier.proxy.AutoPick
 import io.nekohasekai.sagernet.amier.proxy.PingHistory
 import io.nekohasekai.sagernet.amier.proxy.PingLabel
+import io.nekohasekai.sagernet.bg.proto.TrafficUpdater
 import io.nekohasekai.sagernet.fmt.internal.ProxySetBean
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -54,6 +55,22 @@ class AutoPickTest {
         assertEquals(3, options("balance", max = 3)["max_members"])
         assertEquals(10, options("balance", max = 99)["max_members"])
         assertNull(options("balance")["current"])
+    }
+
+    @Test fun riwayatAwal() {
+        assertEquals("50,60", AutoPick.startHistory("50,60", 70))
+        assertEquals("70", AutoPick.startHistory(null, 70))
+        assertEquals("", AutoPick.startHistory("", null))
+    }
+
+    // Trafik grup tampil di akun yang dipakai, tetapi total sesi tidak terhitung dua kali.
+    @Test fun trafikGrupUntukAkunAktif() {
+        val item = TrafficUpdater.TrafficLooperData(tag = "a", rx = 100, tx = 10, rxBase = 100, txBase = 10)
+        item.creditFromSet(rx = 50, tx = 5)
+        assertEquals(150L, item.rx)
+        assertEquals(0L, item.rx - item.rxBase)
+        assertEquals(0L, item.tx - item.txBase)
+        assertTrue(item.hasTrafficDelta)
     }
 
     @Test fun akunAktif() {

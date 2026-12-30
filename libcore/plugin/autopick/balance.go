@@ -117,11 +117,17 @@ func (b *Balance) failed(index int) {
 		return
 	}
 	go func() {
-		ms := b.probe(index)
-		if b.ctx.Err() != nil {
+		// Another server is tested along: when both fail, the phone's signal is the likely cause.
+		indexes := []int{index}
+		if len(b.members) > 1 {
+			indexes = append(indexes, (index+1+int(b.connections.Load())%(len(b.members)-1))%len(b.members))
+		}
+		results, ok := b.probeAll(indexes)
+		if !ok || (results[0] < 0 && len(results) > 1 && results[1] < 0) {
+			b.balancer.DropProbe(index)
 			return
 		}
-		b.balancer.ApplyProbe(index, ms)
+		b.balancer.ApplyProbe(index, results[0])
 		b.save(b.members[index].id)
 	}()
 }
@@ -239,6 +245,15 @@ func (c *balancedConn) Close() error {
 		}
 	})
 	return c.Conn.Close()
+}
+
+// CloseWrite keeps the download going after the app finished sending; without it the router would
+// close the whole connection.
+func (c *balancedConn) CloseWrite() error {
+	if writer, ok := N.UnwrapWriteCloser(c.Conn); ok {
+		return writer.CloseWrite()
+	}
+	return c.Close()
 }
 
 func (c *balancedConn) Upstream() any { return c.Conn }

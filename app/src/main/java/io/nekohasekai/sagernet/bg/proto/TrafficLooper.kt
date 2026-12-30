@@ -5,6 +5,7 @@ import io.nekohasekai.sagernet.aidl.TrafficData
 import io.nekohasekai.sagernet.aidl.TrafficDataBatch
 import io.nekohasekai.sagernet.SagerNet
 import io.nekohasekai.sagernet.amier.hotspot.AmierHotspot
+import io.nekohasekai.sagernet.amier.proxy.AutoPick
 import io.nekohasekai.sagernet.amier.usage.UsageRecorder
 import io.nekohasekai.sagernet.amier.usage.recordIntervalMs
 import io.nekohasekai.sagernet.bg.BaseService
@@ -210,9 +211,7 @@ class TrafficLooper(
                                 ignore = proxy.config.selectorGroupId >= 0L,
                             )
                             idMap[ent.id] = item
-                            if (ent.id !in proxy.config.proxySetMembers) {
-                                tagMap[tag] = item
-                            }
+                            tagMap[tag] = item
                             Logs.d("traffic count $tag to ${ent.id}")
                         }
                     }
@@ -230,26 +229,12 @@ class TrafficLooper(
                 trafficUpdater!!.updateAll()
                 currentCoroutineContext().ensureActive()
 
-                if (proxy.config.proxySetMembers.isNotEmpty()) {
-                    proxy.config.proxySetMembers.forEach { (setId, memberIds) ->
-                        val setItem = idMap[setId] ?: return@forEach
-                        var addRx = 0L
-                        var addTx = 0L
-                        memberIds.forEach { memberId ->
-                            val memberItem = idMap[memberId] ?: return@forEach
-                            if (memberItem.hasTrafficDelta) {
-                                addRx += memberItem.rxDelta
-                                addTx += memberItem.txDelta
-                            }
-                        }
-                        if (addRx > 0L || addTx > 0L) {
-                            setItem.rx += addRx
-                            setItem.tx += addTx
-                            setItem.rxDelta += addRx
-                            setItem.txDelta += addTx
-                            setItem.hasTrafficDelta = true
-                        }
-                    }
+                // Amier: inti menghitung trafik atas nama grupnya. Best Ping & Ping Stabil memakai satu akun
+                // pada satu waktu, jadi angkanya juga dicatat untuk akun itu (tanpa menambah total).
+                proxy.config.proxySetMembers[DataStore.amierAutoProxy]?.let { memberIds ->
+                    val setItem = idMap[DataStore.amierAutoProxy]?.takeIf { it.hasTrafficDelta } ?: return@let
+                    val active = AutoPick.activeIds(DataStore.amierAutoActive).singleOrNull()?.takeIf { it in memberIds }
+                    idMap[active ?: return@let]?.creditFromSet(setItem.rxDelta, setItem.txDelta)
                 }
 
                 // add all non-bypass to "main"

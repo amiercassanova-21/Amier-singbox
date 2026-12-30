@@ -151,7 +151,7 @@ func (g *group) ids() []string {
 	return ids
 }
 
-// asleep: the phone dozes or has no network, so a failed test would say nothing about the server.
+// asleep: the phone dozes, so a failed test would say nothing about the server.
 func (g *group) asleep() bool {
 	return g.pause != nil && (g.pause.IsDevicePaused() || g.pause.IsNetworkPaused())
 }

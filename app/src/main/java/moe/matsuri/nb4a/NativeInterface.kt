@@ -1,6 +1,7 @@
 package moe.matsuri.nb4a
 
 import io.nekohasekai.sagernet.amier.proxy.PingHistory
+import io.nekohasekai.sagernet.amier.proxy.SelectMode
 import io.nekohasekai.sagernet.amier.proxy.AutoPick
 import android.os.PowerManager
 import android.content.Context
@@ -205,17 +206,21 @@ class NativeInterface :
 
     override fun pick_IsScreenOn(): Boolean = app.getSystemService(PowerManager::class.java)?.isInteractive != false
 
+    // Galat basis data (mis. sedang dipakai proses layar) tidak boleh merembet ke inti dan mematikan VPN.
     override fun pick_OnPing(id: String, history: String, score: Int, label: String) {
-        val profileId = id.toLongOrNull() ?: return
-        SagerDatabase.pingRowDao.put(profileId, history, score, label)
-        val ms = PingHistory.last(history) ?: return
-        SagerDatabase.proxyDao.updateTestResult(profileId, if (ms >= 0) 1 else 2, ms.coerceAtLeast(0), null)
+        runCatching {
+            val profileId = id.toLongOrNull() ?: return
+            SagerDatabase.pingRowDao.put(profileId, history, score, label)
+            val ms = PingHistory.last(history) ?: return
+            SagerDatabase.proxyDao.updateTestResult(profileId, if (ms >= 0) 1 else 2, ms.coerceAtLeast(0), null)
+        }.onFailure { Logs.w(it) }
     }
 
     override fun pick_OnActive(ids: String, reason: String) {
-        DataStore.amierAutoActive = ids
-        val active = AutoPick.activeIds(ids).singleOrNull() ?: return
+        runCatching { DataStore.amierAutoActive = ids }.onFailure { Logs.w(it) }
         // Best Ping / Ping Stabil: tampilkan akun yang benar-benar dipakai di notifikasi.
+        if (DataStore.amierSelectMode == SelectMode.LOAD_BALANCE.ordinal) return
+        val active = AutoPick.activeIds(ids).singleOrNull() ?: return
         DataStore.baseService?.apply {
             runOnDefaultDispatcher {
                 val ent = SagerDatabase.proxyDao.getById(active) ?: return@runOnDefaultDispatcher

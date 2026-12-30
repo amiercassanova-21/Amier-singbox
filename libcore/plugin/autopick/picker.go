@@ -20,7 +20,7 @@ import (
 )
 
 const (
-	activeFirstDelay  = 5 * time.Second
+	activeFirstDelay  = time.Second
 	activeScreenOn    = 10 * time.Second
 	activeScreenOff   = 30 * time.Second
 	activeRetry       = 2 * time.Second // after a failure, and the shortest gap between two tests
@@ -29,8 +29,9 @@ const (
 	warmUpRounds      = 3
 	defaultBackupGap  = 3 * time.Minute
 	defaultBackups    = 6
-	maxSwitchAttempts = 3
-	rescueCount       = 5
+	failuresToReplace = 2
+	rescueCount       = 5 // servers tested at once when the active one is down
+	rescueBest        = 3 // of which: the best known
 )
 
 var (
@@ -46,6 +47,7 @@ type Picker struct {
 	active     atomic.Int64
 	connection *interrupt.Group
 	cursor     int // next backup server; used by backupLoop only
+	rescued    int // where the next rescue starts; used by activeLoop only
 }
 
 func newPicker(tag string, group *group) *Picker {
@@ -86,7 +88,7 @@ func (p *Picker) activeLoop() {
 	if !p.sleep(activeFirstDelay) {
 		return
 	}
-	failures := 0
+	failures := 0 // results held back until it is known whether the server or the phone's signal failed
 	for {
 		started := time.Now()
 		if !p.asleep() {
@@ -95,14 +97,23 @@ func (p *Picker) activeLoop() {
 			if p.ctx.Err() != nil {
 				return
 			}
-			if !p.asleep() {
+			switch {
+			case p.asleep():
+			case ms >= 0:
+				if failures == 1 { // a short hiccup of this server; longer ones were blamed on the signal
+					p.record(index, -1)
+				}
+				failures = 0
 				p.record(index, ms)
-				if ms < 0 {
-					failures++
-				} else {
+				p.considerBetter()
+			default:
+				failures++
+				if failures >= failuresToReplace && p.replaceFailed(index, failures) {
 					failures = 0
 				}
-				p.decide()
+			}
+			if p.ctx.Err() != nil {
+				return
 			}
 		}
 		interval := activeScreenOff
@@ -120,80 +131,66 @@ func (p *Picker) activeLoop() {
 	}
 }
 
-// decide switches to another server when amiercore says so. The new server is always tested first:
-// when it fails too, the phone's own signal is the likely cause.
-func (p *Picker) decide() {
-	ids := p.ids()
-	active := ids[p.active.Load()]
-	candidates := slices.DeleteFunc(slices.Clone(ids), func(id string) bool { return id == active })
-	var failed []int
-	for range maxSwitchAttempts {
-		decision := amiercore.Decide(p.options.Mode, active, strings.Join(candidates, ","))
-		if !decision.Switch {
-			break
-		}
-		target := slices.Index(ids, decision.Target)
-		ms := p.probe(target)
-		if p.ctx.Err() != nil || p.asleep() {
-			return
-		}
-		if ms >= 0 {
-			p.record(target, ms)
-			p.recordFailures(failed)
-			p.switchTo(target, decision.Reason)
-			return
-		}
-		if decision.Reason != amiercore.ReasonActiveFailed {
-			p.record(target, -1)
-			amiercore.ClearSwitchCooldown()
-			return
-		}
-		failed = append(failed, target)
-		candidates = slices.DeleteFunc(candidates, func(id string) bool { return id == decision.Target })
-	}
-	if amiercore.Failing(active) {
-		p.rescue(candidates, failed)
-	}
+func (p *Picker) candidates(active int) []string {
+	return slices.Delete(p.ids(), active, active+1)
 }
 
-// rescue looks for any working server when the active one is down and no tested server is usable.
-func (p *Picker) rescue(candidates []string, failed []int) {
+// considerBetter switches when amiercore finds a clearly better server and a fresh test agrees.
+func (p *Picker) considerBetter() {
+	index := int(p.active.Load())
 	ids := p.ids()
+	decision := amiercore.Decide(p.options.Mode, ids[index], strings.Join(p.candidates(index), ","))
+	if !decision.Switch {
+		return
+	}
+	target := slices.Index(ids, decision.Target)
+	ms := p.probe(target)
+	if p.ctx.Err() != nil || p.asleep() {
+		return
+	}
+	p.record(target, ms)
+	if ms < 0 || !amiercore.StillBetter(p.options.Mode, ids[target], ids[index]) {
+		amiercore.ClearSwitchCooldown()
+		return
+	}
+	p.switchTo(target, decision.Reason)
+}
+
+// replaceFailed looks for a working server: the best known ones first, then a few others. When
+// nothing answers, the phone's own signal is the likely cause and no result is recorded.
+func (p *Picker) replaceFailed(index int, failures int) bool {
+	ids := p.ids()
+	left := p.candidates(index)
 	var indexes []int
-	for n := range candidates {
-		// Start somewhere else each time, so a long list is not always tried from the top.
-		id := candidates[(n+int(time.Now().Unix()))%len(candidates)]
-		if index := slices.Index(ids, id); !slices.Contains(indexes, index) {
-			indexes = append(indexes, index)
-		}
-		if len(indexes) == rescueCount {
+	for range rescueBest {
+		best := amiercore.Best(p.options.Mode, strings.Join(left, ","))
+		if best == "" {
 			break
 		}
+		indexes = append(indexes, slices.Index(ids, best))
+		left = slices.DeleteFunc(left, func(id string) bool { return id == best })
 	}
+	for n := 0; n < len(left) && len(indexes) < rescueCount; n++ {
+		indexes = append(indexes, slices.Index(ids, left[(p.rescued+n)%len(left)]))
+	}
+	p.rescued += rescueCount - rescueBest
 	results, ok := p.probeAll(indexes)
 	if !ok {
-		return
+		return false
 	}
-	best := -1
-	for n, ms := range results {
-		if ms >= 0 && (best < 0 || ms < results[best]) {
-			best = n
-		}
+	// indexes is ordered best first, so take the first that answers.
+	found := slices.IndexFunc(results, func(ms int64) bool { return ms >= 0 })
+	if found < 0 {
+		return false
 	}
-	if best < 0 {
-		return
-	}
-	for n, index := range indexes {
-		p.record(index, results[n])
-	}
-	p.recordFailures(failed)
-	p.switchTo(indexes[best], amiercore.ReasonActiveFailed)
-}
-
-func (p *Picker) recordFailures(indexes []int) {
-	for _, index := range indexes {
+	for range failures {
 		p.record(index, -1)
 	}
+	for n, tested := range indexes {
+		p.record(tested, results[n])
+	}
+	p.switchTo(indexes[found], amiercore.ReasonActiveFailed)
+	return true
 }
 
 func (p *Picker) switchTo(index int, reason string) {

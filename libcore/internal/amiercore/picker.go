@@ -192,8 +192,16 @@ func PickBest(mode, current, candidates string) string {
 	return current
 }
 
-// Failing reports whether the newest results of a server are all failures (it should be replaced).
-func Failing(guid string) bool { return failedTail(snapshot(guid), activeFailLimit) }
+// Best returns the best usable candidate, "" when none has enough good results.
+func Best(mode, candidates string) string {
+	best, _ := bestCandidate(mode, "", candidates)
+	return best
+}
+
+// StillBetter compares again after a fresh result of the candidate: one lucky old ping must not win.
+func StillBetter(mode, candidate, active string) bool {
+	return better(mode, snapshot(candidate), snapshot(active))
+}
 
 // NeedsSamples reports whether a server has too few results to be compared yet.
 func NeedsSamples(guid string) bool { return len(snapshot(guid)) < minCandidateSamples }

@@ -43,6 +43,10 @@ runs:
       if: steps.cache.outputs.cache-hit != 'true'
       shell: bash
       run: bash buildScript/lib/core.sh
+    - name: Test server picker
+      if: steps.cache.outputs.cache-hit != 'true'
+      shell: bash
+      run: cd libcore && go test -race -ldflags=-checklinkname=0 ./internal/amiercore ./plugin/autopick
     - name: Upload LibCore Artifact
       uses: actions/upload-artifact@v7
       with:

@@ -20,6 +20,7 @@ object AmierAutoGroup {
 
     // Satu apply pada satu waktu: mencegah grup "Amier Otomatis" ganda.
     private val lock = Mutex()
+    private val migration = Mutex()
 
     /** Entitas ProxySet internal bila sudah ada. Panggil dari luar thread utama. */
     fun entity(): ProxyEntity? = SagerDatabase.proxyDao.getById(DataStore.amierAutoProxy)
@@ -38,8 +39,8 @@ object AmierAutoGroup {
     }
 
     /** Sekali setelah pembaruan: dulu Ping Stabil langsung mengganti akun terpilih, sekarang memakai grup ini. */
-    suspend fun migrateStablePing() {
-        if (DataStore.amierPickMigrated) return
+    suspend fun migrateStablePing() = migration.withLock {
+        if (DataStore.amierPickMigrated) return@withLock
         if (DataStore.amierSelectMode == SelectMode.STABLE_PING.ordinal) {
             val autoGroup = groupId()
             val groups = SagerDatabase.groupDao.allGroups().map { it.id }.filter { it != autoGroup }
@@ -80,6 +81,8 @@ object AmierAutoGroup {
                 ProfileManager.updateProfile(existing)
                 existing.id
             }
+            // Mulai dari akun yang dipakai sebelumnya sampai hasil ping menunjuk yang lain.
+            if (before != id && before != 0L) DataStore.amierAutoActive = before.toString()
             DataStore.selectedProxy = id
         }
         val after = DataStore.selectedProxy
