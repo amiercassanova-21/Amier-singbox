@@ -80,7 +80,7 @@ func (b *Balance) healthLoop() {
 	seen := int64(-1)
 	for {
 		total := b.connections.Load()
-		if !b.asleep() && (host.ScreenOn() || total != seen || !b.balancer.AllHealthy()) {
+		if !b.asleep() && (b.host.ScreenOn() || total != seen || !b.balancer.AllHealthy()) {
 			seen = total
 			results, ok := b.probeAll(indexes)
 			if b.ctx.Err() != nil {
@@ -95,7 +95,7 @@ func (b *Balance) healthLoop() {
 			}
 		}
 		interval := healthScreenOff
-		if host.ScreenOn() {
+		if b.host.ScreenOn() {
 			interval = healthScreenOn
 		}
 		if !b.sleep(healthShortestGap) || !b.wait(interval-healthShortestGap) {
@@ -107,7 +107,7 @@ func (b *Balance) healthLoop() {
 func (b *Balance) reportAlive() {
 	if alive := strings.Join(b.balancer.Alive(), ","); alive != b.alive {
 		b.alive = alive
-		host.OnActive(alive, "")
+		b.host.OnActive(alive, "")
 	}
 }
 

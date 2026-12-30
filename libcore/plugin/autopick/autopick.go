@@ -76,7 +76,7 @@ func NewOutbound(ctx context.Context, _ adapter.Router, logger log.ContextLogger
 		return nil, E.New("ids and outbounds must have the same length")
 	}
 	ctx, cancel := context.WithCancel(ctx)
-	group := &group{ctx: ctx, cancel: cancel, logger: logger, options: options, kick: make(chan struct{}, 1)}
+	group := &group{ctx: ctx, cancel: cancel, logger: logger, host: host, options: options, kick: make(chan struct{}, 1)}
 	if options.Mode == ModeBalance {
 		return newBalance(tag, group), nil
 	}
@@ -97,6 +97,7 @@ type group struct {
 	ctx     context.Context
 	cancel  context.CancelFunc
 	logger  log.ContextLogger
+	host    Host
 	options Options
 	pause   pause.Manager
 	members []member
@@ -218,7 +219,7 @@ func (g *group) save(id string) {
 func (g *group) saveLocked(id string) {
 	stat := amiercore.Score(id)
 	g.saved[id] = savedPing{at: time.Now(), label: stat.Label}
-	host.OnPing(id, amiercore.History(id), int32(stat.Score), stat.Label)
+	g.host.OnPing(id, amiercore.History(id), int32(stat.Score), stat.Label)
 }
 
 // wake makes the measuring loop run now.

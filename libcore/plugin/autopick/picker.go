@@ -77,7 +77,7 @@ func (p *Picker) Start(stage adapter.StartStage, scope *adapter.Scope) error {
 		p.active.Store(int64(slices.Index(ids, best)))
 	case adapter.StartStateStarted:
 		scope.Add(p.close)
-		host.OnActive(p.members[p.active.Load()].id, "")
+		p.host.OnActive(p.members[p.active.Load()].id, "")
 		go p.activeLoop()
 		go p.backupLoop()
 	}
@@ -119,7 +119,7 @@ func (p *Picker) activeLoop() {
 		interval := activeScreenOff
 		if failures == 1 {
 			interval = activeRetry
-		} else if host.ScreenOn() {
+		} else if p.host.ScreenOn() {
 			interval = activeScreenOn
 		}
 		if !p.wait(interval) {
@@ -198,7 +198,7 @@ func (p *Picker) switchTo(index int, reason string) {
 	p.logger.Info("switched from ", p.options.Outbounds[old], " to ", p.options.Outbounds[index], ": ", reason)
 	// Connections over a dead server are closed so apps reconnect; a merely slower one keeps them.
 	p.connection.Interrupt(reason == amiercore.ReasonActiveFailed)
-	host.OnActive(p.members[index].id, reason)
+	p.host.OnActive(p.members[index].id, reason)
 }
 
 func (p *Picker) backupLoop() {
@@ -211,7 +211,7 @@ func (p *Picker) backupLoop() {
 	}
 	for warmUp := 1; ; warmUp++ {
 		gap := interval
-		if !p.asleep() && host.ScreenOn() {
+		if !p.asleep() && p.host.ScreenOn() {
 			indexes := p.nextBackups()
 			results, ok := p.probeAll(indexes)
 			if p.ctx.Err() != nil {
