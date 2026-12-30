@@ -20,7 +20,7 @@ class CleanupTest {
     }
 
     @Test fun hanyaIndonesiaDanInggris() {
-        val dirs = File("src/main/res").list().orEmpty().filter { it.startsWith("values-") || it.startsWith("raw-") }
+        val dirs = File("src/main/res").list().orEmpty().filter { it.startsWith("values-") || it.startsWith("raw-") }.filterNot { it.matches(Regex(".*-v\\d+")) }
         assertEquals(setOf("values-in", "values-night"), dirs.toSet())
     }
 
