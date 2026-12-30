@@ -9,6 +9,9 @@ var isBgProcess bool
 type NB4AInterface interface {
 	UseOfficialAssets() bool
 	Hotspot_IsSourceAllowed(source string) bool
+	Pick_IsScreenOn() bool
+	Pick_OnPing(id string, history string, score int32, label string)
+	Pick_OnActive(ids string, reason string)
 	Selector_OnProxySelected(selectorTag string, tag string)
 	MasterDnsVPN_OnResolverProgress(found int32, total int32, ready bool)
 	MasterDnsVPN_OnFailure(noWorkingDNS bool, message string)

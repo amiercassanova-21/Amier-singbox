@@ -31,7 +31,7 @@ Daftar berkelompok. Tiap baris: judul + 1 baris penjelasan, lalu kontrol (sakela
 - **Port SOCKS5 / HTTP** — bawaan 9050 / 9090 (ubah di Mode Lanjutan). _"Alamat yang dipakai aplikasi pendamping."_
 
 ### 6. Mode Lanjutan
-- Protokol & setelan sing-box lengkap, termasuk ambang **Ping Stabil** (jitter, paket hilang, ambang pindah 15%), TUN, sniffing, routing. _"Untuk pengguna tingkat lanjut."_
+- Protokol & setelan sing-box lengkap, TUN, sniffing, routing. _"Untuk pengguna tingkat lanjut."_
 
 ### 7. Tentang & Pembaruan
 - **Versi aplikasi** + **Cek pembaruan** (dari GitHub Releases). _"Lihat versi dan pembaruan terbaru."_
@@ -40,4 +40,4 @@ Daftar berkelompok. Tiap baris: judul + 1 baris penjelasan, lalu kontrol (sakela
 
 ## Catatan
 - Fitur **Config terkunci** tidak ada di Pengaturan Tahap 1 (ditunda ke Tahap 2).
-- **Load Balance** muncul sebagai mode di Proxy pada Tahap 2, bukan di Pengaturan.
+- **Load Balance**, **Best Ping**, dan **Ping Stabil** dipilih di tab Proxy; interval tes, ambang pindah, jumlah akun, dan cara bagi Load Balance ada di Pengaturan > Koneksi. Mesinnya ada di `libcore/internal/amiercore` (dari repo amier-vpnx) dan `libcore/plugin/autopick`.

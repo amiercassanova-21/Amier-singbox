@@ -1,5 +1,9 @@
 package moe.matsuri.nb4a
 
+import io.nekohasekai.sagernet.amier.proxy.PingHistory
+import io.nekohasekai.sagernet.amier.proxy.SelectMode
+import io.nekohasekai.sagernet.amier.proxy.AutoPick
+import android.os.PowerManager
 import android.content.Context
 import android.net.ConnectivityManager
 import android.net.wifi.WifiInfo
@@ -199,6 +203,32 @@ class NativeInterface :
     override fun useOfficialAssets(): Boolean = DataStore.rulesProvider == 0
 
     override fun hotspot_IsSourceAllowed(source: String): Boolean = AmierHotspot.isSourceAllowed(source)
+
+    override fun pick_IsScreenOn(): Boolean = app.getSystemService(PowerManager::class.java)?.isInteractive != false
+
+    // Galat basis data (mis. sedang dipakai proses layar) tidak boleh merembet ke inti dan mematikan VPN.
+    override fun pick_OnPing(id: String, history: String, score: Int, label: String) {
+        runCatching {
+            val profileId = id.toLongOrNull() ?: return
+            SagerDatabase.pingRowDao.put(profileId, history, score, label)
+            val ms = PingHistory.last(history) ?: return
+            SagerDatabase.proxyDao.updateTestResult(profileId, if (ms >= 0) 1 else 2, ms.coerceAtLeast(0), null)
+        }.onFailure { Logs.w(it) }
+    }
+
+    override fun pick_OnActive(ids: String, reason: String) {
+        runCatching { DataStore.amierAutoActive = ids }.onFailure { Logs.w(it) }
+        // Best Ping / Ping Stabil: tampilkan akun yang benar-benar dipakai di notifikasi.
+        if (DataStore.amierSelectMode == SelectMode.LOAD_BALANCE.ordinal) return
+        val active = AutoPick.activeIds(ids).singleOrNull() ?: return
+        DataStore.baseService?.apply {
+            runOnDefaultDispatcher {
+                val ent = SagerDatabase.proxyDao.getById(active) ?: return@runOnDefaultDispatcher
+                data.proxy?.displayProfileName = ServiceNotification.genTitle(ent)
+                data.notification?.postNotificationTitle(ServiceNotification.genTitle(ent))
+            }
+        }
+    }
 
     override fun selector_OnProxySelected(selectorTag: String, tag: String) {
         if (selectorTag != "proxy") {

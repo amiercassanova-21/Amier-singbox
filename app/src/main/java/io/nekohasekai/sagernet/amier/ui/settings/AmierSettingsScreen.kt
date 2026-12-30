@@ -1,5 +1,7 @@
 package io.nekohasekai.sagernet.amier.ui.settings
 
+import io.nekohasekai.sagernet.amier.proxy.SelectMode
+import io.nekohasekai.sagernet.amier.proxy.AutoPick
 import io.nekohasekai.sagernet.amier.widget.AmierWidget
 import io.nekohasekai.sagernet.utils.AppLocale
 import io.nekohasekai.sagernet.ui.settings.OptionDialog
@@ -208,6 +210,9 @@ fun AmierSettingsScreen(
     var autoUpdate by remember { mutableStateOf(AppUpdateManager.autoCheckEnabled) }
     var showDns by remember { mutableStateOf(false) }
     var showStable by remember { mutableStateOf(false) }
+    var showBalance by remember { mutableStateOf(false) }
+    var balanceMax by remember { mutableStateOf(DataStore.amierBalanceMax) }
+    var balanceByScore by remember { mutableStateOf(DataStore.amierBalanceByScore) }
     val languageEntries = stringArrayResource(R.array.language_entries)
     val languageValues = stringArrayResource(R.array.language_values)
     var language by remember { mutableStateOf(AppLocale.supportedTag(DataStore.appLanguage)) }
@@ -285,6 +290,19 @@ fun AmierSettingsScreen(
                 stringResource(R.string.amier_stable_settings_desc),
                 value = stringResource(R.string.amier_stable_value, stableInterval, stableSwitch, stableMax),
             ) { showStable = true }
+            Divider()
+            NavRow(
+                Icons.Rounded.Speed,
+                stringResource(R.string.amier_balance_size),
+                stringResource(R.string.amier_balance_size_desc),
+                value = balanceMax.toString(),
+            ) { showBalance = true }
+            Divider()
+            SwitchRow(Icons.Rounded.Speed, stringResource(R.string.amier_balance_by_score), stringResource(R.string.amier_balance_by_score_desc), balanceByScore) {
+                balanceByScore = it
+                DataStore.amierBalanceByScore = it
+                if (DataStore.amierSelectMode == SelectMode.LOAD_BALANCE.ordinal) reloadIfRunning()
+            }
             Divider()
             SwitchRow(Icons.Rounded.Dashboard, stringResource(R.string.amier_clash_api), stringResource(R.string.amier_clash_api_desc), clashApi) {
                 clashApi = it
@@ -408,9 +426,29 @@ fun AmierSettingsScreen(
                     DataStore.amierStableSwitch = stableSwitch
                     DataStore.amierStableMax = stableMax
                     showStable = false
+                    val mode = SelectMode.entries.getOrNull(DataStore.amierSelectMode)
+                    if (mode == SelectMode.STABLE_PING || mode == SelectMode.BEST_PING) reloadIfRunning()
                 }
             },
             dismissButton = { DialogCancelButton(label = stringResource(android.R.string.cancel)) { showStable = false } },
+        )
+    }
+
+    if (showBalance) {
+        OptionDialog(
+            icon = Icons.Rounded.Speed,
+            title = stringResource(R.string.amier_balance_size),
+            options = AutoPick.BALANCE_SIZES,
+            selected = balanceMax,
+            label = { it.toString() },
+            onSelect = { balanceMax = it },
+            onDismiss = {
+                showBalance = false
+                if (balanceMax != DataStore.amierBalanceMax) {
+                    DataStore.amierBalanceMax = balanceMax
+                    if (DataStore.amierSelectMode == SelectMode.LOAD_BALANCE.ordinal) reloadIfRunning()
+                }
+            },
         )
     }
 

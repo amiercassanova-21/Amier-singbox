@@ -19,7 +19,16 @@ class TrafficUpdater(
         var rxDelta: Long = 0,
         var txDelta: Long = 0,
         var hasTrafficDelta: Boolean = false,
-    )
+    ) {
+        /** Trafik grup yang lewat akun ini: tampil di akun, tetapi total sesi (rx - rxBase) tetap. */
+        fun creditFromSet(rx: Long, tx: Long) {
+            this.rx += rx
+            this.tx += tx
+            rxBase += rx
+            txBase += tx
+            hasTrafficDelta = true
+        }
+    }
 
     private fun updateOne(item: TrafficLooperData): TrafficLooperData {
         // last update

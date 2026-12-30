@@ -12,7 +12,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
 /**
- * ProxySet internal "Amier Otomatis" untuk mode Best Ping / Load Balance. Disimpan di
+ * ProxySet internal "Amier Otomatis" untuk mode Best Ping / Ping Stabil / Load Balance. Disimpan di
  * grup sendiri (bukan grup akun) supaya tidak ikut menjadi anggotanya sendiri.
  */
 object AmierAutoGroup {
@@ -20,6 +20,7 @@ object AmierAutoGroup {
 
     // Satu apply pada satu waktu: mencegah grup "Amier Otomatis" ganda.
     private val lock = Mutex()
+    private val migration = Mutex()
 
     /** Entitas ProxySet internal bila sudah ada. Panggil dari luar thread utama. */
     fun entity(): ProxyEntity? = SagerDatabase.proxyDao.getById(DataStore.amierAutoProxy)
@@ -35,6 +36,19 @@ object AmierAutoGroup {
      */
     suspend fun apply(mode: SelectMode, filterGroupId: Long, memberIds: List<Long>) = lock.withLock {
         applyLocked(mode, filterGroupId, memberIds)
+    }
+
+    /** Sekali setelah pembaruan: dulu Ping Stabil langsung mengganti akun terpilih, sekarang memakai grup ini. */
+    suspend fun migrateStablePing() = migration.withLock {
+        if (DataStore.amierPickMigrated) return@withLock
+        if (DataStore.amierSelectMode == SelectMode.STABLE_PING.ordinal) {
+            val autoGroup = groupId()
+            val groups = SagerDatabase.groupDao.allGroups().map { it.id }.filter { it != autoGroup }
+            val filter = DataStore.amierProfileFilter.takeIf { it in groups } ?: -1L
+            val ids = (if (filter == -1L) groups else listOf(filter)).flatMap { g -> SagerDatabase.proxyDao.getByGroup(g).map { it.id } }
+            apply(SelectMode.STABLE_PING, filter, ids)
+        }
+        DataStore.amierPickMigrated = true
     }
 
     private suspend fun applyLocked(mode: SelectMode, filterGroupId: Long, memberIds: List<Long>) {
@@ -67,6 +81,8 @@ object AmierAutoGroup {
                 ProfileManager.updateProfile(existing)
                 existing.id
             }
+            // Mulai dari akun yang dipakai sebelumnya sampai hasil ping menunjuk yang lain.
+            if (before != id && before != 0L) DataStore.amierAutoActive = before.toString()
             DataStore.selectedProxy = id
         }
         val after = DataStore.selectedProxy

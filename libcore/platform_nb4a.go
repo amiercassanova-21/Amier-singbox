@@ -3,6 +3,7 @@ package libcore
 import (
 	"libcore/internal/device"
 	"libcore/internal/masterdnsvpnbridge"
+	"libcore/plugin/autopick"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -45,6 +46,7 @@ func InitCore(process, cachePath, internalAssets, externalAssets string,
 	isBgProcess = strings.HasSuffix(process, ":bg")
 
 	intfNB4A = if1
+	autopick.SetHost(pickHost{if1})
 	intfBox = if2
 	useProcfs = intfBox.UseProcFS()
 	gLocalDNSTransport = newPlatformTransport(if3, "", option.LocalDNSServerOptions{})

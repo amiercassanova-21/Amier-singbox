@@ -25,7 +25,13 @@ class SelectModeTest {
 
     @Test fun tanpaAkun() = assertNull(autoSetSpec(SelectMode.BEST_PING, -1L, emptyList()))
 
-    @Test fun pingStabilBelumAda() = assertNull(autoSetSpec(SelectMode.STABLE_PING, -1L, listOf(1L)))
+    @Test fun pingStabilMemakaiGrupOtomatis() = assertEquals(
+        AutoSetSpec(ProxySetBean.MANAGEMENT_SELECTOR, ProxySetBean.TYPE_LIST, null, listOf(1L)),
+        autoSetSpec(SelectMode.STABLE_PING, -1L, listOf(1L)),
+    )
+
+    @Test fun pingStabilAkunLuarMenjadiManual() =
+        assertEquals(SelectMode.MANUAL, reconcileMode(SelectMode.STABLE_PING, selectedId = 5L, autoId = 9L))
 
     // Review akhir: anggota dibandingkan sebagai himpunan (urutan tes ping tidak memicu muat ulang VPN)
     @Test fun anggotaDiurutkan() = assertEquals(

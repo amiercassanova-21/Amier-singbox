@@ -1,5 +1,6 @@
 package io.nekohasekai.sagernet.amier.proxy
 
+import java.util.concurrent.ConcurrentHashMap
 import android.content.Context
 import android.os.SystemClock
 import io.nekohasekai.sagernet.R
@@ -39,17 +40,22 @@ suspend fun testProfiles(
     val sem = Semaphore(DataStore.connectionTestConcurrent.coerceIn(1, 64))
     val timeoutMs = DataStore.connectionTestTimeout.coerceIn(500, 30000)
     val testUrl = DataStore.connectionTestURL.trim().ifBlank { "http://www.gstatic.com/generate_204" }
+    val pings = ConcurrentHashMap<Long, Int>()
     coroutineScope {
         entities.map { entity ->
             async {
                 sem.withPermit {
-                    val updated = testOne(context, entity, effectiveTestMode(mode, entity.id in lockedIds), timeoutMs, testUrl)
+                    val effective = effectiveTestMode(mode, entity.id in lockedIds)
+                    val updated = testOne(context, entity, effective, timeoutMs, testUrl)
+                    // Hanya tes URL yang masuk riwayat; ping TCP/ICMP tidak sebanding dengannya.
+                    if (effective == ProfileTestMode.URL) pings[updated.id] = if (updated.status == 1) updated.ping else -1
                     SagerDatabase.proxyDao.updateTestResult(updated.id, updated.status, updated.ping, updated.error)
                     onEach(updated)
                 }
             }
         }.awaitAll()
     }
+    PingHistory.record(pings)
 }
 
 private suspend fun testOne(context: Context, entity: ProxyEntity, mode: ProfileTestMode, timeoutMs: Int, testUrl: String): ProxyEntity {

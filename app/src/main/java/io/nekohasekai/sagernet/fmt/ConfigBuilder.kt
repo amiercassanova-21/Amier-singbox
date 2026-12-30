@@ -1,5 +1,6 @@
 package io.nekohasekai.sagernet.fmt
 
+import io.nekohasekai.sagernet.amier.proxy.AutoPick
 import io.nekohasekai.sagernet.amier.settings.WifiPause
 import android.widget.Toast
 import io.nekohasekai.sagernet.*
@@ -436,9 +437,14 @@ fun buildConfig(
                     return existingTag
                 }
                 val members = psBean.resolveMembers(entity.id)
-                val memberTags = members.map { m -> buildChain(m.id, m) }.distinct()
+                val memberTags = members.map { m -> m to buildChain(m.id, m) }
                 val setTag = readableTag(psBean.displayName())
-                val setOutbound = buildSingBoxOutboundProxySetBean(psBean, memberTags).apply {
+                // Amier: grup otomatis memakai mesin sendiri; ekspor & tes tetap memakai jenis bawaan sing-box.
+                val setOutbound = if (memberTags.isNotEmpty() && !forTest && !forExport && entity.id == DataStore.amierAutoProxy) {
+                    AutoPick.outbound(psBean, memberTags)
+                } else {
+                    buildSingBoxOutboundProxySetBean(psBean, memberTags.map { it.second }.distinct())
+                }.apply {
                     tag = setTag
                 }
                 outbounds.add(setOutbound)
