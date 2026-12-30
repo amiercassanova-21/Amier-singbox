@@ -22,14 +22,15 @@ type argOption struct {
 }
 
 // allowedArgs mirrors options[] in third_party/byedpi/main.c. The app owns the
-// listener, and a profile may come from someone else, so options that reach
-// files, sockets or the process are dropped or refused.
+// listener, and a profile may come from someone else, so options that touch
+// files, the listener or the process are dropped or refused.
 var allowedArgs = []argOption{
 	{"ip", 'i', argDropValue},
 	{"port", 'p', argDropValue},
 	{"protect-path", 'P', argDropValue},
 	{"pidfile", 'w', argDropValue},
 	{"cache-file", 'y', argDropValue},
+	{"cache-dump", 0, argDropValue}, // not a ByeDPI name, but older versions dropped it
 	{"copy", 'B', argDropValue},
 	{"debug", 'x', argDropValue},
 	{"daemon", 'D', argDropFlag},

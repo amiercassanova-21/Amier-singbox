@@ -5,7 +5,7 @@ Dokumen pendamping [PRD-Amier-Singbox.md](./PRD-Amier-Singbox.md). Merinci isi l
 > **Keadaan sekarang (v0.9.12).** Bagian Struktur di bawah adalah rancangan awal. Layar yang berjalan (`amier/ui/settings/AmierSettingsScreen.kt`) berisi:
 > - **Umum:** Sambung Otomatis, Bahasa. (Pilihan tema sudah dihapus.)
 > - **Koneksi:** DNS (preset dan kustom), Aplikasi VPN, Kuota & reset, Best Ping & Ping Stabil, jumlah akun dan skor Load Balance, Dasbor MetaCubeXD, Jeda di WiFi, IPv6, Lewati jaringan lokal, MTU.
-> - **Cadangan**, lalu **Aplikasi:** cek pembaruan, Tentang, Mode ahli (membuka Setelan lanjutan).
+> - **Cadangan**, lalu **Aplikasi:** Cek pembaruan otomatis, Tentang & pembaruan, Mode ahli (membuka Setelan lanjutan).
 
 ## Struktur
 

@@ -36,7 +36,7 @@ Amier Singbox adalah aplikasi VPN Android yang memakai **mesin sing-box lengkap*
 
 **Sasaran (Tahap 2)**
 - Penyempurnaan **Load Balance** (dasar sudah ada di Fase 1 memakai balancer bawaan MeowBox; lihat §8.2).
-- Fitur **Config terkunci** (ditunda dari Tahap 1).
+- Fitur **Config terkunci** (selesai di v0.8.0).
 
 **Non-sasaran**
 - Converter config web (`singbox.cassanova.my.id`) **tidak** dimasukkan ke aplikasi. Impor cukup lewat link/langganan/QR/file.

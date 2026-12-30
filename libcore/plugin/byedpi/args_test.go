@@ -42,6 +42,7 @@ func TestSanitizeArgs(t *testing.T) {
 		{"abbreviated long names", "--prote /tmp/x --spl 1 --cache-f /tmp/c", "--split 1"},
 		{"exact name wins over a longer one", "--fake -1 --auto torst", "--fake -1 --auto torst"},
 		{"cache file", "-y /tmp/c --cache-file /tmp/c --cache-file=/tmp/c -s1", "-s 1"},
+		{"cache-dump, dropped by older versions", "--cache-dump /tmp/c -s1", "-s 1"},
 		{"pidfile, transparent and copy", "-w/tmp/p --pidfile=/tmp/p -E --transparent -B1 -s1", "-s 1"},
 		{"inline lists", "-H :a.com --hosts=:b.com -j :1.1.1.1 -l:abc", "-H :a.com --hosts :b.com -j :1.1.1.1 -l :abc"},
 		{"words that are not flags", "ciadpi -s1 stray -d3", "-s 1 -d 3"},

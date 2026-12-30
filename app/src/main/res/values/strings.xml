@@ -1370,7 +1370,7 @@
     <string name="pref_help_mdns_runtime">Controls worker thread counts, channel buffer size, and stream/packet runtime timeouts.</string>
     <string name="pref_help_mdns_session_ping">Controls session initialization retry backoff and adaptive ping interval thresholds.</string>
     <string name="pref_help_mdns_arq">Controls ARQ reliability window, RTO bounds, retry limits, NACK timing, and drain timeouts.</string>
-    <string name="pref_help_byedpi_cli">ByeDPI command-line strategy flags for DPI bypass (e.g. --split 1 --disorder 3+s --tlsrec 1+s).</string>
+    <string name="pref_help_byedpi_cli">ByeDPI command-line strategy flags for DPI bypass (e.g. --split 1 --disorder 3+s --tlsrec 1+s). -H, -j and -l take their content directly, e.g. -H :site.com, not a file name.</string>
     <string name="pref_help_tailscale_auth_key">Tailscale pre-authentication key (tskey-auth-...) to join your tailnet automatically.</string>
     <string name="pref_help_tailscale_control_url">Custom control plane URL (e.g. Headscale server URL; leave blank for official Tailscale).</string>
     <string name="pref_help_tailscale_hostname">Device hostname reported to the Tailscale/OpenConnect network.</string>
