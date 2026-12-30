@@ -1685,7 +1685,7 @@
     <string name="amier_hotspot_title">Bagikan via Hotspot</string>
     <string name="amier_hotspot_intro">Bagikan VPN ini ke HP lain lewat hotspot. HP dengan Amier Hotspot langsung tersambung otomatis; aplikasi lain bisa memakai proxy di bawah.</string>
     <string name="amier_hotspot_switch">Bagikan via Hotspot</string>
-    <string name="amier_hotspot_switch_desc">Proxy tanpa login khusus perangkat di hotspot Anda (permintaan dari HP ini atau internet ditolak)</string>
+    <string name="amier_hotspot_switch_desc">Proxy tanpa login khusus perangkat di hotspot Anda (HP ini, WiFi yang ditumpangi, dan internet ditolak)</string>
     <string name="amier_hotspot_ports">Port</string>
     <string name="amier_hotspot_socks_port">Port SOCKS5</string>
     <string name="amier_hotspot_http_port">Port HTTP</string>
@@ -1756,4 +1756,6 @@
     <string name="amier_about_desc">Versi, lisensi &amp; pembaruan</string>
     <string name="amier_coming_soon">Hadir di pembaruan berikutnya</string>
     <string name="amier_dashboard_needs_api">Aktifkan Clash API di Pengaturan dulu</string>
+    <string name="amier_webdav_http_refused">Server ini memakai http://, jadi kata sandi dan data server terkirim tanpa enkripsi. Pakai https://.</string>
+    <string name="amier_clash_secret">Kunci (secret) untuk panel lain: %1$s</string>
 </resources>

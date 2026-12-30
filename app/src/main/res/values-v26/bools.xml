@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Android 8+: pintasan dibuka atas nama aplikasi ini, aplikasi lain ditolak. -->
+    <bool name="amier_legacy_shortcuts">false</bool>
+</resources>

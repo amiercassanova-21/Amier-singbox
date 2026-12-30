@@ -1837,7 +1837,7 @@
     <string name="amier_hotspot_title">Share via Hotspot</string>
     <string name="amier_hotspot_intro">Share this VPN with other phones on your hotspot. Phones with Amier Hotspot connect automatically; other apps can use the proxy below.</string>
     <string name="amier_hotspot_switch">Share via Hotspot</string>
-    <string name="amier_hotspot_switch_desc">Proxy without login for devices on your hotspot only (requests from this phone or the internet are refused)</string>
+    <string name="amier_hotspot_switch_desc">Proxy without login for devices on your hotspot only (this phone, the Wi-Fi it uses, and the internet are refused)</string>
     <string name="amier_hotspot_ports">Ports</string>
     <string name="amier_hotspot_socks_port">SOCKS5 port</string>
     <string name="amier_hotspot_http_port">HTTP port</string>
@@ -1908,4 +1908,6 @@
     <string name="amier_about_desc">Version, licenses &amp; updates</string>
     <string name="amier_coming_soon">Coming in the next update</string>
     <string name="amier_dashboard_needs_api">Turn on Clash API in Settings first</string>
+    <string name="amier_webdav_http_refused">This server uses http://, so your password and servers would be sent unencrypted. Use https:// instead.</string>
+    <string name="amier_clash_secret">Secret for other panels: %1$s</string>
 </resources>

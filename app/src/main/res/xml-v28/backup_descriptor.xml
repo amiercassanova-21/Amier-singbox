@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 9-11: hanya bila cadangan terenkripsi, atau pindah langsung antar-HP. -->
+<full-backup-content xmlns:tools="http://schemas.android.com/tools"
+    tools:ignore="FullBackupContent">
+    <include domain="database" path="sager_net.db" requireFlags="clientSideEncryption" />
+    <include domain="database" path="configuration.db" requireFlags="clientSideEncryption" />
+    <include domain="device_database" path="configuration.db" requireFlags="clientSideEncryption" />
+    <include domain="database" path="sager_net.db" requireFlags="deviceToDeviceTransfer" />
+    <include domain="database" path="configuration.db" requireFlags="deviceToDeviceTransfer" />
+    <include domain="device_database" path="configuration.db" requireFlags="deviceToDeviceTransfer" />
+</full-backup-content>

@@ -130,28 +130,28 @@ suspend fun parseProxies(text: String, allowLocked: Boolean = true): List<Abstra
             // Amier: config terkunci (bean sudah disamarkan; isi tersegel disimpan saat dibuat).
             if (allowLocked) AmierLock.parseLocked(this)?.let { lockedMade.add(it); entities.add(it) }
         } else if (startsWith("sn://")) {
-            Logs.d("Try parse universal link: $this")
+            Logs.d("Try parse universal link")
             runCatching {
                 entities.add(parseUniversal(this))
             }.onFailure {
-                Logs.w(it)
+                Logs.parseError(it)
             }
         } else if (startsWith("socks://") || startsWith("socks4://") || startsWith("socks4a://") || startsWith(
                 "socks5://",
             )
         ) {
-            Logs.d("Try parse socks link: $this")
+            Logs.d("Try parse socks link")
             runCatching {
                 entities.add(parseSOCKS(this))
             }.onFailure {
-                Logs.w(it)
+                Logs.parseError(it)
             }
         } else if (matches("(http|https)://.*".toRegex())) {
-            Logs.d("Try parse http link: $this")
+            Logs.d("Try parse http link")
             runCatching {
                 entities.add(parseHttp(this))
             }.onFailure {
-                Logs.w(it)
+                Logs.parseError(it)
                 val clashUrl = HttpUrl.Builder()
                     .scheme("https")
                     .host("install-config")
@@ -162,109 +162,109 @@ suspend fun parseProxies(text: String, allowLocked: Boolean = true): List<Abstra
                 throw (SubscriptionFoundException(clashUrl))
             }
         } else if (startsWith("vmess://")) {
-            Logs.d("Try parse v2ray link: $this")
+            Logs.d("Try parse v2ray link")
             runCatching {
                 entities.add(parseV2Ray(this))
             }.onFailure {
-                Logs.w(it)
+                Logs.parseError(it)
             }
         } else if (startsWith("vless://")) {
-            Logs.d("Try parse vless link: $this")
+            Logs.d("Try parse vless link")
             runCatching {
                 entities.add(parseV2Ray(this))
             }.onFailure {
-                Logs.w(it)
+                Logs.parseError(it)
             }
         } else if (startsWith("trojan://")) {
-            Logs.d("Try parse trojan link: $this")
+            Logs.d("Try parse trojan link")
             runCatching {
                 entities.add(parseTrojan(this))
             }.onFailure {
-                Logs.w(it)
+                Logs.parseError(it)
             }
         } else if (startsWith("trojan-go://")) {
-            Logs.d("Try parse trojan-go link: $this")
+            Logs.d("Try parse trojan-go link")
             runCatching {
                 entities.add(parseTrojanGo(this))
             }.onFailure {
-                Logs.w(it)
+                Logs.parseError(it)
             }
         } else if (startsWith("ss://")) {
-            Logs.d("Try parse shadowsocks link: $this")
+            Logs.d("Try parse shadowsocks link")
             runCatching {
                 entities.add(parseShadowsocks(this))
             }.onFailure {
-                Logs.w(it)
+                Logs.parseError(it)
             }
         } else if (startsWith("naive+")) {
-            Logs.d("Try parse naive link: $this")
+            Logs.d("Try parse naive link")
             runCatching {
                 entities.add(parseNaive(this))
             }.onFailure {
-                Logs.w(it)
+                Logs.parseError(it)
             }
         } else if (startsWith("hysteria://")) {
-            Logs.d("Try parse hysteria1 link: $this")
+            Logs.d("Try parse hysteria1 link")
             runCatching {
                 entities.add(parseHysteria1(this))
             }.onFailure {
-                Logs.w(it)
+                Logs.parseError(it)
             }
         } else if (startsWith("hysteria2://") || startsWith("hy2://")) {
-            Logs.d("Try parse hysteria2 link: $this")
+            Logs.d("Try parse hysteria2 link")
             runCatching {
                 entities.add(parseHysteria2(this))
             }.onFailure {
-                Logs.w(it)
+                Logs.parseError(it)
             }
         } else if (startsWith("tuic://")) {
-            Logs.d("Try parse TUIC link: $this")
+            Logs.d("Try parse TUIC link")
             runCatching {
                 entities.add(parseTuic(this))
             }.onFailure {
-                Logs.w(it)
+                Logs.parseError(it)
             }
         } else if (startsWith("juicity://")) {
-            Logs.d("Try parse Juicity link: $this")
+            Logs.d("Try parse Juicity link")
             runCatching {
                 entities.add(parseJuicity(this))
             }.onFailure {
-                Logs.w(it)
+                Logs.parseError(it)
             }
         } else if (startsWith("snell://")) {
-            Logs.d("Try parse Snell link: $this")
+            Logs.d("Try parse Snell link")
             runCatching {
                 entities.add(parseSnell(this))
             }.onFailure {
-                Logs.w(it)
+                Logs.parseError(it)
             }
         } else if (startsWith("anytls://")) {
-            Logs.d("Try parse anytls link: $this")
+            Logs.d("Try parse anytls link")
             runCatching {
                 entities.add(parseAnytls(this))
             }.onFailure {
-                Logs.w(it)
+                Logs.parseError(it)
             }
         } else if (startsWith("tt://")) {
-            Logs.d("Try parse trusttunnel link: $this")
+            Logs.d("Try parse trusttunnel link")
             runCatching {
                 entities.add(parseTrustTunnel(this))
             }.onFailure {
-                Logs.w(it)
+                Logs.parseError(it)
             }
         } else if (startsWith("sq://") || startsWith("shadowquic://")) {
-            Logs.d("Try parse shadowquic link: $this")
+            Logs.d("Try parse shadowquic link")
             runCatching {
                 entities.add(parseShadowQUIC(this))
             }.onFailure {
-                Logs.w(it)
+                Logs.parseError(it)
             }
         } else if (startsWith("stormdns://", ignoreCase = true)) {
-            Logs.d("Try parse stormdns link: $this")
+            Logs.d("Try parse stormdns link")
             runCatching {
                 entities.add(parseStormDns(this))
             }.onFailure {
-                Logs.w(it)
+                Logs.parseError(it)
             }
         } else if (startsWith("wg://", ignoreCase = true) ||
             startsWith("wireguard://", ignoreCase = true)
@@ -273,7 +273,7 @@ suspend fun parseProxies(text: String, allowLocked: Boolean = true): List<Abstra
             runCatching {
                 entities.add(parseThroneWireGuardUri(this))
             }.onFailure {
-                Logs.w(it)
+                Logs.parseError(it)
             }
         } else if (startsWith("amneziawg://", ignoreCase = true) ||
             startsWith("awg://", ignoreCase = true)
@@ -282,15 +282,15 @@ suspend fun parseProxies(text: String, allowLocked: Boolean = true): List<Abstra
             runCatching {
                 entities.addAll(parseAmneziaWGUri(this))
             }.onFailure {
-                Logs.w(it)
+                Logs.parseError(it)
             }
         } else if (startsWith("vpn://")) {
-            Logs.d("Try parse AmneziaVPN vpn:// link: $this")
+            Logs.d("Try parse AmneziaVPN vpn:// link")
             runCatching {
                 entities.addAll(parseAmneziaVpnLink(this))
             }.onFailure {
                 if (it is AmneziaApiKeyUnsupportedException) throw it
-                Logs.w(it)
+                Logs.parseError(it)
             }
         }
     }
@@ -391,7 +391,7 @@ private fun parseAmneziaWireGuardContainer(wgConfig: JSONObject): List<WireGuard
     val lc = runCatching { JSONObject(lastConfig) }.getOrNull()
     val config = lc?.optString("config")?.takeIf { it.isNotBlank() } ?: lastConfig
     return runCatching { RawUpdater.parseWireGuard(config) }.getOrElse {
-        Logs.w(it)
+        Logs.parseError(it)
         emptyList()
     }
 }
@@ -426,7 +426,7 @@ private fun parseAmneziaAwgLastConfig(lastConfig: String): List<AmneziaWGBean> {
     } ?: lastConfig
 
     return runCatching { RawUpdater.parseAmneziaWG(config) }.getOrElse {
-        Logs.w(it)
+        Logs.parseError(it)
         emptyList()
     }.onEach { bean ->
         lastConfigJson?.let { json ->

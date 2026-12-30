@@ -78,6 +78,9 @@ func NewHttpClient() HTTPClient {
 	client.h1h2Client.Transport = &client.h1h2Transport
 	client.h1h2Transport.TLSClientConfig = &client.tls
 	client.h1h2Transport.DisableKeepAlives = true
+	client.h1h2Transport.DialContext = (&net.Dialer{Timeout: 15 * time.Second}).DialContext
+	client.h1h2Transport.TLSHandshakeTimeout = 15 * time.Second
+	client.h1h2Transport.ResponseHeaderTimeout = httpIdleTimeout
 	return client
 }
 
@@ -90,7 +93,7 @@ func (c *httpClient) RestrictedTLS() {
 }
 
 func (c *httpClient) TrySocks5(port int32) {
-	dialer := new(net.Dialer)
+	dialer := &net.Dialer{Timeout: 15 * time.Second}
 	c.h1h2Transport.DialContext = func(ctx context.Context, network, addr string) (net.Conn, error) {
 		for {
 			socksConn, err := dialer.DialContext(ctx, "tcp", "127.0.0.1:"+strconv.Itoa(int(port)))
@@ -100,14 +103,17 @@ func (c *httpClient) TrySocks5(port int32) {
 				}
 				break
 			}
+			_ = socksConn.SetDeadline(time.Now().Add(15 * time.Second))
 			_, err = socks.ClientHandshake5(socksConn, socks5.CommandConnect, metadata.ParseSocksaddr(addr), "", "")
 			if err != nil {
+				_ = socksConn.Close()
 				if c.tryH3Direct {
 					return nil, errFailConnectSocks5
 				}
 				break
 			}
-			return socksConn, err
+			_ = socksConn.SetDeadline(time.Time{})
+			return socksConn, nil
 		}
 		return dialer.DialContext(ctx, network, addr)
 	}
@@ -189,20 +195,26 @@ func (r *httpRequest) ExecuteRaw() (HTTPResponse, error) {
 	return r.execute(true)
 }
 
-func (r *httpRequest) execute(allowNonOK bool) (HTTPResponse, error) {
-	defer device.DeferPanicToError("http execute", func(err error) { log.Println(err) })
+func (r *httpRequest) execute(allowNonOK bool) (result HTTPResponse, err error) {
+	defer device.DeferPanicToError("http execute", func(panicErr error) {
+		log.Println(panicErr)
+		result, err = nil, panicErr
+	})
 	// full direct
 	if r.tryH3Direct && !r.trySocks5 {
 		return r.doH3Direct()
 	}
-	response, err := r.h1h2Client.Do(&r.request)
+	ctx, cancel := context.WithCancel(context.Background())
+	response, err := r.h1h2Client.Do(r.request.WithContext(ctx))
 	if err != nil {
+		cancel()
 		// trySocks5 && tryH3Direct
 		if r.tryH3Direct && errors.Is(err, errFailConnectSocks5) {
 			return r.doH3Direct()
 		}
 		return nil, err
 	}
+	response.Body = newIdleBody(response.Body, cancel, httpIdleTimeout)
 	httpResp := &httpResponse{Response: response}
 	if !allowNonOK && response.StatusCode != http.StatusOK {
 		return nil, errors.New(httpResp.errorString())
@@ -210,13 +222,17 @@ func (r *httpRequest) execute(allowNonOK bool) (HTTPResponse, error) {
 	return httpResp, nil
 }
 
-type requestFunc func() (response *http.Response, err error)
+type requestFunc func(ctx context.Context) (response *http.Response, err error)
 
 func (r *httpRequest) doH3Direct() (HTTPResponse, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 
-	successCh := make(chan *http.Response, 1)
+	type attempt struct {
+		index    int
+		response *http.Response
+	}
+	successCh := make(chan attempt, 1)
 	var finalErr error
 	var failedCount atomic.Uint32
 	var successCount atomic.Uint32
@@ -224,8 +240,8 @@ func (r *httpRequest) doH3Direct() (HTTPResponse, error) {
 
 	funcs := []requestFunc{
 		// Http(s) With Ech
-		func() (response *http.Response, err error) {
-			request := r.request.Clone(context.Background())
+		func(ctx context.Context) (response *http.Response, err error) {
+			request := r.request.Clone(ctx)
 			echClient := &http.Client{
 				Transport: &http.Transport{
 					DialTLSContext: func(ctx context.Context, network, addr string) (net.Conn, error) {
@@ -247,22 +263,35 @@ func (r *httpRequest) doH3Direct() (HTTPResponse, error) {
 			return echClient.Do(request)
 		},
 		// H3 HTTPS
-		func() (response *http.Response, err error) {
-			request := r.request.Clone(context.Background())
-			h3Client := &http.Client{
-				Transport: &http3.Transport{
-					TLSClientConfig: r.tls.Clone(),
-					QUICConfig: &quic.Config{
-						MaxIdleTimeout: time.Second,
-					},
+		func(ctx context.Context) (response *http.Response, err error) {
+			request := r.request.Clone(ctx)
+			transport := &http3.Transport{
+				TLSClientConfig: r.tls.Clone(),
+				QUICConfig: &quic.Config{
+					MaxIdleTimeout: time.Second,
 				},
 			}
-			return h3Client.Do(request)
+			context.AfterFunc(ctx, func() { _ = transport.Close() })
+			return (&http.Client{Transport: transport}).Do(request)
 		},
 	}
 
 	if r.request.URL.Scheme == "http" {
 		funcs = funcs[:1]
+	}
+
+	// Each attempt has its own context: the winner stays alive until its body is closed.
+	cancels := make([]context.CancelFunc, len(funcs))
+	cancelExcept := func(winner int) {
+		for i, cancelAttempt := range cancels {
+			if i != winner {
+				cancelAttempt()
+			}
+		}
+	}
+	contexts := make([]context.Context, len(funcs))
+	for i := range funcs {
+		contexts[i], cancels[i] = context.WithCancel(context.Background())
 	}
 
 	for i, f := range funcs {
@@ -286,8 +315,9 @@ func (r *httpRequest) doH3Direct() (HTTPResponse, error) {
 			}
 
 			// 执行HTTP请求
-			rsp, err := f()
+			rsp, err := f(contexts[i])
 			if rsp == nil || err != nil {
+				cancels[i]()
 				mu.Lock()
 				finalErr = errors.Join(finalErr, fmt.Errorf("%s: %w", t, err))
 				mu.Unlock()
@@ -296,6 +326,8 @@ func (r *httpRequest) doH3Direct() (HTTPResponse, error) {
 				}
 				return
 			}
+
+			rsp.Body = newIdleBody(rsp.Body, cancels[i], httpIdleTimeout)
 
 			// 处理 HTTP 状态码
 			if rsp.StatusCode != http.StatusOK {
@@ -308,7 +340,7 @@ func (r *httpRequest) doH3Direct() (HTTPResponse, error) {
 			}
 
 			select {
-			case successCh <- rsp:
+			case successCh <- attempt{i, rsp}:
 				// 第一个成功的请求，不要关闭 body
 				successCount.Add(1)
 			default:
@@ -319,8 +351,15 @@ func (r *httpRequest) doH3Direct() (HTTPResponse, error) {
 
 	select {
 	case result := <-successCh:
-		return &httpResponse{Response: result}, nil
+		cancelExcept(result.index)
+		return &httpResponse{Response: result.response}, nil
 	case <-ctx.Done():
+		cancelExcept(-1)
+		mu.Lock()
+		defer mu.Unlock()
+		if finalErr == nil {
+			return nil, errHTTPTimeout
+		}
 		return nil, finalErr
 	}
 }

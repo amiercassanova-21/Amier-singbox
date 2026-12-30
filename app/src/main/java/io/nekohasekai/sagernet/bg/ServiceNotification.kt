@@ -6,6 +6,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE
 import android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_SYSTEM_EXEMPTED
 import android.os.Build
 import android.text.format.Formatter
@@ -250,7 +251,8 @@ class ServiceNotification(
                 (service as Service).startForeground(
                     notificationId,
                     it.build(),
-                    FOREGROUND_SERVICE_TYPE_SYSTEM_EXEMPTED,
+                    // Amier: systemExempted hanya untuk aplikasi yang sudah diberi izin VPN; mode proxy/root tidak memintanya.
+                    if (service is VpnService) FOREGROUND_SERVICE_TYPE_SYSTEM_EXEMPTED else FOREGROUND_SERVICE_TYPE_SPECIAL_USE,
                 )
             } else {
                 (service as Service).startForeground(notificationId, it.build())

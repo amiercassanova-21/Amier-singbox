@@ -2,6 +2,8 @@
 
 package io.nekohasekai.sagernet.ui.screens
 
+import androidx.compose.foundation.text.selection.SelectionContainer
+import io.nekohasekai.sagernet.amier.tools.dashboardUrl
 import android.annotation.SuppressLint
 import android.view.ViewGroup
 import android.webkit.CookieManager
@@ -99,7 +101,9 @@ fun WebviewScreen(
             if (lastLoadedUrl != currentUrl || reloadNonce > 0) {
                 mainFrameError = null
                 lastLoadedUrl = currentUrl
-                view.loadUrl(currentUrl)
+                view.loadUrl(dashboardUrl(currentUrl, DataStore.clashSecret))
+                // Alamat dasbor hanya beda bagian "#...", yang tidak memuat ulang halaman.
+                if (reloadNonce > 0) view.reload()
             }
         }
     }
@@ -187,7 +191,7 @@ fun WebviewScreen(
                                 }
                             }
                             lastLoadedUrl = currentUrl
-                            loadUrl(currentUrl)
+                            loadUrl(dashboardUrl(currentUrl, DataStore.clashSecret))
                             webViewRef = this
                         }
                     },
@@ -240,6 +244,13 @@ fun WebviewScreen(
                         shape = RoundedCornerShape(16.dp),
                         modifier = Modifier.fillMaxWidth(),
                     )
+                    SelectionContainer {
+                        Text(
+                            text = stringResource(R.string.amier_clash_secret, DataStore.clashSecret),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
             },
             confirmButton = {

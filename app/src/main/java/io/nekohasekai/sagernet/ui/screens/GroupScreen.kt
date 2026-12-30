@@ -1,5 +1,6 @@
 package io.nekohasekai.sagernet.ui.screens
 
+import io.nekohasekai.sagernet.amier.lock.AmierLock
 import android.content.Intent
 import android.text.format.Formatter
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -269,7 +270,10 @@ fun GroupScreen(
                                 },
                                 onExportProfilesClipboard = {
                                     runOnDefaultDispatcher {
+                                        // Amier: config terkunci tidak ikut (rahasianya disamarkan, linknya tidak berfungsi).
+                                        val locked = AmierLock.lockedIds()
                                         val links = SagerDatabase.proxyDao.getByGroup(group.id)
+                                            .filter { it.id !in locked }
                                             .joinToString("\n") { it.toStdLink() }
                                         onMainDispatcher {
                                             if (links.isBlank()) {
@@ -283,7 +287,10 @@ fun GroupScreen(
                                 },
                                 onExportProfilesFile = {
                                     runOnDefaultDispatcher {
+                                        // Amier: config terkunci tidak ikut (rahasianya disamarkan, linknya tidak berfungsi).
+                                        val locked = AmierLock.lockedIds()
                                         val links = SagerDatabase.proxyDao.getByGroup(group.id)
+                                            .filter { it.id !in locked }
                                             .joinToString("\n") { it.toStdLink() }
                                         onMainDispatcher {
                                             if (links.isBlank()) {

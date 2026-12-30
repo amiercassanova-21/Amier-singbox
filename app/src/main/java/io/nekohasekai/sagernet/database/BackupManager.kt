@@ -1,5 +1,7 @@
 package io.nekohasekai.sagernet.database
 
+import io.nekohasekai.sagernet.ktx.app
+import io.nekohasekai.sagernet.R
 import io.nekohasekai.sagernet.amier.lock.LockedBackup
 import io.nekohasekai.sagernet.amier.lock.LockedProfile
 import android.os.Parcelable
@@ -221,40 +223,54 @@ object BackupManager {
         if (restoreSettings && payload.settings != null) {
             // Amier: jadwal cadangan otomatis tetap milik HP ini.
             val settings = payload.settings.filterNot(::isLocalSetting) + PublicDatabase.kvPairDao.all().filter(::isLocalSetting)
-            PublicDatabase.kvPairDao.reset()
-            if (settings.isNotEmpty()) {
-                PublicDatabase.kvPairDao.insert(settings)
+            PublicDatabase.instance.runInTransaction {
+                PublicDatabase.kvPairDao.reset()
+                if (settings.isNotEmpty()) {
+                    PublicDatabase.kvPairDao.insert(settings)
+                }
             }
             Appearance.reload(broadcast = true)
         }
 
-        if (restoreGroupsAndConfig && payload.hasGroupsAndConfig) {
-            if (payload.profiles != null || payload.groups != null) {
-                SagerDatabase.proxyDao.reset()
-                SagerDatabase.groupDao.reset()
-                val groupsToInsert = payload.groups.orEmpty()
-                if (groupsToInsert.isNotEmpty()) {
-                    SagerDatabase.groupDao.insert(groupsToInsert)
-                } else {
-                    SagerDatabase.groupDao.createGroup(ProxyGroup(ungrouped = true))
+        // Amier: satu transaksi, supaya kegagalan di tengah tidak menghapus server yang ada.
+        SagerDatabase.instance.runInTransaction {
+            if (restoreGroupsAndConfig && payload.hasGroupsAndConfig) {
+                if (payload.profiles != null || payload.groups != null) {
+                    SagerDatabase.proxyDao.reset()
+                    SagerDatabase.groupDao.reset()
+                    val groupsToInsert = payload.groups.orEmpty()
+                    if (groupsToInsert.isNotEmpty()) {
+                        SagerDatabase.groupDao.insert(groupsToInsert)
+                    } else {
+                        SagerDatabase.groupDao.createGroup(ProxyGroup(ungrouped = true))
+                    }
+                    val profilesToInsert = payload.profiles.orEmpty()
+                    if (profilesToInsert.isNotEmpty()) {
+                        SagerDatabase.proxyDao.insert(profilesToInsert)
+                    }
+                    // Amier: baris kunci lama tidak berlaku lagi; pulihkan yang ada di cadangan.
+                    SagerDatabase.lockedProfileDao.reset()
+                    LockedBackup.rowsFor(payload.locked, profilesToInsert.map { it.id }.toSet()).forEach {
+                        SagerDatabase.lockedProfileDao.put(it.profileId, it.body, it.fingerprint)
+                    }
                 }
-                val profilesToInsert = payload.profiles.orEmpty()
-                if (profilesToInsert.isNotEmpty()) {
-                    SagerDatabase.proxyDao.insert(profilesToInsert)
-                }
-                // Amier: baris kunci lama tidak berlaku lagi; pulihkan yang ada di cadangan.
-                SagerDatabase.lockedProfileDao.reset()
-                LockedBackup.rowsFor(payload.locked, profilesToInsert.map { it.id }.toSet()).forEach {
-                    SagerDatabase.lockedProfileDao.put(it.profileId, it.body, it.fingerprint)
-                }
-            }
-            if (payload.assets != null) {
-                SagerDatabase.assetDao.reset()
-                if (payload.assets.isNotEmpty()) {
-                    SagerDatabase.assetDao.insert(payload.assets)
+                if (payload.assets != null) {
+                    SagerDatabase.assetDao.reset()
+                    if (payload.assets.isNotEmpty()) {
+                        SagerDatabase.assetDao.insert(payload.assets)
+                    }
                 }
             }
 
+            if (restoreRules && payload.rules != null) {
+                SagerDatabase.rulesDao.reset()
+                if (payload.rules.isNotEmpty()) {
+                    SagerDatabase.rulesDao.insert(payload.rules)
+                }
+            }
+        }
+
+        if (restoreGroupsAndConfig && payload.hasGroupsAndConfig) {
             val allGroups = SagerDatabase.groupDao.allGroups()
             val currentGroup = allGroups.firstOrNull { it.id == DataStore.selectedGroup } ?: allGroups.firstOrNull()
             if (currentGroup != null) {
@@ -264,13 +280,6 @@ object BackupManager {
                 if (SagerDatabase.proxyDao.getById(DataStore.selectedProxy) == null) {
                     DataStore.selectedProxy = firstProfile?.id ?: 0L
                 }
-            }
-        }
-
-        if (restoreRules && payload.rules != null) {
-            SagerDatabase.rulesDao.reset()
-            if (payload.rules.isNotEmpty()) {
-                SagerDatabase.rulesDao.insert(payload.rules)
             }
         }
     }
@@ -290,7 +299,13 @@ object BackupManager {
         )
     }
 
-    internal fun newWebDavClient(): HTTPClient = Libcore.newHttpClient().apply {
+    /** [url]: alamat yang akan dibuka; ditolak bila kata sandi akan terkirim tanpa enkripsi ke internet. */
+    internal fun newWebDavClient(url: String): HTTPClient {
+        if (WebDavFolder.leaksPassword(url)) error(app.getString(R.string.amier_webdav_http_refused))
+        return newWebDavHttpClient()
+    }
+
+    private fun newWebDavHttpClient(): HTTPClient = Libcore.newHttpClient().apply {
         if (DataStore.serviceState.started) {
             trySocks5(DataStore.mixedPort)
         }
@@ -314,7 +329,7 @@ object BackupManager {
         fileName: String,
         jsonContent: String,
     ) {
-        val client = newWebDavClient()
+        val client = newWebDavClient(dirUrl)
         val auth = webDavAuthHeader(user, pass)
         val cleanDir = dirUrl.trimEnd('/')
         try {
@@ -350,7 +365,7 @@ object BackupManager {
         user: String,
         pass: String,
     ): List<WebDAVEntry> {
-        val client = newWebDavClient()
+        val client = newWebDavClient(dirUrl)
         val auth = webDavAuthHeader(user, pass)
         val cleanDir = dirUrl.trimEnd('/')
         val propfindBody =
@@ -382,7 +397,7 @@ object BackupManager {
         pass: String,
         fileName: String,
     ): String {
-        val client = newWebDavClient()
+        val client = newWebDavClient(dirUrl)
         val auth = webDavAuthHeader(user, pass)
         val cleanDir = dirUrl.trimEnd('/')
         try {
@@ -407,7 +422,7 @@ object BackupManager {
         pass: String,
         fileName: String,
     ) {
-        val client = newWebDavClient()
+        val client = newWebDavClient(dirUrl)
         val auth = webDavAuthHeader(user, pass)
         val cleanDir = dirUrl.trimEnd('/')
         try {

@@ -165,7 +165,6 @@ func newEndpointDevice(
 	if err != nil {
 		return nil, err
 	}
-	logger.Debug("AWG IPC config:\n", ipc)
 	return transport.NewDevice(ctx, logger, dial, ipc, transport.DeviceOpts{
 		UseIntegratedTun:    options.UseIntegratedTun,
 		LazyBind:            options.Detour != "",

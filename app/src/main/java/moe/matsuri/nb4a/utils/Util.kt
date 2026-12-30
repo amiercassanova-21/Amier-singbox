@@ -88,11 +88,13 @@ object Util {
         return output.copyOfRange(0, compressedDataLength)
     }
 
+    /** Batas hasil dekompresi link impor, supaya link jahat tidak menghabiskan memori. */
+    const val MAX_DECOMPRESSED = 16 * 1024 * 1024
+
     fun zlibDecompress(input: ByteArray): ByteArray {
         val inflater = Inflater()
         val outputStream = ByteArrayOutputStream()
-
-        return outputStream.use {
+        try {
             val buffer = ByteArray(1024)
 
             inflater.setInput(input)
@@ -101,10 +103,11 @@ object Util {
             while (count != 0) {
                 count = inflater.inflate(buffer)
                 outputStream.write(buffer, 0, count)
+                check(outputStream.size() <= MAX_DECOMPRESSED) { "Data too large" }
             }
-
+            return outputStream.toByteArray()
+        } finally {
             inflater.end()
-            outputStream.toByteArray()
         }
     }
 

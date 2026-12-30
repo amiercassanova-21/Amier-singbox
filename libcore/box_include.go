@@ -55,6 +55,7 @@ func arcaenboxAndroidInboundRegistry() *inbound.Registry {
 	socks.RegisterInbound(registry)
 	http.RegisterInbound(registry)
 	mixed.RegisterInbound(registry)
+	registerHotspotInbound(registry)
 
 	return registry
 }
