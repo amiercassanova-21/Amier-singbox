@@ -998,7 +998,7 @@ object RawUpdater : GroupUpdater() {
                 }
                 return proxies
             } catch (e: YAMLException) {
-                Logs.w(e)
+                Logs.parseError(e)
             }
         } else if (WireGuardConfParser.looksLikeWireGuardConf(text)) {
             // wireguard / amneziawg
@@ -1013,7 +1013,7 @@ object RawUpdater : GroupUpdater() {
                 )
                 return proxies
             } catch (e: Exception) {
-                Logs.w(e)
+                Logs.parseError(e)
             }
         }
 
@@ -1028,7 +1028,7 @@ object RawUpdater : GroupUpdater() {
                 .takeIf { it.isNotEmpty() }
                 ?: error("Not found")
         } catch (e: Exception) {
-            Logs.w(e)
+            Logs.parseError(e)
         }
 
         try {

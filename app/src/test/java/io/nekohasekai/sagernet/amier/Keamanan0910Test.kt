@@ -74,10 +74,11 @@ class Keamanan0910Test {
         assertTrue(WebDavFolder.leaksPassword("HTTP://8.8.8.8:5005"))
         assertTrue(WebDavFolder.leaksPassword("http://192.168.1.2.jahat.com/"))
         assertTrue(WebDavFolder.leaksPassword("http://192.168.1.2@jahat.com/"))
+        assertTrue(WebDavFolder.leaksPassword("http://[2001:db8::1]/dav"))
     }
     @Test fun webDavAmanDiterima() {
         assertFalse(WebDavFolder.leaksPassword("https://dav.contoh.com/dav"))
-        listOf("http://192.168.1.2:5005/dav", "http://10.0.0.3", "http://localhost:80", "http://127.0.0.1/", "http://nas.local/dav", "http://nas/dav")
+        listOf("http://192.168.1.2:5005/dav", "http://10.0.0.3", "http://localhost:80", "http://127.0.0.1/", "http://nas.local/dav", "http://nas/dav", "http://nas.lan:5005", "http://100.101.1.2/dav", "http://[fd00::5]:80/dav", "http://[::1]/")
             .forEach { assertFalse(it, WebDavFolder.leaksPassword(it)) }
     }
 
@@ -97,6 +98,12 @@ class Keamanan0910Test {
             assertTrue(it, manifest.contains("android:scheme=\"$it\""))
         }
         assertFalse(manifest.contains("\"socksa\"") || manifest.contains("\"sock5\""))
+    }
+
+    // Penjaga hotspot harus bekerja sebelum aturan rute & DNS, jadi dipasang di inbound, bukan pencatat koneksi.
+    @Test fun hotspotDijagaSebelumRute() {
+        assertTrue(File("../libcore/hotspot_inbound.go").readText().contains("\"${AmierHotspot.INBOUND_TYPE}\""))
+        assertTrue(File(main, "fmt/ConfigBuilder.kt").readText().contains("type = AmierHotspot.INBOUND_TYPE"))
     }
 
     private fun komponen(nama: String): String =
@@ -124,7 +131,9 @@ class Keamanan0910Test {
     }
 
     @Test fun logTidakMemuatRahasia() {
-        assertFalse(File(main, "ktx/Formats.kt").readText().contains("link: \$this"))
+        val formats = File(main, "ktx/Formats.kt").readText()
+        assertFalse(formats.contains("link: \$this") || formats.contains("Logs.w(it)"))
+        listOf("group/RawUpdater.kt", "group/GroupUpdater.kt").forEach { assertFalse(it, File(main, it).readText().contains("Logs.w(e)")) }
         val proxy = File(main, "bg/proto/ProxyInstance.kt").readLines()
         proxy.filter { it.contains("Logs.d(") }.forEach { assertTrue(it, it.contains("BuildConfig.DEBUG")) }
         assertFalse(File("../libcore/plugin/awg/endpoint.go").readText().contains("AWG IPC config"))

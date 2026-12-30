@@ -389,7 +389,7 @@ fun buildConfig(
             if (!forExport) AmierHotspot.activeInbounds().forEach { (hotspotTag, hotspotPort) ->
                 inbounds.add(
                     Inbound_MixedOptions().apply {
-                        type = "mixed"
+                        type = AmierHotspot.INBOUND_TYPE
                         tag = hotspotTag
                         listen = "0.0.0.0"
                         listen_port = hotspotPort

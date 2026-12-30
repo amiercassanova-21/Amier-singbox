@@ -102,6 +102,8 @@ fun WebviewScreen(
                 mainFrameError = null
                 lastLoadedUrl = currentUrl
                 view.loadUrl(dashboardUrl(currentUrl, DataStore.clashSecret))
+                // Alamat dasbor hanya beda bagian "#...", yang tidak memuat ulang halaman.
+                if (reloadNonce > 0) view.reload()
             }
         }
     }

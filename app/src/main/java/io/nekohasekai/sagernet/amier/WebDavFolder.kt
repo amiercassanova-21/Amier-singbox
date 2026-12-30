@@ -16,8 +16,13 @@ object WebDavFolder {
         val host = url.trim().substring("http://".length).substringBefore('/').substringBefore('?').substringBefore('#')
             .substringAfterLast('@').let { if (it.startsWith("[")) it.substringBefore(']') + "]" else it.substringBefore(':') }
             .lowercase()
-        val local = host == "[::1]" || !host.contains('.') && !host.startsWith("[") || host.endsWith(".local") ||
-            host.matches(Regex("127(\\.\\d{1,3}){3}")) || (host.split('.').size == 4 && host.split('.').all { it.toIntOrNull() != null } && AmierHotspot.isPrivate(host))
+        val v4 = host.split('.').map { it.toIntOrNull() }
+        val local = when {
+            host.startsWith("[") -> host == "[::1]" || host.matches(Regex("\\[(f[cd]|fe[89ab])[0-9a-f:]+]"))
+            '.' !in host -> true
+            v4.size == 4 && null !in v4 -> v4[0] == 127 || AmierHotspot.isPrivate(host) || (v4[0] == 100 && v4[1]!! in 64..127)
+            else -> listOf(".local", ".lan", ".internal", ".home.arpa").any(host::endsWith)
+        }
         return !local
     }
 

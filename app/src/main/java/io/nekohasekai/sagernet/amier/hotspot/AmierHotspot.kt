@@ -21,6 +21,8 @@ object AmierHotspot {
     const val DEFAULT_SOCKS_PORT = 9050
     // 9091, bukan 9090: 9090 dipakai Clash API (dasbor MetaCubeXD).
     const val DEFAULT_HTTP_PORT = 9091
+    /** Inbound mixed milik inti Amier yang menanyakan [isSourceAllowed] sebelum meneruskan koneksi. */
+    const val INBOUND_TYPE = "amier-hotspot"
     const val TAG_SOCKS = "amier-hotspot-socks"
     const val TAG_HTTP = "amier-hotspot-http"
 

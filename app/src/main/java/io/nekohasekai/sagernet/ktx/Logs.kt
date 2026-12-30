@@ -58,6 +58,15 @@ object Logs {
         Libcore.nekoLogPrintln("[Warning] [${mkTag()}] ${exception.stackTraceToString()}")
     }
 
+    /**
+     * Amier: galat saat membaca link/config. Pesannya sering mengutip link lengkap (kata sandi, token),
+     * jadi yang dicatat hanya jenis galat dan letaknya.
+     */
+    fun parseError(exception: Throwable) {
+        if (!shouldLog(LEVEL_WARN)) return
+        Libcore.nekoLogPrintln("[Warning] [${mkTag()}] ${exception.javaClass.name} @ ${exception.stackTrace.firstOrNull { "nekohasekai" in it.className || "nb4a" in it.className }}")
+    }
+
     fun e(message: String) {
         if (!shouldLog(LEVEL_ERROR)) return
         Libcore.nekoLogPrintln("[Error] [${mkTag()}] $message")

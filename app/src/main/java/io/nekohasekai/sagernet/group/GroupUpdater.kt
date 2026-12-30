@@ -162,7 +162,8 @@ abstract class GroupUpdater {
                     RawUpdater.doUpdate(latestGroup, subscription, userInterface, byUser)
                     true
                 } catch (e: Throwable) {
-                    Logs.w(e)
+                    // Pesan galat memuat alamat langganan (beserta tokennya).
+                    Logs.w("${e.javaClass.simpleName}: ${e.readableMessage.replace(Regex("://[^\\s\"]+"), "://...")}")
                     userInterface?.onUpdateFailure(latestGroup, e.readableMessage)
                     finishUpdate(latestGroup)
                     false
