@@ -5,7 +5,6 @@ import io.nekohasekai.sagernet.aidl.TrafficData
 import io.nekohasekai.sagernet.aidl.TrafficDataBatch
 import io.nekohasekai.sagernet.SagerNet
 import io.nekohasekai.sagernet.amier.hotspot.AmierHotspot
-import io.nekohasekai.sagernet.amier.proxy.StablePingMonitor
 import io.nekohasekai.sagernet.amier.usage.UsageRecorder
 import io.nekohasekai.sagernet.amier.usage.recordIntervalMs
 import io.nekohasekai.sagernet.bg.BaseService
@@ -49,7 +48,6 @@ class TrafficLooper(
 
     suspend fun stop() {
         // Dihentikan lebih dulu: bila cancelAndJoin terputus, pengumuman hotspot tidak tertinggal.
-        StablePingMonitor.stop()
         AmierHotspot.stopAdvertising(SagerNet.application)
         job?.cancelAndJoin()
         job = null
@@ -86,7 +84,6 @@ class TrafficLooper(
     fun start() {
         UsageRecorder.resetSession()
         job = sc.launch { loop() }
-        StablePingMonitor.start(sc)
         // Umumkan ulang dengan port terbaru (sisa pengumuman lama dilepas dulu).
         AmierHotspot.stopAdvertising(SagerNet.application)
         AmierHotspot.advertise(SagerNet.application)

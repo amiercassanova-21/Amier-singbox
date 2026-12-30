@@ -1,5 +1,9 @@
 package io.nekohasekai.sagernet.amier.ui.proxy
 
+import io.nekohasekai.sagernet.amier.proxy.PingRow
+import io.nekohasekai.sagernet.amier.proxy.PingLabel
+import io.nekohasekai.sagernet.amier.proxy.PingHistory
+import io.nekohasekai.sagernet.amier.proxy.AutoPick
 import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -142,6 +146,8 @@ fun ProxyScreen(
     var qrData by remember { mutableStateOf<Pair<String, String>?>(null) }
     var deleteTarget by remember { mutableStateOf<ProxyEntity?>(null) }
     var lockedIds by remember { mutableStateOf<Set<Long>>(emptySet()) }
+    var pingRows by remember { mutableStateOf<Map<Long, PingRow>>(emptyMap()) }
+    var activeIds by remember { mutableStateOf<Set<Long>>(emptySet()) }
 
     var reloadJob by remember { mutableStateOf<Job?>(null) }
     var explicitJob by remember { mutableStateOf<Job?>(null) }
@@ -174,7 +180,7 @@ fun ProxyScreen(
                 }
                 val m = if (explicit) m0 else reconcileMode(m0, DataStore.selectedProxy, auto?.id)
                 if (m != m0) DataStore.amierSelectMode = m.ordinal
-                if (m == SelectMode.BEST_PING || m == SelectMode.LOAD_BALANCE) {
+                if (m != SelectMode.MANUAL) {
                     withContext(NonCancellable) { AmierAutoGroup.apply(m, f, items.map { it.id }) }
                 }
                 listOf(all, items, f, m, AmierLock.lockedIds())
@@ -204,7 +210,7 @@ fun ProxyScreen(
         val ids = profiles.map { it.id }
         runOnDefaultDispatcher {
             // Daftar anggota untuk filter baru dihitung ulang di reload(); di sini cukup Manual.
-            if (newMode == SelectMode.MANUAL || newMode == SelectMode.STABLE_PING) {
+            if (newMode == SelectMode.MANUAL) {
                 AmierAutoGroup.apply(newMode, newFilter, ids)
             }
             onMainDispatcher { reload(explicit = true) }
@@ -281,6 +287,14 @@ fun ProxyScreen(
     }
 
     LaunchedEffect(refreshSignal) { reload() }
+    // Label kestabilan, dan akun yang sedang dipakai mode otomatis (ditulis proses VPN).
+    LaunchedEffect(mode, testing) {
+        while (true) {
+            pingRows = withContext(Dispatchers.IO) { SagerDatabase.pingRowDao.all().associateBy { it.profileId } }
+            activeIds = if (mode != SelectMode.MANUAL && DataStore.serviceState.connected) AutoPick.activeIds(DataStore.amierAutoActive) else emptySet()
+            delay(5_000)
+        }
+    }
     DisposableEffect(Unit) {
         val profileListener = object : ProfileManager.Listener {
             override suspend fun onAdd(profile: ProxyEntity) = onMainDispatcher { reload() }
@@ -548,7 +562,9 @@ fun ProxyScreen(
         items(shown, key = { it.id }) { entity ->
             AccountCard(
                 entity = entity,
-                selected = entity.id == selectedId,
+                selected = entity.id == selectedId || entity.id in activeIds,
+                label = PingLabel.from(pingRows[entity.id]?.label),
+                livePing = if (entity.id in activeIds) pingRows[entity.id]?.history?.let(PingHistory::last) else null,
                 locked = entity.id in lockedIds,
                 subtitle = if (blurAddress) groupNames[entity.groupId].orEmpty() else entity.displayAddress(),
                 onSelect = { select(entity) },
@@ -707,6 +723,8 @@ private fun Picker(palette: AmierPalette, label: String, value: String, onClick:
 private fun AccountCard(
     entity: ProxyEntity,
     selected: Boolean,
+    label: PingLabel,
+    livePing: Int?,
     locked: Boolean,
     subtitle: String,
     onSelect: () -> Unit,
@@ -763,8 +781,20 @@ private fun AccountCard(
                     maxLines = 1,
                     modifier = Modifier.weight(1f),
                 )
-                val (pingText, pingColor) = when (entity.status) {
-                    1 -> "${entity.ping} ms" to when (pingGrade(entity.ping)) {
+                val labelStyle = when (label) {
+                    PingLabel.STABLE -> R.string.amier_ping_stable to palette.success
+                    PingLabel.FAIR -> R.string.amier_ping_fair to palette.warning
+                    PingLabel.SHAKY -> R.string.amier_ping_shaky to palette.danger
+                    PingLabel.UNKNOWN -> null
+                }
+                labelStyle?.let { (text, color) ->
+                    Text(stringResource(text), color = color, style = MaterialTheme.typography.labelSmall, maxLines = 1)
+                    Spacer(Modifier.width(6.dp))
+                }
+                val status = livePing?.let { if (it >= 0) 1 else 2 } ?: entity.status
+                val ping = livePing ?: entity.ping
+                val (pingText, pingColor) = when (status) {
+                    1 -> "$ping ms" to when (pingGrade(ping)) {
                         PingGrade.GOOD -> palette.success
                         PingGrade.FAIR -> palette.warning
                         PingGrade.BAD, PingGrade.FAILED -> palette.danger

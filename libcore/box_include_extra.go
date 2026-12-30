@@ -1,6 +1,7 @@
 package libcore
 
 import (
+	"libcore/plugin/autopick"
 	"libcore/plugin/awg"
 	"libcore/plugin/balancer"
 	"libcore/plugin/byedpi"
@@ -23,6 +24,7 @@ import (
 )
 
 func registerPreviewOutbounds(registry *outbound.Registry) {
+	autopick.RegisterOutbound(registry)
 	balancer.RegisterOutbound(registry)
 	snell.RegisterOutbound(registry)
 	tailscale.RegisterTailcatOutbound(registry)

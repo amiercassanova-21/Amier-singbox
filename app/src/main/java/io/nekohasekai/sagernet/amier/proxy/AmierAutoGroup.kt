@@ -12,7 +12,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
 /**
- * ProxySet internal "Amier Otomatis" untuk mode Best Ping / Load Balance. Disimpan di
+ * ProxySet internal "Amier Otomatis" untuk mode Best Ping / Ping Stabil / Load Balance. Disimpan di
  * grup sendiri (bukan grup akun) supaya tidak ikut menjadi anggotanya sendiri.
  */
 object AmierAutoGroup {
@@ -35,6 +35,19 @@ object AmierAutoGroup {
      */
     suspend fun apply(mode: SelectMode, filterGroupId: Long, memberIds: List<Long>) = lock.withLock {
         applyLocked(mode, filterGroupId, memberIds)
+    }
+
+    /** Sekali setelah pembaruan: dulu Ping Stabil langsung mengganti akun terpilih, sekarang memakai grup ini. */
+    suspend fun migrateStablePing() {
+        if (DataStore.amierPickMigrated) return
+        if (DataStore.amierSelectMode == SelectMode.STABLE_PING.ordinal) {
+            val autoGroup = groupId()
+            val groups = SagerDatabase.groupDao.allGroups().map { it.id }.filter { it != autoGroup }
+            val filter = DataStore.amierProfileFilter.takeIf { it in groups } ?: -1L
+            val ids = (if (filter == -1L) groups else listOf(filter)).flatMap { g -> SagerDatabase.proxyDao.getByGroup(g).map { it.id } }
+            apply(SelectMode.STABLE_PING, filter, ids)
+        }
+        DataStore.amierPickMigrated = true
     }
 
     private suspend fun applyLocked(mode: SelectMode, filterGroupId: Long, memberIds: List<Long>) {

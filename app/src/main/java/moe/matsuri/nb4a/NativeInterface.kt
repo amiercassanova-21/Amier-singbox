@@ -1,5 +1,8 @@
 package moe.matsuri.nb4a
 
+import io.nekohasekai.sagernet.amier.proxy.PingHistory
+import io.nekohasekai.sagernet.amier.proxy.AutoPick
+import android.os.PowerManager
 import android.content.Context
 import android.net.ConnectivityManager
 import android.net.wifi.WifiInfo
@@ -199,6 +202,28 @@ class NativeInterface :
     override fun useOfficialAssets(): Boolean = DataStore.rulesProvider == 0
 
     override fun hotspot_IsSourceAllowed(source: String): Boolean = AmierHotspot.isSourceAllowed(source)
+
+    override fun pick_IsScreenOn(): Boolean = app.getSystemService(PowerManager::class.java)?.isInteractive != false
+
+    override fun pick_OnPing(id: String, history: String, score: Int, label: String) {
+        val profileId = id.toLongOrNull() ?: return
+        SagerDatabase.pingRowDao.put(profileId, history, score, label)
+        val ms = PingHistory.last(history) ?: return
+        SagerDatabase.proxyDao.updateTestResult(profileId, if (ms >= 0) 1 else 2, ms.coerceAtLeast(0), null)
+    }
+
+    override fun pick_OnActive(ids: String, reason: String) {
+        DataStore.amierAutoActive = ids
+        val active = AutoPick.activeIds(ids).singleOrNull() ?: return
+        // Best Ping / Ping Stabil: tampilkan akun yang benar-benar dipakai di notifikasi.
+        DataStore.baseService?.apply {
+            runOnDefaultDispatcher {
+                val ent = SagerDatabase.proxyDao.getById(active) ?: return@runOnDefaultDispatcher
+                data.proxy?.displayProfileName = ServiceNotification.genTitle(ent)
+                data.notification?.postNotificationTitle(ServiceNotification.genTitle(ent))
+            }
+        }
+    }
 
     override fun selector_OnProxySelected(selectorTag: String, tag: String) {
         if (selectorTag != "proxy") {

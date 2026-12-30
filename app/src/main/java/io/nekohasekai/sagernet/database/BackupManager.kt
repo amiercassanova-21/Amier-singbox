@@ -250,6 +250,8 @@ object BackupManager {
                     }
                     // Amier: baris kunci lama tidak berlaku lagi; pulihkan yang ada di cadangan.
                     SagerDatabase.lockedProfileDao.reset()
+                    // Riwayat ping milik server lama; nomor profil di cadangan bisa berarti server lain.
+                    SagerDatabase.pingRowDao.reset()
                     LockedBackup.rowsFor(payload.locked, profilesToInsert.map { it.id }.toSet()).forEach {
                         SagerDatabase.lockedProfileDao.put(it.profileId, it.body, it.fingerprint)
                     }

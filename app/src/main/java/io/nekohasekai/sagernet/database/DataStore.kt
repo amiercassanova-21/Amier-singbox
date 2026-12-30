@@ -71,6 +71,14 @@ object DataStore : OnPreferenceDataStoreChangeListener {
     var amierStableInterval by configurationStore.int(Key.AMIER_STABLE_INTERVAL) { 3 }
     var amierStableSwitch by configurationStore.int(Key.AMIER_STABLE_SWITCH) { 15 }
     var amierStableMax by configurationStore.int(Key.AMIER_STABLE_MAX) { 10 }
+
+    // Amier: akun yang sedang dipakai mode otomatis (id dipisah koma), ditulis proses VPN.
+    var amierAutoActive by configurationStore.string(Key.AMIER_AUTO_ACTIVE)
+    var amierPickMigrated by configurationStore.boolean(Key.AMIER_PICK_MIGRATED)
+
+    // Amier Load Balance: jumlah server yang ikut, dan jatah menurut skor (mati = rata).
+    var amierBalanceMax by configurationStore.int(Key.AMIER_BALANCE_MAX) { 10 }
+    var amierBalanceByScore by configurationStore.boolean(Key.AMIER_BALANCE_BY_SCORE)
     var amierExpert by configurationStore.boolean("amierExpertMode") { false }
     var amierWifiPause by configurationStore.boolean("amierWifiPause") { false }
     var amierAutoBackupDays by configurationStore.int("amierAutoBackupDays") { 0 }

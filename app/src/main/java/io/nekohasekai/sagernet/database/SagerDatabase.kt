@@ -1,5 +1,7 @@
 package io.nekohasekai.sagernet.database
 
+import io.nekohasekai.sagernet.amier.proxy.PingRowDao
+import io.nekohasekai.sagernet.amier.proxy.PingRow
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
@@ -26,8 +28,9 @@ import kotlinx.coroutines.launch
         AssetEntity::class,
         DailyUsage::class,
         LockedProfile::class,
+        PingRow::class,
     ],
-    version = 4,
+    version = 5,
 )
 @TypeConverters(value = [KryoConverters::class, GsonConverters::class])
 abstract class SagerDatabase : RoomDatabase() {
@@ -47,6 +50,15 @@ abstract class SagerDatabase : RoomDatabase() {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL(
                     "CREATE TABLE IF NOT EXISTS `amier_locked` (`profileId` INTEGER NOT NULL, `body` TEXT NOT NULL, `fingerprint` TEXT NOT NULL, PRIMARY KEY(`profileId`))",
+                )
+            }
+        }
+
+        // Amier: tabel riwayat ping. Hanya menambah tabel; data lama tidak disentuh.
+        val MIGRATION_4_5 = object : Migration(4, 5) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `amier_ping` (`profileId` INTEGER NOT NULL, `history` TEXT NOT NULL, `score` INTEGER NOT NULL, `label` TEXT NOT NULL, PRIMARY KEY(`profileId`))",
                 )
             }
         }
@@ -131,7 +143,7 @@ abstract class SagerDatabase : RoomDatabase() {
                 .setJournalMode(JournalMode.TRUNCATE)
                 .allowMainThreadQueries()
                 .enableMultiInstanceInvalidation()
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
                 .fallbackToDestructiveMigrationOnDowngrade(true)
                 .setQueryExecutor { GlobalScope.launch { it.run() } }
                 .build()
@@ -143,6 +155,7 @@ abstract class SagerDatabase : RoomDatabase() {
         val assetDao get() = instance.assetDao()
         val dailyUsageDao get() = instance.dailyUsageDao()
         val lockedProfileDao get() = instance.lockedProfileDao()
+        val pingRowDao get() = instance.pingRowDao()
     }
 
     abstract fun groupDao(): ProxyGroup.Dao
@@ -151,4 +164,5 @@ abstract class SagerDatabase : RoomDatabase() {
     abstract fun assetDao(): AssetEntity.Dao
     abstract fun dailyUsageDao(): DailyUsageDao
     abstract fun lockedProfileDao(): LockedProfileDao
+    abstract fun pingRowDao(): PingRowDao
 }
