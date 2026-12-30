@@ -12,6 +12,7 @@ import android.os.Process
 import androidx.annotation.RequiresApi
 import io.nekohasekai.sagernet.R
 import io.nekohasekai.sagernet.SagerNet
+import io.nekohasekai.sagernet.amier.hotspot.AmierHotspot
 import io.nekohasekai.sagernet.bg.BaseService
 import io.nekohasekai.sagernet.bg.ServiceNotification
 import io.nekohasekai.sagernet.database.DataStore
@@ -196,6 +197,8 @@ class NativeInterface :
     // nb4a interface
 
     override fun useOfficialAssets(): Boolean = DataStore.rulesProvider == 0
+
+    override fun hotspot_IsSourceAllowed(source: String): Boolean = AmierHotspot.isSourceAllowed(source)
 
     override fun selector_OnProxySelected(selectorTag: String, tag: String) {
         if (selectorTag != "proxy") {

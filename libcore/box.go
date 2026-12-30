@@ -138,6 +138,8 @@ func newSingBoxInstance(config string, localTransport LocalDNSTransport, overrid
 		pauseManager: service.FromContext[pause.Manager](ctx),
 	}
 
+	b.instance.Router().AppendTracker(hotspotGuard{})
+
 	// selector
 	if proxy, ok := b.instance.Outbound().Outbound("proxy"); ok {
 		if selector, ok := proxy.(*group.Selector); ok {

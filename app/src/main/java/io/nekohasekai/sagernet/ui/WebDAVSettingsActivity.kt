@@ -1,5 +1,6 @@
 package io.nekohasekai.sagernet.ui
 
+import libcore.HTTPClient
 import android.os.Bundle
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -102,8 +103,9 @@ class WebDAVSettingsActivity : ThemedActivity() {
                                             return@PrefActionRow
                                         }
                                         runOnDefaultDispatcher {
-                                            val client = BackupManager.newWebDavClient()
+                                            var client: HTTPClient? = null
                                             try {
+                                                client = BackupManager.newWebDavClient(server)
                                                 val auth = BackupManager.webDavAuthHeader(user, pass)
                                                 val resp = client.newRequest().apply {
                                                     if (DataStore.allowInsecureOnRequest) allowInsecure()
@@ -121,7 +123,7 @@ class WebDAVSettingsActivity : ThemedActivity() {
                                                     showComposeSnackbar(e.readableMessage)
                                                 }
                                             } finally {
-                                                client.close()
+                                                client?.close()
                                             }
                                         }
                                     },

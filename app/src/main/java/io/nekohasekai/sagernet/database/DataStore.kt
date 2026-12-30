@@ -179,6 +179,11 @@ object DataStore : OnPreferenceDataStoreChangeListener {
             return s
         }
 
+    /** Kunci acak Clash API (dasbor), supaya aplikasi lain di HP ini tidak bisa mengaturnya. */
+    val clashSecret: String
+        @Synchronized get() = configurationStore.getString(Key.AMIER_CLASH_SECRET)?.takeIf { it.isNotEmpty() }
+            ?: java.util.UUID.randomUUID().toString().replace("-", "").also { configurationStore.putString(Key.AMIER_CLASH_SECRET, it) }
+
     var mixedUsername by configurationStore.string(Key.MIXED_USERNAME_PREF) { Key.MIXED_USERNAME }
 
     var mixedPort: Int
