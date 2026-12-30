@@ -250,7 +250,7 @@ func (c *balancedConn) Close() error {
 // CloseWrite keeps the download going after the app finished sending; without it the router would
 // close the whole connection.
 func (c *balancedConn) CloseWrite() error {
-	if writer, ok := N.UnwrapWriteCloser(c.Conn); ok {
+	if writer, ok := N.UnwrapWriter(c.Conn).(N.WriteCloser); ok {
 		return writer.CloseWrite()
 	}
 	return c.Close()

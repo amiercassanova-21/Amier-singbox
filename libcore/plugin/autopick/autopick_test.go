@@ -262,7 +262,7 @@ func TestBalanceHalfClose(t *testing.T) {
 	}
 	defer conn.Close()
 	_, _ = conn.Write([]byte("halo"))
-	writer, ok := N.UnwrapWriteCloser(conn)
+	writer, ok := N.UnwrapWriter(conn).(N.WriteCloser)
 	if !ok {
 		t.Fatal("no half close")
 	}
