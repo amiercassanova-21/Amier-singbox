@@ -46,7 +46,7 @@ Amier Singbox adalah aplikasi VPN Android yang memakai **mesin sing-box lengkap*
 ## 4. Pengguna & perangkat
 
 - Pengguna utama: pengguna tunneling/VPN di Indonesia yang memakai akun VLESS/VMess/Trojan/Hysteria2 dari langganan atau manual.
-- Perangkat target: **Android 7.0+**, **arm64-v8a** saja (tahap awal).
+- Perangkat target: **Android 7.0+**, **arm64-v8a** dan **armeabi-v7a** (sejak v0.9.8).
 - Pengembang hanya memakai HP; build dilakukan oleh GitHub Actions, bukan di perangkat lokal.
 
 ## 5. Pendekatan teknis
@@ -152,18 +152,18 @@ Fokus utama = **kuota**.
 
 ## 9. Keamanan & privasi
 - Dashboard MetaCubeXD hanya dapat diakses dari dalam HP (127.0.0.1) dan memakai secret acak untuk Clash API, agar tidak membocorkan detail server lewat hotspot.
-- Fitur **Config terkunci** ditunda (Tahap 2). Catatan keterbatasan untuk nanti: sing-box tetap membaca config asli di HP, jadi penguncian tidak bisa 100% aman; pendekatan realistis = enkripsi file config dengan kunci terikat aplikasi, sembunyikan detail server di UI, matikan ekspor/share/QR untuk config terkunci, opsi kedaluwarsa & kunci per perangkat (Device ID).
+- Fitur **Config terkunci** sudah ada sejak v0.8.0 (`cslock://`). Catatan keterbatasan: sing-box tetap membaca config asli di HP, jadi penguncian tidak bisa 100% aman; pendekatan realistis = enkripsi file config dengan kunci terikat aplikasi, sembunyikan detail server di UI, matikan ekspor/share/QR untuk config terkunci, opsi kedaluwarsa & kunci per perangkat (Device ID).
 
 ## 10. Rancangan teknis, build & rilis
 - **Bahasa UI:** Kotlin + Jetpack Compose (baru). **Core:** Go (libcore sing-box dari MeowBox).
-- **ABI:** arm64-v8a saja (tahap awal) agar CI cepat. **minSdk:** Android 7.0.
+- **ABI:** arm64-v8a dan armeabi-v7a (sejak v0.9.8). **minSdk:** Android 7.0.
 - **Bahasa aplikasi:** Indonesia + Inggris.
 - **Build:** GitHub Actions membangun libcore lalu APK; keystore disimpan di GitHub Secrets. Pengembang memicu build dari HP (push/tag), karena tidak memakai PC.
 - **Rilis:** GitHub Releases; aplikasi punya **cek pembaruan dari dalam aplikasi**.
 - **Struktur repo (usulan):** `app/` (UI Compose), `libcore/` (core + patch), `buildScript/`, `.github/workflows/` (ci, release), `docs/` (PRD & spesifikasi).
 
 ## 11. Kriteria uji (acceptance)
-1. **Build:** GitHub Actions menghasilkan APK arm64-v8a yang terpasang di Android 7+ tanpa error.
+1. **Build:** GitHub Actions menghasilkan APK arm64-v8a dan armeabi-v7a yang terpasang di Android 7+ tanpa error.
 2. **Sambung dasar:** akun VLESS/VMess/Trojan/Hysteria2 bisa impor (link/QR/langganan/file) dan tersambung; IP keluar berubah.
 3. **Mode:** Manual/Best Ping/Ping Stabil berfungsi; Ping Stabil tidak bolak-balik berganti akun pada jaringan stabil (uji dengan data ping bervariasi).
 4. **Kuota:** angka harian/bulanan tetap setelah aplikasi ditutup & HP restart; reset harian/bulanan jalan sesuai tanggal; dengan/tanpa batas menampilkan kartu yang benar.
@@ -175,7 +175,7 @@ Fokus utama = **kuota**.
 Setiap kode/perintah diuji (cek error) sebelum dinyatakan selesai; perubahan dibuat sekecil mungkin dan tidak merusak fungsi lain.
 
 ## 12. Risiko & keputusan terbuka
-- **Config terkunci** butuh pekerjaan core yang lebih berisiko → Tahap 2. (Load Balance dasar sudah memakai balancer bawaan MeowBox di Fase 1.)
+- **Config terkunci** dan **Load Balance** sudah selesai (v0.8.0; mesin Load Balance diganti di v0.9.11).
 - **Hotspot tanpa root** terbatas pada pola proxy + aplikasi pendamping; mode root (otomatis penuh) opsional menyusul.
 - Perlu dipastikan lisensi/kredit GPL-3.0 terpasang benar sejak commit awal.
 

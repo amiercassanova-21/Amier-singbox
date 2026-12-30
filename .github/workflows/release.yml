@@ -8,15 +8,27 @@ on:
       publish:
         description: "Publish: If want ignore"
         required: false
+permissions:
+  contents: read
 jobs:
   libcore:
     name: Native Build (LibCore)
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           submodules: recursive
+      # Tag yang salah ketik bisa menghapus rilis lama (langkah Release), jadi harus sama dengan versi di repo.
+      - name: Check tag
+        env:
+          RELEASE_TAG: ${{ github.event.inputs.tag }}
+        run: |
+          VERSION_NAME=$(grep -E '^VERSION_NAME=' nb4a.properties | cut -d'=' -f2- | tr -d '\r')
+          if [ "$RELEASE_TAG" != "v$VERSION_NAME" ]; then
+            echo "::error::Tag harus v$VERSION_NAME (VERSION_NAME di nb4a.properties)."
+            exit 1
+          fi
       - name: Build LibCore
         uses: ./.github/actions/libcore
   build:
@@ -28,11 +40,11 @@ jobs:
       artifact_name: ${{ steps.gradle_build.outputs.artifact_name }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           submodules: recursive
       - name: Download LibCore Artifact
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: libcore-aar
           path: app/libs
@@ -41,7 +53,7 @@ jobs:
           git submodule status hev-socks5-tunnel > hev_status
           cat buildScript/compile-hevtun.sh | sha1sum >> hev_status
       - name: HevTun Cache
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             app/src/main/jniLibs/arm64-v8a/libhev-socks5-tunnel.so
@@ -50,7 +62,7 @@ jobs:
             app/src/main/jniLibs/armeabi-v7a/libroottun.so
           key: hevtun-${{ hashFiles('hev_status') }}
       - name: Gradle Dependencies Cache
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             ~/.gradle/caches/modules-2/files-2.1
@@ -77,22 +89,25 @@ jobs:
           BUILD_PLUGIN: none
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ github.event.inputs.tag }}
-          LOCK_PASS: ${{ secrets.KEYSTORE_PASS }}
+          LOCAL_PROPERTIES: ${{ secrets.LOCAL_PROPERTIES }}
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
+          ALIAS_NAME: ${{ secrets.ALIAS_NAME }}
+          ALIAS_PASS: ${{ secrets.ALIAS_PASS }}
         run: |
           echo "sdk.dir=${ANDROID_HOME}" > local.properties
-          export LOCAL_PROPERTIES="${{ secrets.LOCAL_PROPERTIES }}"
           bash run init action gradle
-          if [ -n "${{ secrets.KEYSTORE_BASE64 }}" ]; then
-            printf '%s' "${{ secrets.KEYSTORE_BASE64 }}" | tr -d '\r\n ' | base64 --decode > release.keystore
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            printf '%s' "$KEYSTORE_BASE64" | tr -d '\r\n ' | base64 --decode > release.keystore
           fi
           chmod +x gradlew
           # Kunci config terkunci: diturunkan dari password keystore (sama dengan Amier VPN), stabil antar build.
           LOCK_KEY=""
-          if [ -n "$LOCK_PASS" ]; then
-            LOCK_KEY=$(printf 'cassanova-lock-v1:%s' "$LOCK_PASS" | sha256sum | cut -d' ' -f1)
+          if [ -n "$KEYSTORE_PASS" ]; then
+            LOCK_KEY=$(printf 'cassanova-lock-v1:%s' "$KEYSTORE_PASS" | sha256sum | cut -d' ' -f1)
             echo "::add-mask::$LOCK_KEY"
           fi
-          KEYSTORE_PASS="${{ secrets.KEYSTORE_PASS }}" ALIAS_NAME="${{ secrets.ALIAS_NAME }}" ALIAS_PASS="${{ secrets.ALIAS_PASS }}" ./gradlew app:assembleOssRelease -PamierLockKey="$LOCK_KEY"
+          ./gradlew app:assembleOssRelease -PamierLockKey="$LOCK_KEY"
           VERSION_NAME=$(grep -E '^VERSION_NAME=' nb4a.properties | cut -d'=' -f2- | tr -d '\r')
           VER="${RELEASE_TAG:-v${VERSION_NAME#v}}"
           ARTIFACT_NAME="AmierSingbox-${VER}"
@@ -130,7 +145,7 @@ jobs:
             "$BT/apksigner" verify "$apk"
           done
       - name: Upload Artifacts
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ${{ steps.gradle_build.outputs.artifact_name }}
           path: upload_apks/*.apk
@@ -143,11 +158,11 @@ jobs:
       contents: write
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
       - name: Download Artifacts
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: ${{ needs.build.outputs.artifact_name }}
           path: artifacts

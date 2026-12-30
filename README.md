@@ -11,22 +11,26 @@
 
 Amier Singbox memakai **mesin sing-box lengkap** dengan **identitas dan UI baru**, memadukan fitur khas Amier VPN: kuota harian/bulanan yang tetap tersimpan, hotspot yang menyambung otomatis lewat aplikasi pendamping, dan Host to IP. Dibangun sebagai fork MeowBox (UI diganti total, core dipakai ulang).
 
-## Status
+## Unduh
 
-Tahap perencanaan & desain. Dokumen:
+APK resmi ada di [GitHub Releases](https://github.com/amiercassanova-21/Amier-singbox/releases/latest). Pilih `arm64-v8a` untuk HP 64-bit (kebanyakan HP sekarang) atau `armeabi-v7a` untuk HP 32-bit. Pembaruan juga bisa dicek dari dalam aplikasi.
 
-- **[docs/PRD-Amier-Singbox.md](docs/PRD-Amier-Singbox.md)** — Product Requirements Document lengkap.
-- **[docs/Pengaturan.md](docs/Pengaturan.md)** — spesifikasi layar Pengaturan.
+## Fitur
 
-## Sorotan fitur (rencana)
+- Mesin sing-box: VLESS, VMess, Trojan, Hysteria2, WireGuard/AmneziaWG, dan protokol lain. Setelan teknis tersembunyi sampai **Mode ahli** dinyalakan.
+- Cara pilih akun: Manual, **Best Ping**, **Ping Stabil**, dan **Load Balance**.
+- **Kuota tersimpan** harian & bulanan, batas opsional, dan grafik pemakaian.
+- **Hotspot**: HP tamu tersambung lewat aplikasi pendamping.
+- **Host to IP**, dasbor **MetaCubeXD**, impor lewat link, QR, langganan, atau file.
+- **Config terkunci** (`cslock://`), kompatibel dengan Amier VPN.
+- Preset DNS, widget, jeda di WiFi, cadangan ke file atau WebDAV.
+- Bahasa Indonesia & Inggris.
 
-- Mesin sing-box: VLESS, VMess, Trojan, Hysteria2, dan protokol lain (setelan jarang dipakai disembunyikan di Mode Lanjutan).
-- Mode pemilihan akun: Manual, Best Ping, **Ping Stabil**; Load Balance menyusul.
-- **Kuota tersimpan** harian & bulanan (tidak reset tiap sambung), batas opsional, reset bisa diatur.
-- **Hotspot** mudah — HP tamu tersambung otomatis lewat aplikasi pendamping.
-- **Host to IP**, **Dashboard MetaCubeXD** tertanam, impor via link/QR/langganan/file.
-- Tema gelap & terang; Bahasa Indonesia & Inggris.
+## Dokumen
+
+- [docs/RILIS.md](docs/RILIS.md): cara merilis.
+- [docs/PRD-Amier-Singbox.md](docs/PRD-Amier-Singbox.md) dan [docs/Pengaturan.md](docs/Pengaturan.md): rancangan awal, dengan catatan perubahan.
 
 ## Lisensi & kredit
 
-GPL-3.0. Berbasis MeowBox (HatsuneMikuUwU/MeowBox), turunan NekoBox/SagerNet. Aplikasi pendamping hotspot: [apk-cassanova-tunnel](https://github.com/amiercassanova-21/apk-cassanova-tunnel).
+GPL-3.0 ([LICENSE](LICENSE), [NOTICE](NOTICE)). Berbasis MeowBox (HatsuneMikuUwU/MeowBox), turunan NekoBox/SagerNet. Aplikasi pendamping hotspot: [apk-cassanova-tunnel](https://github.com/amiercassanova-21/apk-cassanova-tunnel).

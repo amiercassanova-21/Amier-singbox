@@ -12,6 +12,7 @@ import (
 	"runtime/debug"
 	"strings"
 	"sync"
+	"sync/atomic"
 
 	"github.com/sagernet/sing-box/adapter"
 	"github.com/sagernet/sing-box/boxapi"
@@ -82,7 +83,7 @@ type BoxInstance struct {
 	cancel   context.CancelFunc
 	state    int
 
-	v2api        *boxapi.SbV2rayServer
+	v2api        atomic.Pointer[boxapi.SbV2rayServer]
 	selector     *group.Selector
 	pauseManager pause.Manager
 }
@@ -218,22 +219,24 @@ func (b *BoxInstance) SetAsMain() error {
 func (b *BoxInstance) SetV2rayStats(outbounds string) {
 	b.access.Lock()
 	defer b.access.Unlock()
-	if b.v2api != nil {
+	if b.v2api.Load() != nil {
 		log.Println("duplicate call of SetV2rayStats")
 		return
 	}
-	b.v2api = boxapi.NewSbV2rayServer(option.V2RayStatsServiceOptions{
+	v2api := boxapi.NewSbV2rayServer(option.V2RayStatsServiceOptions{
 		Enabled:   true,
 		Outbounds: strings.Split(outbounds, "\n"),
 	})
-	b.instance.Router().AppendTracker(b.v2api.StatsService())
+	b.v2api.Store(v2api)
+	b.instance.Router().AppendTracker(v2api.StatsService())
 }
 
 func (b *BoxInstance) QueryStats(tag, direct string) int64 {
-	if b.v2api == nil {
+	v2api := b.v2api.Load()
+	if v2api == nil {
 		return 0
 	}
-	return b.v2api.QueryStats(fmt.Sprintf("outbound>>>%s>>>traffic>>>%s", tag, direct))
+	return v2api.QueryStats(fmt.Sprintf("outbound>>>%s>>>traffic>>>%s", tag, direct))
 }
 
 func (b *BoxInstance) SelectOutbound(tag string) bool {
@@ -248,13 +251,13 @@ func UrlTestWithMode(i *BoxInstance, link string, timeout int32, unified bool) (
 	var connectionTracker adapter.ConnectionTracker
 	var inst *box.Box
 	if i != nil {
-		if i.v2api != nil {
-			connectionTracker = i.v2api.StatsService()
+		if v2api := i.v2api.Load(); v2api != nil {
+			connectionTracker = v2api.StatsService()
 		}
 		inst = i.instance
 	} else if cur := getMainInstance(); cur != nil {
-		if cur.v2api != nil {
-			connectionTracker = cur.v2api.StatsService()
+		if v2api := cur.v2api.Load(); v2api != nil {
+			connectionTracker = v2api.StatsService()
 		}
 		inst = cur.instance
 	}

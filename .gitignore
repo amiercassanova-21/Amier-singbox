@@ -24,3 +24,6 @@ jniLibs/
 release.keystore
 *.keystore
 *.jks
+*.p12
+*.b64
+.env*

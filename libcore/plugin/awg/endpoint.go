@@ -294,6 +294,21 @@ func validateObfuscationOptions(opts pluginoption.AwgEndpointOptions) error {
 	if err := validatePaddingOption("s4", opts.S4, awgMaxTransportPad); err != nil {
 		return err
 	}
+	for _, field := range []struct{ name, value string }{
+		{"h1", opts.H1},
+		{"h2", opts.H2},
+		{"h3", opts.H3},
+		{"h4", opts.H4},
+		{"i1", opts.I1},
+		{"i2", opts.I2},
+		{"i3", opts.I3},
+		{"i4", opts.I4},
+		{"i5", opts.I5},
+	} {
+		if err := validateIpcValue(field.name, field.value); err != nil {
+			return err
+		}
+	}
 	ranges := []struct {
 		name  string
 		value pluginoption.AwgUint32Range

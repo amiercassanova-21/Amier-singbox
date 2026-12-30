@@ -1,6 +1,6 @@
 # Panduan Rilis Resmi — Amier Singbox
 
-Rilis dibuat oleh workflow **Release Build**: membangun APK bertanda tangan, memverifikasinya (paket `com.amier.singbox`, hanya `arm64-v8a`, tanda tangan valid), menerbitkannya di GitHub Releases, lalu mengirimnya ke channel Telegram dengan tagar **#AmierSingbox**.
+Rilis dibuat oleh workflow **Release Build**: membangun APK bertanda tangan, memverifikasinya (paket `com.amier.singbox`, satu APK per ABI: `arm64-v8a` dan `armeabi-v7a`, tanda tangan valid), menerbitkannya di GitHub Releases, lalu mengirimnya ke channel Telegram dengan tagar **#AmierSingbox**.
 
 Langkah A–C hanya sekali. Rilis berikutnya cukup langkah D–F.
 
@@ -110,7 +110,7 @@ Workflow rilis dijalankan dari branch `main`. Buka PR di GitHub → **Merge pull
 
 1. GitHub → repo → tab **Actions** → pilih **Release Build** → **Run workflow**.
 2. **Branch:** `main`.
-3. **Release Tag:** versi dengan awalan `v`, sama dengan `VERSION_NAME` di `nb4a.properties` — rilis pertama: `v0.1.0`.
+3. **Release Tag:** versi dengan awalan `v`, **harus sama** dengan `VERSION_NAME` di `nb4a.properties` — rilis pertama: `v0.1.0`.
 4. **publish:** **biarkan kosong** (kosong = diterbitkan; isi `y` hanya bila ingin build tanpa menerbitkan).
 5. Tekan **Run workflow**. Tunggu ±10–20 menit.
 
@@ -121,7 +121,7 @@ Untuk rilis berikutnya, naikkan dulu `VERSION_NAME` dan `VERSION_CODE` di `nb4a.
 ## F. Periksa hasilnya
 
 1. **Actions:** ketiga job hijau — *Native Build (LibCore)*, *Build OSS APK* (termasuk langkah **Verify APK**), *Publish Release* (termasuk **Kirim ke Telegram**).
-2. **Releases:** ada rilis `v0.1.0` berisi `AmierSingbox-v0.1.0-arm64-v8a.apk`.
+2. **Releases:** ada rilis `v0.1.0` berisi `AmierSingbox-v0.1.0-arm64-v8a.apk` dan `AmierSingbox-v0.1.0-armeabi-v7a.apk`.
 3. **Telegram:** pesan `Amier Singbox v0.1.0 #AmierSingbox` berisi berkas APK + link GitHub + daftar perubahan.
    - Jika APK **di atas 50 MB** (batas bot Telegram), pesan berisi link unduhan rilis, bukan berkasnya.
 4. **Pasang di HP:** unduh APK, izinkan "Pasang aplikasi tak dikenal" bila diminta. Aplikasi debug dari CI (`com.amier.singbox.debug`) adalah aplikasi terpisah — boleh dihapus.
@@ -137,4 +137,5 @@ Untuk rilis berikutnya, naikkan dulu `VERSION_NAME` dan `VERSION_CODE` di `nb4a.
 | *Verify APK* gagal | paket/ABI/tanda tangan tidak sesuai | jangan diterbitkan; laporkan log langkah itu |
 | `Secret Telegram belum diisi: dilewati` | `TELEGRAM_BOT_TOKEN`/`TELEGRAM_CHAT_ID` kosong | isi (B4), lalu di run tersebut pilih **Re-run jobs → Publish Release** |
 | `Telegram menolak: ... chat not found / not enough rights` | ID channel salah / bot bukan admin | periksa `TELEGRAM_CHAT_ID` dan langkah C |
+| `Tag harus v...` | tag yang diketik berbeda dari `VERSION_NAME` | jalankan ulang dengan tag yang disebut di pesan; rilis lama tidak tersentuh |
 | Rilis ganda dengan tag sama | menjalankan ulang tag yang sama | rilis lama otomatis dihapus dan dibuat ulang |

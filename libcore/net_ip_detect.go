@@ -27,13 +27,13 @@ func DetectIP(i *BoxInstance, rawEndpoints string, timeout int32) (result string
 	var connectionTracker adapter.ConnectionTracker
 	var inst *box.Box
 	if i != nil {
-		if i.v2api != nil {
-			connectionTracker = i.v2api.StatsService()
+		if v2api := i.v2api.Load(); v2api != nil {
+			connectionTracker = v2api.StatsService()
 		}
 		inst = i.instance
 	} else if cur := getMainInstance(); cur != nil {
-		if cur.v2api != nil {
-			connectionTracker = cur.v2api.StatsService()
+		if v2api := cur.v2api.Load(); v2api != nil {
+			connectionTracker = v2api.StatsService()
 		}
 		inst = cur.instance
 	}

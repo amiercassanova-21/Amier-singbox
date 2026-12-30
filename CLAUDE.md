@@ -3,7 +3,7 @@
 Panduan untuk sesi Claude Code mana pun yang bekerja di repo ini. Lihat PRD di `docs/PRD-Amier-Singbox.md` (khususnya §13 Peta fase dan §14 Metode kerja) dan `docs/Pengaturan.md`.
 
 ## Yang dibangun
-Aplikasi VPN Android berbasis sing-box, fork MeowBox dengan **UI baru** (Compose) dan **core dipakai ulang**. Paket `com.amier.singbox`. Lisensi **GPL-3.0** (kredit NekoBox/SagerNet & MeowBox). Target Android 7.0+, **arm64-v8a** saja (tahap awal). Bahasa id + en.
+Aplikasi VPN Android berbasis sing-box, fork MeowBox dengan **UI baru** (Compose) dan **core dipakai ulang**. Paket `com.amier.singbox`. Lisensi **GPL-3.0** (kredit NekoBox/SagerNet & MeowBox). Target Android 7.0+, **arm64-v8a** dan **armeabi-v7a**. Bahasa id + en.
 
 ## Prinsip wajib saat menulis/mengedit kode (karpathy-guidelines)
 - Ubah **hanya yang diminta**; jangan sentuh fungsi lain yang sudah jalan. Setelah mengedit, cek ulang agar fungsi lain tidak rusak.
