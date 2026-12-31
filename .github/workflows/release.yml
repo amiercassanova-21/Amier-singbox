@@ -65,9 +65,11 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
-            ~/.gradle/caches/modules-2/files-2.1
+            ~/.gradle/caches
+            !~/.gradle/caches/build-cache-1
             ~/.gradle/wrapper
-          key: gradle-deps-${{ hashFiles('**/*.gradle.kts', 'gradle/wrapper/gradle-wrapper.properties') }}
+          key: gradle-home-${{ hashFiles('**/*.gradle.kts', 'buildSrc/src/**', 'gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: gradle-home-
       - name: Require signing secrets
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
@@ -108,6 +110,7 @@ jobs:
             echo "::add-mask::$LOCK_KEY"
           fi
           ./gradlew app:assembleOssRelease -PamierLockKey="$LOCK_KEY"
+          ./gradlew --stop
           VERSION_NAME=$(grep -E '^VERSION_NAME=' nb4a.properties | cut -d'=' -f2- | tr -d '\r')
           VER="${RELEASE_TAG:-v${VERSION_NAME#v}}"
           ARTIFACT_NAME="AmierSingbox-${VER}"

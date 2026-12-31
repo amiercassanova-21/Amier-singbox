@@ -66,9 +66,25 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
-            ~/.gradle/caches/modules-2/files-2.1
+            ~/.gradle/caches
+            !~/.gradle/caches/build-cache-1
             ~/.gradle/wrapper
-          key: gradle-deps-${{ hashFiles('**/*.gradle.kts', 'gradle/wrapper/gradle-wrapper.properties') }}
+          key: gradle-home-${{ hashFiles('**/*.gradle.kts', 'buildSrc/src/**', 'gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: gradle-home-
+      # Hasil build sebelumnya: Gradle hanya mengerjakan ulang yang masukannya berubah.
+      # Hanya untuk CI; APK rilis selalu dibangun dari keadaan bersih.
+      - name: Gradle Build State
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            .gradle
+            app/build
+            buildSrc/.gradle
+            buildSrc/build
+            plugin/*/build
+            !app/build/outputs
+          key: gradle-state-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: gradle-state-
       - name: Gradle Build
         env:
           GITHUB_TOKEN: ${{ github.token }}
@@ -80,6 +96,7 @@ jobs:
           bash run init action gradle
           chmod +x gradlew
           ./gradlew app:testOssDebugUnitTest app:assembleOssDebug
+          ./gradlew --stop
           VERSION_NAME=$(grep -E '^VERSION_NAME=' nb4a.properties | cut -d'=' -f2- | tr -d '\r')
           ARTIFACT_VERSION="v${VERSION_NAME#v}"
           mkdir -p upload_apks
