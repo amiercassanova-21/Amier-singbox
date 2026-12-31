@@ -107,6 +107,7 @@ import io.nekohasekai.sagernet.amier.proxy.recentPings
 import io.nekohasekai.sagernet.amier.proxy.shownPing
 import io.nekohasekai.sagernet.amier.proxy.reconcileMode
 import io.nekohasekai.sagernet.amier.proxy.testProfiles
+import io.nekohasekai.sagernet.amier.proxy.transportLabel
 import io.nekohasekai.sagernet.amier.ui.theme.AmierPalette
 import io.nekohasekai.sagernet.amier.ui.theme.LocalAmierPalette
 import io.nekohasekai.sagernet.amier.ui.theme.HeaderButton
@@ -118,6 +119,10 @@ import io.nekohasekai.sagernet.database.ProfileManager
 import io.nekohasekai.sagernet.database.ProxyEntity
 import io.nekohasekai.sagernet.database.ProxyGroup
 import io.nekohasekai.sagernet.database.SagerDatabase
+import io.nekohasekai.sagernet.fmt.trojan.TrojanBean
+import io.nekohasekai.sagernet.fmt.v2ray.StandardV2RayBean
+import io.nekohasekai.sagernet.fmt.v2ray.VMessBean
+import io.nekohasekai.sagernet.fmt.v2ray.isTLS
 import io.nekohasekai.sagernet.group.GroupUpdater
 import io.nekohasekai.sagernet.ktx.onMainDispatcher
 import io.nekohasekai.sagernet.ktx.parseProxies
@@ -922,14 +927,23 @@ private fun LockIcon() {
     Icon(Icons.Rounded.Lock, stringResource(R.string.amier_locked), tint = LocalAmierPalette.current.warning, modifier = Modifier.size(14.dp))
 }
 
+/** Transport VLESS, VMess, dan Trojan; protokol lain tidak punya pilihan transport. */
+private fun ProxyEntity.transport(short: Boolean): String? = when (val bean = requireBean()) {
+    is VMessBean, is TrojanBean -> (bean as StandardV2RayBean).let {
+        transportLabel(it.type, it.isTLS(), !it.realityPubKey.isNullOrBlank(), short)
+    }
+    else -> null
+}
+
 /** Baris jenis akun; diganti peringatan bila pluginnya belum ada. */
 @Composable
 private fun TypeText(entity: ProxyEntity, needsPlugin: Boolean, detail: String?, style: TextStyle, modifier: Modifier = Modifier) {
     val palette = LocalAmierPalette.current
     val type = entity.displayType()
+    val full = listOfNotNull(type, entity.transport(short = detail == null)).joinToString(" · ")
     Text(
         when {
-            !needsPlugin -> if (detail == null) type else "$type · $detail"
+            !needsPlugin -> if (detail == null) full else "$full · $detail"
             detail == null -> stringResource(R.string.amier_needs_plugin)
             else -> "$type · ${stringResource(R.string.amier_needs_plugin)}"
         },
@@ -1066,14 +1080,14 @@ private fun CardBody(modifier: Modifier, entity: ProxyEntity, selected: Boolean,
 private fun CompactBody(modifier: Modifier, entity: ProxyEntity, ping: Int?, pings: List<Int>, locked: Boolean, needsPlugin: Boolean) {
     Column(modifier.padding(9.dp)) {
         AccountName(entity)
+        TypeText(entity, needsPlugin, null, MaterialTheme.typography.labelSmall)
+        Spacer(Modifier.height(3.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
-            TypeText(entity, needsPlugin, null, MaterialTheme.typography.labelSmall, Modifier.weight(1f))
+            PingBars(pings, count = 8, modifier = Modifier.weight(1f))
+            Spacer(Modifier.width(6.dp))
             if (locked) LockIcon()
-            Spacer(Modifier.width(4.dp))
             PingText(ping, unit = false)
         }
-        Spacer(Modifier.height(5.dp))
-        PingBars(pings, count = 8)
     }
 }
 
@@ -1096,7 +1110,19 @@ private fun SmallBody(modifier: Modifier, entity: ProxyEntity, ping: Int?, locke
             overflow = TextOverflow.Ellipsis,
             textAlign = align,
         )
-        TypeText(entity, needsPlugin, null, MaterialTheme.typography.labelSmall)
+        // Protokol dan transport tidak muat sebaris di sini.
+        listOf(
+            entity.displayType(),
+            if (needsPlugin) stringResource(R.string.amier_needs_plugin) else entity.transport(short = true).orEmpty(),
+        ).forEachIndexed { i, line ->
+            Text(
+                line,
+                color = if (needsPlugin && i == 1) palette.warning else palette.muted,
+                style = MaterialTheme.typography.labelSmall,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
         Row(verticalAlignment = Alignment.CenterVertically) {
             PingText(ping, unit = !mini)
             if (locked) {
