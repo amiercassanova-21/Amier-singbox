@@ -1,8 +1,11 @@
 package io.nekohasekai.sagernet.amier.ui.shell
 
 /**
- * Tujuan tombol kembali: tab dan layar Pengaturan Amier → Beranda; layar lain kembali ke
- * layar asal pembukanya ([origin]: Alat, Pengaturan, atau Beranda).
+ * Riwayat layar untuk tombol kembali: tiap layar kembali ke layar pembukanya, bertahap sampai tab asal.
+ * Pindah ke tab bawah memulai dari awal.
  */
-fun <T> backTarget(current: T, home: T, settings: T, inBottomBar: Boolean, origin: T): T =
-    if (inBottomBar || current == settings) home else origin
+fun <T> pushBack(stack: List<T>, current: T, target: T, targetIsTab: Boolean): List<T> = when {
+    targetIsTab -> emptyList()
+    target == current -> stack
+    else -> stack + current
+}

@@ -1749,7 +1749,6 @@
     <string name="amier_auto_backup_ok">Cadangan terakhir berhasil: %1$s</string>
     <string name="amier_auto_backup_failed">Cadangan terakhir gagal: %1$s (%2$s)</string>
     <string name="amier_restore_webdav_desc">Unduh &amp; pulihkan dari WebDAV</string>
-    <string name="amier_settings_desc">Semua setelan sing-box &amp; aplikasi</string>
     <string name="amier_route_desc">Aturan jalur lalu lintas</string>
     <string name="amier_group_desc">Kelola profil &amp; langganan</string>
     <string name="amier_configuration_desc">Daftar profil versi lama</string>
@@ -1766,4 +1765,19 @@
     <string name="amier_balance_size_desc">Berapa akun yang berbagi koneksi; yang terbaik dipilih saat menyambung</string>
     <string name="amier_balance_by_score">Load Balance sesuai skor</string>
     <string name="amier_balance_by_score_desc">Akun yang lebih stabil mendapat lebih banyak koneksi. Mati: dibagi rata ke semua akun yang sehat</string>
+    <string name="amier_dock_accounts">%1$d akun</string>
+    <string name="amier_ip_checking">Mengecek…</string>
+    <string name="amier_ip_unknown">IP belum diketahui</string>
+    <string name="amier_ip_your_phone">HP Anda</string>
+    <string name="amier_ip_wifi">WiFi</string>
+    <string name="amier_ip_cellular">Data seluler</string>
+    <string name="amier_ip_via_vpn">Lewat VPN</string>
+    <string name="amier_ip_internet">Internet</string>
+    <string name="amier_ip_seen_at">Internet melihat Anda di %1$s</string>
+    <string name="amier_ip_place">Kota, wilayah</string>
+    <string name="amier_ip_local_time">Waktu setempat</string>
+    <string name="amier_ip_copy">Salin IP</string>
+    <string name="amier_ip_recheck">Cek ulang</string>
+    <string name="amier_ip_direct">Langsung, tanpa VPN</string>
+    <string name="amier_ip_direct_desc">Jeda di WiFi sedang aktif</string>
 </resources>

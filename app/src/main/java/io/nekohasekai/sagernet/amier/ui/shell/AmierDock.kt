@@ -49,17 +49,18 @@ fun dockAction(state: BaseService.State): DockAction = when (state) {
 }
 
 /**
- * Dock sambung Amier (Beranda & Proxy): kotak bendera, nama server, status
- * (lama tersambung · ping), tombol Sambung / Batal / Putus. Ketuk bagian kiri = [onInfoClick].
+ * Dock sambung Amier (Beranda & Proxy): protokol, nama akun yang dipakai, status
+ * ([detail] · lama tersambung · ping), tombol Sambung / Batal / Putus. Ketuk bagian kiri = [onInfoClick].
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun AmierDock(
     serverName: String,
-    flag: String,
+    protocol: String,
     state: BaseService.State,
     pingMs: Int?,
     elapsed: String?,
+    detail: String,
     onToggle: () -> Unit,
     onInfoClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -97,15 +98,17 @@ fun AmierDock(
         ) {
             Box(
                 modifier = Modifier
-                    .size(40.dp)
+                    .height(40.dp)
+                    .widthIn(min = 46.dp)
                     .clip(RoundedCornerShape(12.dp))
-                    .background(palette.background),
+                    .background(palette.background)
+                    .padding(horizontal = 4.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
-                    text = flag,
+                    text = protocol,
                     color = palette.accent,
-                    style = MaterialTheme.typography.labelLarge,
+                    style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.Bold,
                     maxLines = 1,
                 )
@@ -128,7 +131,7 @@ fun AmierDock(
                 }
                 val status = when (state) {
                     BaseService.State.Connected -> buildList {
-                        add(stringResource(R.string.amier_state_connected))
+                        add(detail)
                         if (!elapsed.isNullOrEmpty()) add(elapsed)
                         when {
                             testing -> add(stringResource(R.string.connection_test_testing))

@@ -1901,7 +1901,6 @@
     <string name="amier_auto_backup_ok">Last backup succeeded: %1$s</string>
     <string name="amier_auto_backup_failed">Last backup failed: %1$s (%2$s)</string>
     <string name="amier_restore_webdav_desc">Download &amp; restore from WebDAV</string>
-    <string name="amier_settings_desc">All sing-box &amp; app settings</string>
     <string name="amier_route_desc">Rules for where traffic goes</string>
     <string name="amier_group_desc">Manage profiles &amp; subscriptions</string>
     <string name="amier_configuration_desc">Classic profile list</string>
@@ -1918,4 +1917,19 @@
     <string name="amier_balance_size_desc">How many accounts share the connections; the best ones are chosen when connecting</string>
     <string name="amier_balance_by_score">Load Balance by score</string>
     <string name="amier_balance_by_score_desc">Steadier accounts get more connections. Off: an equal share for every healthy account</string>
+    <string name="amier_dock_accounts">%1$d accounts</string>
+    <string name="amier_ip_checking">Checking…</string>
+    <string name="amier_ip_unknown">IP not known yet</string>
+    <string name="amier_ip_your_phone">Your phone</string>
+    <string name="amier_ip_wifi">WiFi</string>
+    <string name="amier_ip_cellular">Mobile data</string>
+    <string name="amier_ip_via_vpn">Through the VPN</string>
+    <string name="amier_ip_internet">Internet</string>
+    <string name="amier_ip_seen_at">The internet sees you in %1$s</string>
+    <string name="amier_ip_place">City, region</string>
+    <string name="amier_ip_local_time">Local time</string>
+    <string name="amier_ip_copy">Copy IP</string>
+    <string name="amier_ip_recheck">Check again</string>
+    <string name="amier_ip_direct">Direct, without the VPN</string>
+    <string name="amier_ip_direct_desc">Pause on WiFi is on</string>
 </resources>

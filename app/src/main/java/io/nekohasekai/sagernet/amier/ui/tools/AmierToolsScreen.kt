@@ -66,6 +66,7 @@ private class EntryUi(val title: Int, val desc: Int, val icon: ImageVector)
 
 private val entryUi: Map<String, EntryUi> = mapOf(
     "amier_hotspot" to EntryUi(R.string.amier_hotspot, R.string.amier_hotspot_desc, Icons.Rounded.WifiTethering),
+    "amier_settings_title" to EntryUi(R.string.amier_settings_title, R.string.amier_settings_intro, Icons.Rounded.Settings),
     "amier_host_to_ip" to EntryUi(R.string.amier_host_to_ip, R.string.amier_host_to_ip_desc, Icons.Rounded.SwapHoriz),
     "menu_dashboard" to EntryUi(R.string.menu_dashboard, R.string.amier_dashboard_desc, Icons.Rounded.Dashboard),
     "amier_quota_reset" to EntryUi(R.string.amier_quota_reset, R.string.amier_quota_reset_desc, Icons.Rounded.BarChart),
@@ -82,7 +83,7 @@ private val entryUi: Map<String, EntryUi> = mapOf(
     "webdav_settings" to EntryUi(R.string.webdav_settings, R.string.amier_webdav_settings_desc, Icons.Rounded.Storage),
     "backup_to_webdav" to EntryUi(R.string.backup_to_webdav, R.string.amier_backup_to_webdav_desc, Icons.Rounded.CloudUpload),
     "restore_from_webdav" to EntryUi(R.string.restore_from_webdav, R.string.amier_restore_webdav_desc, Icons.Rounded.CloudDownload),
-    "settings" to EntryUi(R.string.settings, R.string.amier_settings_desc, Icons.Rounded.Settings),
+    "settings" to EntryUi(R.string.amier_advanced_expert, R.string.amier_advanced_expert_desc, Icons.Rounded.Tune),
     "menu_route" to EntryUi(R.string.menu_route, R.string.amier_route_desc, Icons.Rounded.AccountTree),
     "menu_group" to EntryUi(R.string.menu_group, R.string.amier_group_desc, Icons.Rounded.FolderCopy),
     "menu_configuration" to EntryUi(R.string.menu_configuration, R.string.amier_configuration_desc, Icons.Rounded.Router),

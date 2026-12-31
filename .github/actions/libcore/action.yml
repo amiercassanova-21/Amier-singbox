@@ -47,6 +47,10 @@ runs:
       if: steps.cache.outputs.cache-hit != 'true'
       shell: bash
       run: cd libcore && go test -race -ldflags=-checklinkname=0 ./internal/amiercore ./plugin/autopick ./plugin/byedpi ./plugin/awg ./plugin/masterdnsvpn
+    - name: Test core start
+      if: steps.cache.outputs.cache-hit != 'true'
+      shell: bash
+      run: bash buildScript/lib/core.sh test -run 'TestNetworkIsAwakeAfterStart|TestIPInfo'
     - name: Upload LibCore Artifact
       uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
       with:

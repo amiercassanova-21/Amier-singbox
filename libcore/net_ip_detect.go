@@ -3,6 +3,7 @@ package libcore
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"io"
 	"net/http"
 	"strings"
@@ -22,6 +23,8 @@ var defaultIPDetectEndpoints = []string{
 	"https://api.ipify.org",
 }
 
+// DetectIP asks the endpoints in turn which address the internet sees. The result has one field per
+// line, empty when unknown: country code, IP, city, region, ISP, ASN, time zone.
 func DetectIP(i *BoxInstance, rawEndpoints string, timeout int32) (result string, err error) {
 	defer device.DeferPanicToError("box.DetectIP", func(err_ error) { err = err_ })
 	var connectionTracker adapter.ConnectionTracker
@@ -81,30 +84,55 @@ func DetectIP(i *BoxInstance, rawEndpoints string, timeout int32) (result string
 		if readErr != nil || resp.StatusCode < 200 || resp.StatusCode >= 300 {
 			continue
 		}
-		body := strings.TrimSpace(string(bodyBytes))
-		if body == "" {
-			continue
-		}
-		if strings.HasPrefix(body, "{") {
-			var payload map[string]any
-			if json.Unmarshal(bodyBytes, &payload) == nil {
-				ip := firstStringField(payload, "ip", "query")
-				if ip != "" {
-					cc := strings.ToUpper(firstStringField(payload, "country_code", "countryCode", "country"))
-					if len(cc) != 2 {
-						cc = ""
-					}
-					return cc + "|" + ip, nil
-				}
-			}
-			continue
-		}
-		firstLine := strings.TrimSpace(strings.SplitN(body, "\n", 2)[0])
-		if len(firstLine) >= 7 && len(firstLine) <= 45 && !strings.Contains(firstLine, "<") {
-			return "|" + firstLine, nil
+		if info := parseIPInfo(string(bodyBytes)); info != "" {
+			return info, nil
 		}
 	}
 	return "", nil
+}
+
+func parseIPInfo(body string) string {
+	body = strings.TrimSpace(body)
+	var ip, country, city, region, isp, asn, zone string
+	if strings.HasPrefix(body, "{") {
+		var payload map[string]any
+		if json.Unmarshal([]byte(body), &payload) != nil {
+			return ""
+		}
+		ip = firstStringField(payload, "ip", "query")
+		if country = strings.ToUpper(firstStringField(payload, "country_code", "countryCode", "country")); len(country) != 2 {
+			country = ""
+		}
+		city = firstStringField(payload, "city")
+		region = firstStringField(payload, "region", "regionName")
+		zone = firstStringField(payload, "timezone")
+		if nested, ok := payload["timezone"].(map[string]any); ok { // ipwho.is
+			zone = firstStringField(nested, "id")
+		}
+		network := payload
+		if nested, ok := payload["connection"].(map[string]any); ok { // ipwho.is
+			network = nested
+		}
+		isp = firstStringField(network, "isp", "org", "asn_organization")
+		if number, ok := network["asn"].(float64); ok {
+			asn = fmt.Sprintf("AS%.0f", number)
+		} else if name, rest, ok := strings.Cut(firstStringField(network, "org", "as"), " "); ok && strings.HasPrefix(name, "AS") { // ipinfo.io
+			asn = name
+			if firstStringField(network, "isp") == "" {
+				isp = rest
+			}
+		}
+	} else if line, _, _ := strings.Cut(body, "\n"); !strings.Contains(line, "<") {
+		ip = strings.TrimSpace(line)
+	}
+	if len(ip) < 7 || len(ip) > 45 {
+		return ""
+	}
+	fields := []string{country, ip, city, region, isp, asn, zone}
+	for i, field := range fields {
+		fields[i] = strings.Join(strings.Fields(field), " ")
+	}
+	return strings.Join(fields, "\n")
 }
 
 func firstStringField(m map[string]any, keys ...string) string {

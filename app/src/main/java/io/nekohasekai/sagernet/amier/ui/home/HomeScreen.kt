@@ -23,7 +23,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Dashboard
-import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.SignalCellularAlt
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -32,7 +31,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
@@ -78,7 +76,6 @@ data class HomeUiState(
 @Composable
 fun HomeScreen(
     state: HomeUiState,
-    onOpenSettings: () -> Unit,
     onDashboard: () -> Unit,
     onCellular: () -> Unit,
     onOpenQuota: () -> Unit = {},
@@ -97,7 +94,7 @@ fun HomeScreen(
             .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = LocalBottomInset.current + 12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Header(onOpenSettings)
+        Header()
         UsageCard(state, onOpenQuota)
         SpeedCard(state)
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -133,7 +130,7 @@ fun HomeScreen(
 }
 
 @Composable
-private fun Header(onOpenSettings: () -> Unit) {
+private fun Header() {
     val palette = LocalAmierPalette.current
     Row(verticalAlignment = Alignment.CenterVertically) {
         Image(
@@ -149,21 +146,6 @@ private fun Header(onOpenSettings: () -> Unit) {
             fontWeight = FontWeight.Bold,
             modifier = Modifier.weight(1f),
         )
-        Box(
-            modifier = Modifier
-                .size(44.dp)
-                .clip(RoundedCornerShape(14.dp))
-                .background(palette.card)
-                .clickable(onClick = onOpenSettings),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                Icons.Rounded.Settings,
-                contentDescription = stringResource(R.string.settings),
-                tint = palette.muted,
-                modifier = Modifier.size(22.dp),
-            )
-        }
     }
 }
 
@@ -340,24 +322,39 @@ private fun RateLabel(text: String, dot: Color) {
     }
 }
 
-/** Dua garis (unduh & unggah), skala bersama dari nilai tertinggi. */
+/** Dua gelombang halus (unduh & unggah) dengan isian tipis, skala bersama; titik terbaru di kanan. */
 @Composable
 private fun SpeedChart(history: List<Pair<Long, Long>>, down: Color, up: Color) {
     Canvas(Modifier.fillMaxWidth().height(110.dp)) {
         if (history.size < 2) return@Canvas
-        val max = history.maxOf { maxOf(it.first, it.second) }.coerceAtLeast(1L).toFloat()
-        val stepX = size.width / (history.size - 1)
-        val stroke = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
-        fun line(pick: (Pair<Long, Long>) -> Long, color: Color) {
-            val path = Path()
-            history.forEachIndexed { i, p ->
-                val pt = Offset(i * stepX, size.height - pick(p) / max * size.height * 0.92f)
-                if (i == 0) path.moveTo(pt.x, pt.y) else path.lineTo(pt.x, pt.y)
+        val downRates = smoothRates(history.map { it.first })
+        val upRates = smoothRates(history.map { it.second })
+        val top = chartTop(maxOf(downRates.max(), upRates.max()))
+        val stepX = size.width / (SPEED_POINTS - 1)
+        val line = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
+        val base = size.height - 1.dp.toPx()
+        fun wave(rates: List<Float>, color: Color) {
+            val y = rates.map { base - it / top * base }
+            val slope = monotoneSlopes(y)
+            val startX = size.width - (y.size - 1) * stepX
+            val path = Path().apply {
+                moveTo(startX, y[0])
+                for (i in 0 until y.size - 1) {
+                    val x = startX + i * stepX
+                    cubicTo(x + stepX / 3f, y[i] + slope[i] / 3f, x + stepX * 2f / 3f, y[i + 1] - slope[i + 1] / 3f, x + stepX, y[i + 1])
+                }
             }
-            drawPath(path, color, style = stroke)
+            val area = Path().apply {
+                addPath(path)
+                lineTo(size.width, base)
+                lineTo(startX, base)
+                close()
+            }
+            drawPath(area, color.copy(alpha = 0.16f))
+            drawPath(path, color, style = line)
         }
-        line({ it.second }, up)
-        line({ it.first }, down)
+        wave(upRates, up)
+        wave(downRates, down)
     }
 }
 

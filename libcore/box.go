@@ -157,7 +157,15 @@ func (b *BoxInstance) Start() (err error) {
 
 	if b.state == 0 {
 		b.state = 1
-		return b.instance.Start()
+		if err = b.instance.Start(); err != nil {
+			return err
+		}
+		// interfaceMonitorStub knows no interface, so sing-box has just paused the network and
+		// nothing would ever wake it: ping tests, WireGuard and AmneziaWG would wait forever.
+		if b.pauseManager != nil {
+			b.pauseManager.NetworkWake()
+		}
+		return nil
 	}
 	return errors.New("already started")
 }

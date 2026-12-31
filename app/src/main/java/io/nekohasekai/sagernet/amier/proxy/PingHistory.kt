@@ -30,6 +30,9 @@ interface PingRowDao {
     @Query("DELETE FROM amier_ping WHERE profileId NOT IN (SELECT id FROM proxy_entities)")
     fun deleteOrphans()
 
+    @Query("DELETE FROM amier_ping WHERE profileId = :profileId")
+    fun delete(profileId: Long)
+
     @Query("DELETE FROM amier_ping")
     fun reset()
 }
