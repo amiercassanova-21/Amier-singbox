@@ -359,7 +359,7 @@ object RawUpdater : GroupUpdater() {
         runCatching {
             lastContentDir.mkdirs()
             lastContentFile(link).writeText(SubLinks.pack(fetched.userinfo.orEmpty(), fetched.content))
-        }.onFailure { Logs.w(it) }
+        }.onFailure { Logs.w("Save subscription content: ${it.javaClass.simpleName}") }
     }
 
     private suspend fun readLastContent(link: String): FetchedLink? {
@@ -371,7 +371,8 @@ object RawUpdater : GroupUpdater() {
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            Logs.w(e)
+            // Pesan galat bisa memuat isi langganan.
+            Logs.w("Saved subscription content: ${e.javaClass.simpleName}")
             null
         }
     }
