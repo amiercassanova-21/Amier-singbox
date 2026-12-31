@@ -41,7 +41,7 @@ import libcore.Libcore
 import moe.matsuri.nb4a.NativeInterface
 import moe.matsuri.nb4a.net.LocalResolverImpl
 import moe.matsuri.nb4a.utils.JavaUtil
-import moe.matsuri.nb4a.utils.cleanWebview
+import moe.matsuri.nb4a.utils.removeOldDashboard
 
 class SagerNet :
     Application(),
@@ -79,12 +79,9 @@ class SagerNet :
                 nativeInterface, nativeInterface, LocalResolverImpl,
             )
 
-            // fix multi process issue in Android 9+
-            JavaUtil.handleWebviewDir(this)
-
             runOnDefaultDispatcher {
                 PackageCache.register()
-                cleanWebview()
+                removeOldDashboard()
             }
         }
 
@@ -243,7 +240,10 @@ class SagerNet :
             Intent(application, SagerConnection.serviceClass),
         )
 
-        fun reloadService() = application.sendBroadcast(Intent(Action.RELOAD).setPackage(application.packageName))
+        /** [full]: aturan berubah, jadi VPN dimulai ulang walau akunnya di grup selector. */
+        fun reloadService(full: Boolean = false) = application.sendBroadcast(
+            Intent(Action.RELOAD).setPackage(application.packageName).putExtra(Action.EXTRA_FULL_RELOAD, full),
+        )
 
         fun stopService() = application.sendBroadcast(Intent(Action.CLOSE).setPackage(application.packageName))
 

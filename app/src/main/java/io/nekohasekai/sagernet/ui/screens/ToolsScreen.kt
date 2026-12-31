@@ -1,5 +1,6 @@
 package io.nekohasekai.sagernet.ui.screens
 
+import io.nekohasekai.sagernet.amier.ui.theme.PrimaryButton
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -46,7 +47,6 @@ import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.SignalCellularAlt
 import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material.icons.rounded.Upload
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.Checkbox
@@ -513,13 +513,12 @@ fun ToolsScreen(
                                         .padding(horizontal = 16.dp, vertical = 6.dp),
                                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                                 ) {
-                                    Button(
+                                    PrimaryButton(
                                         onClick = hapticClick {
                                             exportBackupLauncher.launch(BackupManager.defaultBackupFileName())
                                         },
                                         enabled = !busy && hasExportSelection,
                                         modifier = Modifier.weight(1f),
-                                        shapes = ButtonDefaults.shapes(),
                                     ) {
                                         Icon(Icons.Rounded.Upload, null)
                                         Spacer(Modifier.width(6.dp))

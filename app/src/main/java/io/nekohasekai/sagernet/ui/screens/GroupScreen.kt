@@ -446,7 +446,7 @@ private fun GroupExpressiveCard(
 
                 Box {
                     IconButton(onClick = hapticClick { menuExpanded = true }, shapes = IconButtonDefaults.shapes()) {
-                        Icon(Icons.Rounded.MoreVert, contentDescription = "Options")
+                        Icon(Icons.Rounded.MoreVert, contentDescription = stringResource(R.string.amier_more_options))
                     }
                     FloatingGlassMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
                         if (isSubscription) {

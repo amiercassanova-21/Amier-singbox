@@ -18,6 +18,7 @@ import androidx.core.content.ContextCompat
 import io.nekohasekai.sagernet.Action
 import io.nekohasekai.sagernet.R
 import io.nekohasekai.sagernet.SagerNet
+import libcore.Libcore
 import io.nekohasekai.sagernet.aidl.SpeedDisplayData
 import io.nekohasekai.sagernet.database.DataStore
 import io.nekohasekai.sagernet.database.ProxyEntity
@@ -65,51 +66,41 @@ class ServiceNotification(
 
     var listenPostSpeed = true
 
+    private var lastTexts: List<String?>? = null
+
     suspend fun postNotificationSpeedUpdate(stats: SpeedDisplayData) {
-        useBuilder {
-            if (showDirectSpeed) {
-                val speedDetail = (service as Context).getString(
-                    R.string.speed_detail,
-                    service.getString(
-                        R.string.speed,
-                        Formatter.formatFileSize(service, stats.txRateProxy),
-                    ),
-                    service.getString(
-                        R.string.speed,
-                        Formatter.formatFileSize(service, stats.rxRateProxy),
-                    ),
-                    service.getString(
-                        R.string.speed,
-                        Formatter.formatFileSize(service, stats.txRateDirect),
-                    ),
-                    service.getString(
-                        R.string.speed,
-                        Formatter.formatFileSize(service, stats.rxRateDirect),
-                    ),
-                )
-                it.setStyle(NotificationCompat.BigTextStyle().bigText(speedDetail))
-                it.setContentText(speedDetail)
-            } else {
-                val speedSimple = (service as Context).getString(
-                    R.string.traffic,
-                    service.getString(
-                        R.string.speed,
-                        Formatter.formatFileSize(service, stats.txRateProxy),
-                    ),
-                    service.getString(
-                        R.string.speed,
-                        Formatter.formatFileSize(service, stats.rxRateProxy),
-                    ),
-                )
-                it.setContentText(speedSimple)
-            }
-            it.setSubText(
-                service.getString(
-                    R.string.traffic,
-                    Formatter.formatFileSize(service, stats.txTotal),
-                    Formatter.formatFileSize(service, stats.rxTotal),
-                ),
+        val context = service as Context
+        fun rate(bytes: Long) = context.getString(R.string.speed, Formatter.formatFileSize(context, bytes))
+        val showSpeed = DataStore.amierNotifySpeed
+        val speed = if (showSpeed) {
+            context.getString(R.string.traffic, rate(stats.rxRateProxy), rate(stats.txRateProxy))
+        } else {
+            context.getString(R.string.amier_state_connected)
+        }
+        // Rincian proxy dan langsung hanya tampil saat notifikasinya dibentangkan.
+        val detail = if (showSpeed && showDirectSpeed) {
+            context.getString(
+                R.string.speed_detail,
+                rate(stats.rxRateProxy),
+                rate(stats.txRateProxy),
+                rate(stats.rxRateDirect),
+                rate(stats.txRateDirect),
             )
+        } else {
+            null
+        }
+        val usage = if (DataStore.amierNotifyUsage) {
+            context.getString(R.string.traffic, Formatter.formatFileSize(context, stats.rxTotal), Formatter.formatFileSize(context, stats.txTotal))
+        } else {
+            null
+        }
+        val texts = listOf(speed, detail, usage)
+        if (lastTexts == texts) return
+        lastTexts = texts
+        useBuilder {
+            it.setStyle(detail?.let { text -> NotificationCompat.BigTextStyle().bigText(text) })
+            it.setContentText(speed)
+            it.setSubText(usage)
         }
         update()
     }
@@ -241,6 +232,7 @@ class ServiceNotification(
             else -> {
                 if (service.data.state == BaseService.State.Connected) {
                     listenPostSpeed = intent.action == Intent.ACTION_SCREEN_ON
+                    if (listenPostSpeed) Libcore.testPingNow()
                 }
             }
         }

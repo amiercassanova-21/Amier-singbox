@@ -38,4 +38,14 @@ class CleanupTest {
             assertTrue(dir, s.contains("onboarding_quota_title"))
         }
     }
+
+    // Dasbor MetaCubeXD dan Clash API-nya sudah dihapus dari aplikasi.
+    @Test fun dasborMetacubexdSudahDihapus() {
+        // KotlinUtil.kt: penghapus berkas lama di HP pengguna.
+        val sisa = File("src/main").walkTopDown().filter { it.isFile && it.name != "KotlinUtil.kt" }.filter { f ->
+            f.name.contains("metacubexd", ignoreCase = true) ||
+                (f.extension in setOf("kt", "java", "xml") && Regex("(?i)metacubexd|clash_?api|yacd|WebView").containsMatchIn(f.readText()))
+        }.map { it.path }.toList()
+        assertEquals(emptyList<String>(), sisa)
+    }
 }

@@ -4,7 +4,9 @@ package autopick
 
 import (
 	"context"
+	"slices"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"libcore/internal/amiercore"
@@ -63,6 +65,27 @@ var host Host = noHost{}
 
 // SetHost must be called before any instance starts.
 func SetHost(h Host) { host = h }
+
+// running is the started instance; the VPN has one.
+var running atomic.Pointer[group]
+
+// TestNow measures at once instead of at the next interval.
+func TestNow() {
+	if g := running.Load(); g != nil {
+		g.wake()
+	}
+}
+
+// RecordPing adds a result measured elsewhere (a manual test), which the next save would otherwise overwrite.
+func RecordPing(id string, ms int64) {
+	g := running.Load()
+	if g == nil {
+		return
+	}
+	if index := slices.IndexFunc(g.members, func(m member) bool { return m.id == id }); index >= 0 {
+		g.record(index, ms)
+	}
+}
 
 func RegisterOutbound(registry *outbound.Registry) {
 	outbound.Register[Options](registry, Type, NewOutbound)
@@ -133,6 +156,7 @@ func (g *group) load() error {
 }
 
 func (g *group) close() error {
+	running.CompareAndSwap(g, nil)
 	g.cancel()
 	g.saveMu.Lock()
 	defer g.saveMu.Unlock()

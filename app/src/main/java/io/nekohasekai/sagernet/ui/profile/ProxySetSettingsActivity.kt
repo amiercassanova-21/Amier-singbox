@@ -1,5 +1,6 @@
 package io.nekohasekai.sagernet.ui.profile
 
+import io.nekohasekai.sagernet.amier.ui.theme.PrimaryButton
 import android.app.Activity
 import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -30,7 +31,6 @@ import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material.icons.rounded.Title
 import androidx.compose.material.icons.rounded.Tune
-import androidx.compose.material3.Button
 import io.nekohasekai.sagernet.ui.theme.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -76,7 +76,6 @@ import io.nekohasekai.sagernet.ui.components.preferences.StoreListPref
 import io.nekohasekai.sagernet.ui.components.preferences.StoreSwitchPref
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.IconButtonDefaults
 
 class ProxySetSettingsActivity : ProfileSettingsActivity<ProxySetBean>() {
@@ -279,14 +278,13 @@ class ProxySetSettingsActivity : ProfileSettingsActivity<ProxySetBean>() {
                     ExpressiveSectionHeader(title = stringResource(R.string.proxy_set_proxies))
                 }
                 item {
-                    Button(
+                    PrimaryButton(
                         onClick = hapticClick {
                             selectLauncher.launch(Intent(context, ProfileSelectActivity::class.java))
                         },
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(horizontal = 16.dp, vertical = 6.dp),
-                        shapes = ButtonDefaults.shapes(),
                     ) {
                         Icon(Icons.Rounded.Add, contentDescription = null)
                         Spacer(Modifier.padding(horizontal = 4.dp))
@@ -329,7 +327,7 @@ class ProxySetSettingsActivity : ProfileSettingsActivity<ProxySetBean>() {
                                         },
                                         shapes = IconButtonDefaults.shapes(),
                                     ) {
-                                        Icon(Icons.Rounded.ArrowUpward, contentDescription = "Move up")
+                                        Icon(Icons.Rounded.ArrowUpward, contentDescription = stringResource(R.string.amier_move_up))
                                     }
                                 }
                                 if (idx < entities.lastIndex) {
@@ -343,7 +341,7 @@ class ProxySetSettingsActivity : ProfileSettingsActivity<ProxySetBean>() {
                                         },
                                         shapes = IconButtonDefaults.shapes(),
                                     ) {
-                                        Icon(Icons.Rounded.ArrowDownward, contentDescription = "Move down")
+                                        Icon(Icons.Rounded.ArrowDownward, contentDescription = stringResource(R.string.amier_move_down))
                                     }
                                 }
                                 IconButton(

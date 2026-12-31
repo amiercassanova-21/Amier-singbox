@@ -1,5 +1,6 @@
 package io.nekohasekai.sagernet.ui.screens
 
+import io.nekohasekai.sagernet.amier.ui.theme.raised
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.layout.Arrangement
@@ -10,7 +11,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.DeleteSweep
@@ -242,7 +242,7 @@ fun LogcatScreen(
                         Icon(Icons.Rounded.Search, contentDescription = stringResource(R.string.search))
                     }
                     IconButton(onClick = hapticClick { reloadLogs() }, shapes = IconButtonDefaults.shapes()) {
-                        Icon(Icons.Rounded.Refresh, contentDescription = "Refresh")
+                        Icon(Icons.Rounded.Refresh, contentDescription = stringResource(R.string.amier_refresh))
                     }
                     IconButton(
                         onClick = hapticClick {
@@ -252,7 +252,7 @@ fun LogcatScreen(
                         },
                         shapes = IconButtonDefaults.shapes(),
                     ) {
-                        Icon(Icons.Rounded.Share, contentDescription = "Send Log")
+                        Icon(Icons.Rounded.Share, contentDescription = stringResource(R.string.amier_send_log))
                     }
                     IconButton(
                         onClick = hapticClick {
@@ -269,7 +269,7 @@ fun LogcatScreen(
                         },
                         shapes = IconButtonDefaults.shapes(),
                     ) {
-                        Icon(Icons.Rounded.DeleteSweep, contentDescription = "Clear")
+                        Icon(Icons.Rounded.DeleteSweep, contentDescription = stringResource(R.string.amier_clear))
                     }
                 },
             )
@@ -299,10 +299,10 @@ fun LogcatScreen(
                     Surface(
                         modifier = Modifier
                             .fillMaxSize()
-                            .padding(horizontal = 16.dp),
-                        shape = RoundedCornerShape(24.dp),
-                        color = MaterialTheme.colorScheme.surfaceContainer,
-                        tonalElevation = 1.dp,
+                            .padding(horizontal = 16.dp)
+                            .raised(),
+                        color = Color.Transparent,
+                        contentColor = MaterialTheme.colorScheme.onSurface,
                     ) {
                         SelectionContainer {
                             LazyColumn(

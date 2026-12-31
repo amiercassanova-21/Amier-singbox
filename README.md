@@ -21,7 +21,7 @@ APK resmi ada di [GitHub Releases](https://github.com/amiercassanova-21/Amier-si
 - Cara pilih akun: Manual, **Best Ping**, **Ping Stabil**, dan **Load Balance**.
 - **Kuota tersimpan** harian & bulanan, batas opsional, dan grafik pemakaian.
 - **Hotspot**: HP tamu tersambung lewat aplikasi pendamping.
-- **Host to IP**, dasbor **MetaCubeXD**, impor lewat link, QR, langganan, atau file.
+- **Host to IP**, impor lewat link, QR, langganan, atau file.
 - **Config terkunci** (`cslock://`), kompatibel dengan Amier VPN.
 - Preset DNS, widget, jeda di WiFi, cadangan ke file atau WebDAV.
 - Bahasa Indonesia & Inggris.

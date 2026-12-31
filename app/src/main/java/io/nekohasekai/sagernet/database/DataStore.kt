@@ -81,6 +81,13 @@ object DataStore : OnPreferenceDataStoreChangeListener {
     var amierBalanceMax by configurationStore.int(Key.AMIER_BALANCE_MAX) { 10 }
     var amierBalanceByScore by configurationStore.boolean(Key.AMIER_BALANCE_BY_SCORE)
     var amierExpert by configurationStore.boolean("amierExpertMode") { false }
+
+    // Isi notifikasi VPN.
+    var amierNotifySpeed by configurationStore.boolean("amierNotifySpeed") { true }
+    var amierNotifyUsage by configurationStore.boolean("amierNotifyUsage") { true }
+
+    // Nomor aturan "situs tanpa VPN" yang diatur layar Aturan.
+    var amierSitesRule by configurationStore.long("amierSitesRule")
     var amierWifiPause by configurationStore.boolean("amierWifiPause") { false }
     var amierAutoBackupDays by configurationStore.int("amierAutoBackupDays") { 0 }
     var amierAutoBackupLast by configurationStore.string("amierAutoBackupLast") { "" }
@@ -127,7 +134,6 @@ object DataStore : OnPreferenceDataStoreChangeListener {
     }
 
     var appTLSVersion by configurationStore.string(Key.APP_TLS_VERSION)
-    var enableClashAPI by configurationStore.boolean(Key.ENABLE_CLASH_API)
     var groupLayoutMode by configurationStore.stringToInt(Key.GROUP_LAYOUT_MODE) { 0 }
     var profileCardStyle by configurationStore.stringToInt(Key.PROFILE_CARD_STYLE) { 0 }
 
@@ -190,11 +196,6 @@ object DataStore : OnPreferenceDataStoreChangeListener {
             }
             return s
         }
-
-    /** Kunci acak Clash API (dasbor), supaya aplikasi lain di HP ini tidak bisa mengaturnya. */
-    val clashSecret: String
-        @Synchronized get() = configurationStore.getString(Key.AMIER_CLASH_SECRET)?.takeIf { it.isNotEmpty() }
-            ?: java.util.UUID.randomUUID().toString().replace("-", "").also { configurationStore.putString(Key.AMIER_CLASH_SECRET, it) }
 
     var mixedUsername by configurationStore.string(Key.MIXED_USERNAME_PREF) { Key.MIXED_USERNAME }
 
@@ -269,8 +270,6 @@ object DataStore : OnPreferenceDataStoreChangeListener {
     var rootLanSharing by configurationStore.boolean(Key.ROOT_LAN_SHARING)
     var autoRedirect by configurationStore.boolean(Key.AUTO_REDIRECT)
     var profileTrafficStatistics by configurationStore.boolean(Key.PROFILE_TRAFFIC_STATISTICS) { true }
-
-    var yacdURL by configurationStore.string("yacdURL") { "http://127.0.0.1:9090/ui" }
 
     // protocol
 

@@ -25,10 +25,10 @@ import androidx.compose.material.icons.rounded.BarChart
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.CloudDownload
 import androidx.compose.material.icons.rounded.CloudUpload
-import androidx.compose.material.icons.rounded.Dashboard
 import androidx.compose.material.icons.rounded.FolderCopy
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Lan
+import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Rule
 import androidx.compose.material.icons.rounded.Router
@@ -59,6 +59,8 @@ import io.nekohasekai.sagernet.amier.menu.AmierMenu
 import io.nekohasekai.sagernet.amier.menu.MenuEntry
 import io.nekohasekai.sagernet.amier.menu.MenuSection
 import io.nekohasekai.sagernet.amier.ui.theme.LocalAmierPalette
+import io.nekohasekai.sagernet.amier.ui.theme.RaisedGroup
+import io.nekohasekai.sagernet.amier.ui.theme.raisedClick
 import io.nekohasekai.sagernet.ui.components.navigation.LocalBottomInset
 
 /** Judul, penjelasan singkat, dan ikon tiap entri [AmierMenu]. */
@@ -68,7 +70,8 @@ private val entryUi: Map<String, EntryUi> = mapOf(
     "amier_hotspot" to EntryUi(R.string.amier_hotspot, R.string.amier_hotspot_desc, Icons.Rounded.WifiTethering),
     "amier_settings_title" to EntryUi(R.string.amier_settings_title, R.string.amier_settings_intro, Icons.Rounded.Settings),
     "amier_host_to_ip" to EntryUi(R.string.amier_host_to_ip, R.string.amier_host_to_ip_desc, Icons.Rounded.SwapHoriz),
-    "menu_dashboard" to EntryUi(R.string.menu_dashboard, R.string.amier_dashboard_desc, Icons.Rounded.Dashboard),
+    "amier_connections" to EntryUi(R.string.amier_connections, R.string.amier_connections_desc, Icons.Rounded.Link),
+    "amier_rules" to EntryUi(R.string.amier_rules, R.string.amier_rules_desc, Icons.Rounded.AccountTree),
     "amier_quota_reset" to EntryUi(R.string.amier_quota_reset, R.string.amier_quota_reset_desc, Icons.Rounded.BarChart),
     "speed_test" to EntryUi(R.string.speed_test, R.string.speed_test_summary, Icons.Rounded.Speed),
     "amier_apps_vpn" to EntryUi(R.string.amier_apps_vpn, R.string.amier_apps_vpn_desc, Icons.Rounded.Apps),
@@ -134,12 +137,7 @@ fun AmierToolsScreen(onEntry: (MenuEntry) -> Unit) {
                         modifier = Modifier.padding(start = 4.dp, top = 8.dp, bottom = 8.dp),
                     )
                 }
-                Column(
-                    Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(20.dp))
-                        .background(palette.card),
-                ) {
+                RaisedGroup {
                     entries.forEachIndexed { i, entry ->
                         if (i > 0) HorizontalDivider(color = palette.border)
                         EntryRow(entry, onEntry)
@@ -185,9 +183,7 @@ private fun HotspotCard(entry: MenuEntry, onEntry: (MenuEntry) -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(20.dp))
-            .background(palette.card)
-            .clickable { onEntry(entry) }
+            .raisedClick { onEntry(entry) }
             .padding(16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

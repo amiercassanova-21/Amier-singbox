@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -33,7 +32,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -41,6 +39,11 @@ import androidx.compose.ui.unit.dp
 import io.nekohasekai.sagernet.R
 import io.nekohasekai.sagernet.amier.format.formatAmount
 import io.nekohasekai.sagernet.amier.ui.theme.LocalAmierPalette
+import io.nekohasekai.sagernet.amier.ui.theme.RaisedGroup
+import io.nekohasekai.sagernet.amier.ui.theme.ScreenHeader
+import io.nekohasekai.sagernet.amier.ui.theme.SectionLabel
+import io.nekohasekai.sagernet.amier.ui.theme.amierSwitchColors
+import io.nekohasekai.sagernet.amier.ui.theme.raisedClick
 import io.nekohasekai.sagernet.amier.usage.currentQuotaPeriod
 import io.nekohasekai.sagernet.amier.usage.gbInputText
 import io.nekohasekai.sagernet.database.DataStore
@@ -65,7 +68,7 @@ private fun parseGb(text: String): Long? {
 
 /** Layar "Kuota & reset": batas harian/bulanan, tanggal reset, peringatan, reset manual. */
 @Composable
-fun AmierQuotaScreen(onShowMessage: (String) -> Unit) {
+fun AmierQuotaScreen(onShowMessage: (String) -> Unit, onBack: () -> Unit) {
     val palette = LocalAmierPalette.current
     var dailyLimit by remember { mutableLongStateOf(DataStore.amierQuotaDailyLimit) }
     var monthlyLimit by remember { mutableLongStateOf(DataStore.amierQuotaMonthlyLimit) }
@@ -86,19 +89,14 @@ fun AmierQuotaScreen(onShowMessage: (String) -> Unit) {
             .verticalScroll(rememberScrollState())
             .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = LocalBottomInset.current + 16.dp),
     ) {
-        Text(
-            stringResource(R.string.amier_quota_title),
-            color = palette.text,
-            style = MaterialTheme.typography.headlineMedium,
-            fontWeight = FontWeight.Bold,
-        )
+        ScreenHeader(stringResource(R.string.amier_quota_title), onBack)
         Spacer(Modifier.height(6.dp))
         Text(stringResource(R.string.amier_quota_intro), color = palette.muted, style = MaterialTheme.typography.bodySmall)
         Spacer(Modifier.height(16.dp))
         UsageHistoryCard()
 
         SectionLabel(stringResource(R.string.amier_quota_limits))
-        Group {
+        RaisedGroup {
             ValueRow(stringResource(R.string.amier_quota_daily_limit), stringResource(R.string.amier_quota_daily_limit_desc), limitLabel(dailyLimit)) {
                 editLimit = false
             }
@@ -109,7 +107,7 @@ fun AmierQuotaScreen(onShowMessage: (String) -> Unit) {
         }
 
         SectionLabel(stringResource(R.string.amier_quota_auto_reset))
-        Group {
+        RaisedGroup {
             ValueRow(
                 stringResource(R.string.amier_quota_reset_daily),
                 stringResource(R.string.amier_quota_reset_daily_desc),
@@ -124,7 +122,7 @@ fun AmierQuotaScreen(onShowMessage: (String) -> Unit) {
         }
 
         SectionLabel(stringResource(R.string.amier_quota_alerts))
-        Group {
+        RaisedGroup {
             SwitchRow(stringResource(R.string.amier_quota_notify), stringResource(R.string.amier_quota_notify_desc), notify) {
                 notify = it
                 DataStore.amierQuotaNotify = it
@@ -144,9 +142,7 @@ fun AmierQuotaScreen(onShowMessage: (String) -> Unit) {
             fontWeight = FontWeight.SemiBold,
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(14.dp))
-                .border(1.dp, palette.dockBorder, RoundedCornerShape(14.dp))
-                .clickable { confirmReset = true }
+                .raisedClick { confirmReset = true }
                 .padding(14.dp),
             textAlign = androidx.compose.ui.text.style.TextAlign.Center,
         )
@@ -258,26 +254,6 @@ fun AmierQuotaScreen(onShowMessage: (String) -> Unit) {
 }
 
 @Composable
-private fun SectionLabel(text: String) {
-    Text(
-        text,
-        color = LocalAmierPalette.current.muted,
-        style = MaterialTheme.typography.labelLarge,
-        modifier = Modifier.padding(start = 4.dp, top = 18.dp, bottom = 8.dp),
-    )
-}
-
-@Composable
-private fun Group(content: @Composable () -> Unit) {
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(20.dp))
-            .background(LocalAmierPalette.current.card),
-    ) { content() }
-}
-
-@Composable
 private fun ValueRow(title: String, desc: String, value: String, accent: Boolean = true, onClick: (() -> Unit)?) {
     val palette = LocalAmierPalette.current
     Row(
@@ -315,6 +291,6 @@ private fun SwitchRow(title: String, desc: String, checked: Boolean, onChange: (
             Text(title, color = palette.text, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
             Text(desc, color = palette.muted, style = MaterialTheme.typography.labelMedium)
         }
-        Switch(checked = checked, onCheckedChange = onChange)
+        Switch(checked = checked, onCheckedChange = onChange, colors = amierSwitchColors())
     }
 }

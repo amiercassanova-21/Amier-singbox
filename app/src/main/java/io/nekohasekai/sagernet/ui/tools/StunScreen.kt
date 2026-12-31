@@ -1,5 +1,8 @@
 package io.nekohasekai.sagernet.ui.tools
 
+import io.nekohasekai.sagernet.amier.ui.theme.raised
+import androidx.compose.ui.graphics.Color
+import io.nekohasekai.sagernet.amier.ui.theme.PrimaryButton
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -25,7 +28,6 @@ import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.NetworkPing
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ButtonGroupDefaults
 import io.nekohasekai.sagernet.ui.theme.Icon
@@ -139,7 +141,7 @@ internal fun StunScreen(
                                         containerColor = MaterialTheme.colorScheme.surfaceContainer,
                                         contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
                                         checkedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                                        checkedContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                                        checkedContentColor = MaterialTheme.colorScheme.onSurface,
                                     ),
                                 ) {
                                     Text(
@@ -186,7 +188,7 @@ internal fun StunScreen(
                             },
                             isError = customServersError != null,
                             lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = 3, maxHeightInLines = 8),
-                            shape = RoundedCornerShape(18.dp),
+                            shape = RoundedCornerShape(16.dp),
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(horizontal = 16.dp),
@@ -197,9 +199,10 @@ internal fun StunScreen(
                         Surface(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 16.dp),
-                            shape = RoundedCornerShape(20.dp),
-                            color = MaterialTheme.colorScheme.surfaceContainer,
+                                .padding(horizontal = 16.dp)
+                                .raised(),
+                            color = Color.Transparent,
+                            contentColor = MaterialTheme.colorScheme.onSurface,
                         ) {
                             Column(
                                 modifier = Modifier.padding(14.dp),
@@ -226,25 +229,17 @@ internal fun StunScreen(
                         modifier = Modifier.padding(horizontal = 16.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        Button(
+                        PrimaryButton(
                             onClick = hapticClick { onAction() },
-                            colors = if (isRunning) {
-                                ButtonDefaults.buttonColors(
-                                    containerColor = MaterialTheme.colorScheme.errorContainer,
-                                    contentColor = MaterialTheme.colorScheme.onErrorContainer,
-                                )
-                            } else {
-                                ButtonDefaults.buttonColors()
-                            },
+                            danger = isRunning,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(52.dp),
-                            shapes = ButtonDefaults.shapes(),
                         ) {
                             if (isRunning) {
                                 LoadingIndicator(
                                     modifier = Modifier.size(20.dp),
-                                    color = MaterialTheme.colorScheme.onErrorContainer,
+                                    color = MaterialTheme.colorScheme.error,
                                 )
                                 Spacer(Modifier.width(8.dp))
                                 Icon(Icons.Rounded.Close, contentDescription = null)
@@ -271,9 +266,10 @@ internal fun StunScreen(
                         Surface(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 16.dp),
-                            shape = RoundedCornerShape(24.dp),
-                            color = MaterialTheme.colorScheme.primaryContainer,
+                                .padding(horizontal = 16.dp)
+                                .raised(),
+                            color = Color.Transparent,
+                            contentColor = MaterialTheme.colorScheme.onSurface,
                         ) {
                             Column(
                                 modifier = Modifier.padding(18.dp),
@@ -283,19 +279,19 @@ internal fun StunScreen(
                                     text = result.assessmentTitle,
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    color = MaterialTheme.colorScheme.onSurface,
                                 )
                                 Text(
                                     text = result.assessmentImpact,
                                     style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    color = MaterialTheme.colorScheme.onSurface,
                                 )
                                 if (result.technicalSummary.isNotBlank()) {
                                     Text(
                                         text = result.technicalSummary,
                                         fontFamily = FontFamily.Monospace,
                                         style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.9f),
+                                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.9f),
                                     )
                                 }
                                 if (result.servers.isNotEmpty()) {
@@ -308,13 +304,13 @@ internal fun StunScreen(
                                             text = stringResource(
                                                 if (detailsExpanded) R.string.stun_hide_details else R.string.stun_show_details,
                                             ),
-                                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                            color = MaterialTheme.colorScheme.onSurface,
                                         )
                                         Spacer(Modifier.width(4.dp))
                                         Icon(
                                             imageVector = if (detailsExpanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
                                             contentDescription = null,
-                                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                            tint = MaterialTheme.colorScheme.onSurface,
                                         )
                                     }
                                 }

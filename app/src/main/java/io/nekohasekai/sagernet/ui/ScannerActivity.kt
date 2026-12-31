@@ -198,11 +198,11 @@ class ScannerActivity : ThemedActivity() {
                             ) {
                                 Icon(
                                     imageVector = if (torchOn) Icons.Rounded.FlashOff else Icons.Rounded.FlashOn,
-                                    contentDescription = "Flashlight",
+                                    contentDescription = stringResource(R.string.amier_flashlight),
                                 )
                             }
                             IconButton(onClick = hapticClick { galleryLauncher.launch("image/*") }, shapes = IconButtonDefaults.shapes()) {
-                                Icon(Icons.Rounded.PhotoLibrary, contentDescription = "Import from Gallery")
+                                Icon(Icons.Rounded.PhotoLibrary, contentDescription = stringResource(R.string.amier_from_gallery))
                             }
                         },
                         modifier = Modifier.align(Alignment.TopCenter),

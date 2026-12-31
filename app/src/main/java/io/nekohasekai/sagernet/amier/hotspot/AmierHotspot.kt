@@ -19,7 +19,6 @@ import java.net.NetworkInterface
  */
 object AmierHotspot {
     const val DEFAULT_SOCKS_PORT = 9050
-    // 9091, bukan 9090: 9090 dipakai Clash API (dasbor MetaCubeXD).
     const val DEFAULT_HTTP_PORT = 9091
     /** Inbound mixed milik inti Amier yang menanyakan [isSourceAllowed] sebelum meneruskan koneksi. */
     const val INBOUND_TYPE = "amier-hotspot"
@@ -49,7 +48,6 @@ object AmierHotspot {
     private fun usedPorts(): Set<Int> = buildSet {
         add(DataStore.mixedPort)
         DataStore.localDnsPort.takeIf { it in 1..65535 }?.let { add(it) }
-        if (DataStore.enableClashAPI) add(9090)
     }
 
     /** Alamat HP ini di jaringan hotspot (atau tethering USB/Bluetooth), bila ada. */

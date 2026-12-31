@@ -63,6 +63,7 @@ func (b *Balance) Start(stage adapter.StartStage, scope *adapter.Scope) error {
 		b.balancer = amiercore.NewBalancer(b.ids(), b.options.Strategy)
 	case adapter.StartStateStarted:
 		scope.Add(b.close)
+		running.Store(b.group)
 		b.reportAlive()
 		go b.healthLoop()
 	}
@@ -77,11 +78,9 @@ func (b *Balance) healthLoop() {
 	for i := range indexes {
 		indexes[i] = i
 	}
-	seen := int64(-1)
 	for {
-		total := b.connections.Load()
-		if !b.asleep() && (b.host.ScreenOn() || total != seen || !b.balancer.AllHealthy()) {
-			seen = total
+		// Also with the screen off: a running call opens no new connection.
+		if !b.asleep() {
 			results, ok := b.probeAll(indexes)
 			if b.ctx.Err() != nil {
 				return

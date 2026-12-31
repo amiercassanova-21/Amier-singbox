@@ -262,7 +262,7 @@ class AppListActivity : ThemedActivity() {
                             }
                             Box {
                                 IconButton(onClick = hapticClick { moreOpen = true }, shapes = IconButtonDefaults.shapes()) {
-                                    Icon(Icons.Rounded.MoreVert, contentDescription = "More")
+                                    Icon(Icons.Rounded.MoreVert, contentDescription = stringResource(R.string.amier_more_options))
                                 }
                                 FloatingGlassMenu(expanded = moreOpen, onDismissRequest = { moreOpen = false }, backdrop = backdrop) {
                                     FloatingGlassMenuItem(

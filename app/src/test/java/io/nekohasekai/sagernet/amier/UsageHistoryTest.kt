@@ -12,14 +12,14 @@ class UsageHistoryTest {
     @Test fun hariKosongDiisiNol() {
         val rows = listOf(DailyUsage("2026-12-06", 100, 50), DailyUsage("2026-12-08", 10, 0))
         val s = usageSeries(rows, LocalDate.of(2026, 12, 8), 3)
-        assertEquals(listOf(LocalDate.of(2026, 12, 6), LocalDate.of(2026, 12, 7), LocalDate.of(2026, 12, 8)), s.map { it.first })
-        assertEquals(listOf(150L, 0L, 10L), s.map { it.second })
+        assertEquals(listOf(LocalDate.of(2026, 12, 6), LocalDate.of(2026, 12, 7), LocalDate.of(2026, 12, 8)), s.map { it.date })
+        assertEquals(listOf(150L, 0L, 10L), s.map { it.total })
     }
 
     @Test fun barisDiLuarRentangDiabaikan() {
         val s = usageSeries(listOf(DailyUsage("2026-11-01", 999, 0)), LocalDate.of(2026, 12, 8), 7)
         assertEquals(7, s.size)
-        assertEquals(0L, s.sumOf { it.second })
+        assertEquals(0L, s.sumOf { it.total })
     }
 
     @Test fun bacaExpire() {

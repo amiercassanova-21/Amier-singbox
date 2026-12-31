@@ -1,5 +1,7 @@
 package io.nekohasekai.sagernet.amier.usage
 
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
 import androidx.room.Dao
 import androidx.room.Entity
 import androidx.room.PrimaryKey
@@ -29,6 +31,12 @@ abstract class DailyUsageDao {
         ensureDay(day)
         increment(day, rx, tx)
     }
+
+    @Query("SELECT * FROM daily_usage ORDER BY day")
+    abstract fun all(): List<DailyUsage>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    abstract fun put(rows: List<DailyUsage>)
 
     @Query("SELECT * FROM daily_usage WHERE day = :day")
     abstract fun getDay(day: String): DailyUsage?

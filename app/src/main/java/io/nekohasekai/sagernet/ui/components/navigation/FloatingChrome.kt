@@ -1,5 +1,10 @@
 package io.nekohasekai.sagernet.ui.components.navigation
 
+import io.nekohasekai.sagernet.amier.ui.theme.RaisedLook
+import io.nekohasekai.sagernet.amier.ui.theme.raisedBase
+import io.nekohasekai.sagernet.amier.ui.theme.raisedBrush
+import androidx.compose.ui.res.stringResource
+import io.nekohasekai.sagernet.R
 import android.os.Build
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -154,7 +159,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.nekohasekai.sagernet.ui.components.AppMotion
 import io.nekohasekai.sagernet.ui.components.hapticClick
 import io.nekohasekai.sagernet.ui.components.rememberHapticAction
-import io.nekohasekai.sagernet.ui.liquid.liquidGlass
 import io.nekohasekai.sagernet.ui.theme.Appearance
 import io.nekohasekai.sagernet.ui.theme.BarEffect
 import kotlin.math.abs
@@ -356,35 +360,17 @@ fun Modifier.blurEffect(
     )
 }
 
+/** Bilah, menu, dan pesan mengambang: kotak timbul "3D Saya" ([shape] apa pun, tanpa efek kaca). */
 @Composable
-fun Modifier.barGlass(
-    backdrop: LayerBackdrop? = LocalBlurBackdrop.current,
-    shape: Shape = CircleShape,
-    containerColor: Color = MaterialTheme.colorScheme.surfaceContainer,
-    drawFlatBackground: Boolean = true,
-    strokeCornerRadius: Dp = Dp.Infinity,
-    style: GlassStyle? = null,
-): Modifier {
-    val appearance by Appearance.settings.collectAsStateWithLifecycle()
-    val effectiveStyle = style ?: resolveGlassStyle(backdrop, appearance.barEffect)
-    return when (effectiveStyle) {
-        GlassStyle.Liquid ->
-            if (backdrop != null) {
-                liquidGlass(backdrop, shape, containerColor, strokeCornerRadius)
-            } else {
-                (if (drawFlatBackground) background(containerColor, shape) else this)
-                    .glassStroke(cornerRadius = strokeCornerRadius)
-            }
-
-        GlassStyle.Blur ->
-            blurEffect(backdrop, shape = shape, blendColor = containerColor)
-                .glassStroke(cornerRadius = strokeCornerRadius)
-
-        GlassStyle.Flat ->
-            (if (drawFlatBackground) background(containerColor, shape) else this)
-                .glassStroke(cornerRadius = strokeCornerRadius)
-    }
+fun Modifier.barGlass(shape: Shape = BarShape, strokeCornerRadius: Dp = BAR_CORNER): Modifier {
+    val brush = remember { raisedBrush(RaisedLook.Dock) }
+    return raisedBase(shape, RaisedLook.Dock)
+        .background(brush, shape)
+        .glassStroke(cornerRadius = strokeCornerRadius)
 }
+
+private val BAR_CORNER = 16.dp
+private val BarShape = RoundedCornerShape(BAR_CORNER)
 
 private const val FADE_STEPS = 16
 const val DEFAULT_SCRIM_ALPHA = 0.85f
@@ -490,8 +476,8 @@ fun FloatingGlassButton(
                 scaleX = pressScale
                 scaleY = pressScale
             }
-            .barGlass(backdrop = backdrop, shape = CircleShape, containerColor = MaterialTheme.colorScheme.surfaceContainer)
-            .clip(CircleShape)
+            .barGlass()
+            .clip(BarShape)
             .semantics { this.contentDescription = contentDescription }
             .clickable(
                 interactionSource = interactionSource,
@@ -537,7 +523,7 @@ fun FloatingTopBar(
         ) {
             if (onBack != null) {
                 FloatingGlassButton(
-                    contentDescription = "Back",
+                    contentDescription = stringResource(R.string.amier_back),
                     onClick = onBack,
                     backdrop = backdrop,
                     size = FloatingBarHeight,
@@ -550,7 +536,7 @@ fun FloatingTopBar(
                     modifier = Modifier
                         .weight(1f)
                         .height(FloatingBarHeight)
-                        .barGlass(backdrop = backdrop, shape = CircleShape, containerColor = cs.surfaceContainer)
+                        .barGlass()
                         .padding(horizontal = 20.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -594,7 +580,7 @@ fun FloatingTopBar(
                                 easing = AppMotion.EaseOutQuint,
                             ),
                         )
-                        .barGlass(backdrop = backdrop, shape = CircleShape, containerColor = cs.surfaceContainer)
+                        .barGlass()
                         .padding(horizontal = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -645,7 +631,7 @@ fun FloatingSearchBar(
         ) {
             if (onBack != null) {
                 FloatingGlassButton(
-                    contentDescription = "Back",
+                    contentDescription = stringResource(R.string.amier_back),
                     onClick = onBack,
                     backdrop = backdrop,
                     size = FloatingBarHeight,
@@ -658,7 +644,7 @@ fun FloatingSearchBar(
                 modifier = Modifier
                     .weight(1f)
                     .height(FloatingBarHeight)
-                    .barGlass(backdrop = backdrop, shape = CircleShape, containerColor = cs.surfaceContainer)
+                    .barGlass()
                     .padding(start = 16.dp, end = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -715,7 +701,7 @@ fun FloatingSearchBar(
                     IconButton(onClick = hapticClick { onQueryChange("") }, shapes = IconButtonDefaults.shapes()) {
                         Icon(
                             imageVector = Icons.Rounded.Close,
-                            contentDescription = "Clear",
+                            contentDescription = stringResource(R.string.amier_clear),
                             tint = cs.onSurfaceVariant,
                         )
                     }
@@ -726,7 +712,7 @@ fun FloatingSearchBar(
                 Row(
                     modifier = Modifier
                         .height(FloatingBarHeight)
-                        .barGlass(backdrop = backdrop, shape = CircleShape, containerColor = cs.surfaceContainer)
+                        .barGlass()
                         .padding(horizontal = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -808,7 +794,7 @@ fun FloatingMorphTopBar(
                     ),
             ) {
                 FloatingGlassButton(
-                    contentDescription = "Back",
+                    contentDescription = stringResource(R.string.amier_back),
                     onClick = backAction,
                     backdrop = backdrop,
                     size = FloatingBarHeight,
@@ -823,7 +809,7 @@ fun FloatingMorphTopBar(
                         modifier = Modifier
                             .weight(1f)
                             .height(FloatingBarHeight)
-                            .barGlass(backdrop = backdrop, shape = CircleShape, containerColor = cs.surfaceContainer)
+                            .barGlass()
                             .padding(horizontal = 20.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -852,7 +838,7 @@ fun FloatingMorphTopBar(
                             easing = AppMotion.EaseOutQuint,
                         ),
                     )
-                    .barGlass(backdrop = backdrop, shape = CircleShape, containerColor = cs.surfaceContainer)
+                    .barGlass()
                     .padding(
                         start = if (searchActive) 16.dp else 4.dp,
                         end = if (searchActive) 6.dp else 4.dp,
@@ -913,7 +899,7 @@ fun FloatingMorphTopBar(
                         IconButton(onClick = hapticClick { onSearchQueryChange("") }, shapes = IconButtonDefaults.shapes()) {
                             Icon(
                                 imageVector = Icons.Rounded.Close,
-                                contentDescription = "Clear",
+                                contentDescription = stringResource(R.string.amier_clear),
                                 tint = cs.onSurfaceVariant,
                             )
                         }
@@ -928,7 +914,7 @@ fun FloatingMorphTopBar(
     }
 }
 
-private val FloatingGlassMenuRadius = 23.dp
+private val FloatingGlassMenuRadius = 16.dp
 
 /**
  * Aoigram SimpleActionBarMenuOverlay-style floating pill menu that grows out of the
@@ -1014,12 +1000,7 @@ fun FloatingGlassMenu(
                 )
                 .width(IntrinsicSize.Max)
                 .widthIn(min = 148.dp, max = 280.dp)
-                .barGlass(
-                    backdrop = backdrop,
-                    shape = menuShape,
-                    containerColor = cs.surfaceContainerHigh,
-                    strokeCornerRadius = FloatingGlassMenuRadius,
-                )
+                .barGlass(shape = menuShape, strokeCornerRadius = FloatingGlassMenuRadius)
                 .clip(menuShape)
                 .verticalScroll(rememberScrollState())
                 .padding(vertical = 6.dp),
@@ -1107,7 +1088,7 @@ fun FloatingBulletinHost(
     val cs = MaterialTheme.colorScheme
     val density = LocalDensity.current
     val scope = rememberCoroutineScope()
-    val bulletinShape = remember { RoundedCornerShape(26.dp) }
+    val bulletinShape = remember { RoundedCornerShape(16.dp) }
 
     SnackbarHost(
         hostState = hostState,
@@ -1160,12 +1141,7 @@ fun FloatingBulletinHost(
                         }
                     },
                 )
-                .barGlass(
-                    backdrop = backdrop,
-                    shape = bulletinShape,
-                    containerColor = cs.surfaceContainerHigh,
-                    strokeCornerRadius = 26.dp,
-                )
+                .barGlass(shape = bulletinShape, strokeCornerRadius = 16.dp)
                 .clip(bulletinShape)
                 .padding(start = 12.dp, end = if (data.visuals.actionLabel != null) 8.dp else 16.dp, top = 10.dp, bottom = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -1469,7 +1445,7 @@ fun <T> FloatingTabBar(
                     tabWidthPx = (contentWidthPx / tabsCount).coerceAtLeast(0f)
                 }
                 .graphicsLayer { translationX = panelOffset }
-                .barGlass(backdrop = backdrop, shape = pillShape, containerColor = containerColor, style = resolveGlassStyle(backdrop, BarEffect.BLUR))
+                .barGlass(shape = pillShape, strokeCornerRadius = Dp.Infinity)
                 .then(dragModifier)
                 .height(FloatingTabBarHeight)
                 .padding(4.dp),

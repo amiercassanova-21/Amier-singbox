@@ -77,6 +77,7 @@ func (p *Picker) Start(stage adapter.StartStage, scope *adapter.Scope) error {
 		p.active.Store(int64(slices.Index(ids, best)))
 	case adapter.StartStateStarted:
 		scope.Add(p.close)
+		running.Store(p.group)
 		p.host.OnActive(p.members[p.active.Load()].id, "")
 		go p.activeLoop()
 		go p.backupLoop()
@@ -100,7 +101,7 @@ func (p *Picker) activeLoop() {
 			switch {
 			case p.asleep():
 			case ms >= 0:
-				if failures == 1 { // a short hiccup of this server; longer ones were blamed on the signal
+				if failures == 1 && len(p.members) > 1 { // a short hiccup of this server; longer ones were blamed on the signal
 					p.record(index, -1)
 				}
 				failures = 0
@@ -108,7 +109,9 @@ func (p *Picker) activeLoop() {
 				p.considerBetter()
 			default:
 				failures++
-				if failures >= failuresToReplace && p.replaceFailed(index, failures) {
+				if len(p.members) == 1 { // nothing to compare with
+					p.record(index, -1)
+				} else if failures >= failuresToReplace && p.replaceFailed(index, failures) {
 					failures = 0
 				}
 			}

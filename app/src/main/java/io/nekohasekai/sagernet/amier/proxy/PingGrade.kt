@@ -31,3 +31,16 @@ fun shownPing(status: Int, ping: Int, history: String, historyAtTest: String?): 
     } else {
         recentPings(history, 1).lastOrNull()
     }
+
+/** Ping (ms) setinggi batang penuh: ping tertinggi di riwayat, paling rendah 150 ms agar ping kecil tetap terlihat kecil. */
+fun pingBarTop(pings: List<Int>): Int = maxOf(150, pings.maxOrNull() ?: 0)
+
+/** Kunci urut "menurut ping" untuk angka yang tampil ([shownPing]); gagal dan belum diuji di belakang. */
+fun pingSortKey(shown: Int?): Int = shown?.takeIf { it > 0 } ?: Int.MAX_VALUE
+
+/**
+ * Ping di dock: hasil tes manual [tested] sampai mode otomatis menguji lagi, yaitu riwayat akun aktif berubah
+ * dari [historyAtTest]. [history] null = tidak ada satu akun aktif yang diuji otomatis (Manual, Load Balance).
+ */
+fun dockPing(tested: Int?, historyAtTest: String?, history: String?): Int? =
+    if (history == null || (tested != null && history == historyAtTest)) tested else recentPings(history, 1).lastOrNull()?.takeIf { it > 0 }

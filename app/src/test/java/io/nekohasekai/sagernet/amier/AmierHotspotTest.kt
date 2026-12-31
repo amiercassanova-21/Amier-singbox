@@ -28,12 +28,12 @@ class AmierHotspotTest {
         listOf("amier-hotspot-socks" to 9050),
         AmierHotspot.inbounds(socksPort = 9050, httpPort = 9050, usedPorts = setOf(2080)),
     )
-    // Review: port 9090 dipakai Clash API → dilewati supaya VPN tetap bisa tersambung
-    @Test fun bentrokClashApi() = assertEquals(
+    // Port yang sudah dipakai dilewati supaya VPN tetap bisa tersambung
+    @Test fun bentrokPortLain() = assertEquals(
         listOf("amier-hotspot-socks" to 9050),
         AmierHotspot.inbounds(socksPort = 9050, httpPort = 9090, usedPorts = setOf(2080, 9090)),
     )
-    @Test fun portBawaanHttpBukan9090() = assertEquals(9091, AmierHotspot.DEFAULT_HTTP_PORT)
+    @Test fun portBawaanHttp() = assertEquals(9091, AmierHotspot.DEFAULT_HTTP_PORT)
     @Test fun portRendahDitolak() = assertEquals(false, AmierHotspot.isPortAllowed(80))
     @Test fun portTinggiBoleh() = assertEquals(true, AmierHotspot.isPortAllowed(9050))
     @Test fun aturanPengamanDua() = assertEquals(2, AmierHotspot.guardRules(listOf("amier-hotspot-socks")).size)

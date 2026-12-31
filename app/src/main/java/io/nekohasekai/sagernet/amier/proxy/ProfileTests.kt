@@ -29,6 +29,7 @@ fun effectiveTestMode(mode: ProfileTestMode, locked: Boolean): ProfileTestMode =
 /**
  * Tes semua akun dengan cara yang sama seperti MeowBox (konkurensi, batas waktu dan
  * URL dari setelan), simpan hasilnya ke database, laporkan tiap akun lewat [onEach].
+ * Mengembalikan hasil yang masuk riwayat ping (id akun → ms, -1 = gagal).
  */
 suspend fun testProfiles(
     context: Context,
@@ -36,7 +37,7 @@ suspend fun testProfiles(
     mode: ProfileTestMode,
     onEach: suspend (ProxyEntity) -> Unit,
     lockedIds: Set<Long> = emptySet(),
-) {
+): Map<Long, Int> {
     val sem = Semaphore(DataStore.connectionTestConcurrent.coerceIn(1, 64))
     val timeoutMs = DataStore.connectionTestTimeout.coerceIn(500, 30000)
     val testUrl = DataStore.connectionTestURL.trim().ifBlank { "http://www.gstatic.com/generate_204" }
@@ -55,7 +56,8 @@ suspend fun testProfiles(
             }
         }.awaitAll()
     }
-    PingHistory.record(pings)
+    // Hasil yang dicatat, supaya proses VPN bisa ikut mencatatnya (riwayat di sana menimpa yang di sini).
+    return if (PingHistory.record(pings)) pings else emptyMap()
 }
 
 private suspend fun testOne(context: Context, entity: ProxyEntity, mode: ProfileTestMode, timeoutMs: Int, testUrl: String): ProxyEntity {

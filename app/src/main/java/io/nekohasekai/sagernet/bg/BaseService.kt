@@ -1,5 +1,6 @@
 package io.nekohasekai.sagernet.bg
 
+import org.json.JSONObject
 import kotlinx.coroutines.delay
 import io.nekohasekai.sagernet.ktx.runOnMainDispatcher
 import android.app.ActivityManager
@@ -70,11 +71,14 @@ class BaseService {
         var proxy: ProxyInstance? = null
         var notification: ServiceNotification? = null
 
+        @Volatile
+        var connectedSince = 0L
+
         val receiver = broadcastReceiver { ctx, intent ->
             when (intent.action) {
                 Intent.ACTION_SHUTDOWN -> service.persistStats()
 
-                Action.RELOAD -> service.reload()
+                Action.RELOAD -> service.reload(intent.getBooleanExtra(Action.EXTRA_FULL_RELOAD, false))
 
                 // Action.SWITCH_WAKE_LOCK -> runOnDefaultDispatcher { service.switchWakeLock() }
                 PowerManager.ACTION_DEVICE_IDLE_MODE_CHANGED -> {
@@ -94,7 +98,7 @@ class BaseService {
                     Libcore.resetAllConnections(true)
                     runOnMainDispatcher {
                         Util.collapseStatusBar(ctx)
-                        Toast.makeText(ctx, "Reset upstream connections done", Toast.LENGTH_SHORT)
+                        Toast.makeText(ctx, R.string.amier_connections_reset, Toast.LENGTH_SHORT)
                             .show()
                     }
                 }
@@ -111,6 +115,7 @@ class BaseService {
 
         fun changeState(s: State, msg: String? = null) {
             if (state == s && msg == null) return
+            connectedSince = if (s == State.Connected) SystemClock.elapsedRealtime() else 0L
             state = s
             DataStore.serviceState = s
             binder.stateChanged(s, msg)
@@ -174,6 +179,32 @@ class BaseService {
             launch(Dispatchers.Default) {
                 data?.proxy?.looper?.resetTraffic(profileIds)
             }
+        }
+
+        override fun getConnectedSince(): Long = data?.connectedSince ?: 0L
+
+        override fun recordPings(profileIds: LongArray, pings: IntArray) {
+            profileIds.forEachIndexed { i, id -> Libcore.recordPing(id.toString(), pings[i]) }
+        }
+
+        private fun activeBox() = data?.proxy?.takeIf { it.isInitialized() }?.box
+
+        override fun connectionCount(): Int = activeBox()?.connectionCount() ?: 0
+
+        /** Daftar dari inti ditambah nama akun tiap outbound ("names"), karena layar hanya tahu akun, bukan tag. */
+        override fun connections(closed: Boolean): String {
+            val list = activeBox()?.connections(closed).orEmpty()
+            val proxy = data?.proxy
+            if (list.isEmpty() || proxy == null) return ""
+            val names = JSONObject()
+            SagerDatabase.proxyDao.getEntities(proxy.config.profileTagMap.keys.take(900)).forEach {
+                names.put(proxy.config.profileTagMap[it.id].orEmpty(), it.displayName())
+            }
+            return "{\"names\":$names," + list.substring(1)
+        }
+
+        override fun closeConnections(ids: String) {
+            activeBox()?.closeConnections(ids)
         }
 
         override fun urlTest(): Int {
@@ -425,11 +456,12 @@ class BaseService {
 
         fun onBind(intent: Intent): IBinder? = if (intent.action == Action.SERVICE) data.binder else null
 
-        fun reload() {
+        /** [full]: konfigurasi berubah, jadi pindah akun di grup selector saja tidak cukup. */
+        fun reload(full: Boolean = false) {
             if (DataStore.selectedProxy == 0L) {
                 stopRunner(false, (this as Context).getString(R.string.profile_empty))
             }
-            if (canReloadSelector()) {
+            if (!full && canReloadSelector()) {
                 val ent = SagerDatabase.proxyDao.getById(DataStore.selectedProxy)
                 val tag = data.proxy!!.config.profileTagMap[ent?.id] ?: ""
                 if (tag.isNotBlank() && ent != null) {

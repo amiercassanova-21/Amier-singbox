@@ -1,5 +1,16 @@
 package io.nekohasekai.sagernet.amier.ui.proxy
 
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.ContentPaste
+import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.QrCodeScanner
+import androidx.compose.material.icons.rounded.UploadFile
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import io.nekohasekai.sagernet.ui.components.dialogs.AppModalBottomSheet
 import io.nekohasekai.sagernet.amier.proxy.PingRow
 import io.nekohasekai.sagernet.amier.proxy.PingLabel
 import io.nekohasekai.sagernet.amier.proxy.AutoPick
@@ -11,7 +22,6 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -33,7 +43,6 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.Check
@@ -72,6 +81,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import io.nekohasekai.sagernet.GroupOrder
 import io.nekohasekai.sagernet.GroupType
 import io.nekohasekai.sagernet.Key
@@ -84,13 +96,18 @@ import io.nekohasekai.sagernet.amier.proxy.AmierAutoGroup
 import io.nekohasekai.sagernet.amier.proxy.PingGrade
 import io.nekohasekai.sagernet.amier.proxy.ProfileTestMode
 import io.nekohasekai.sagernet.amier.proxy.SelectMode
+import io.nekohasekai.sagernet.amier.proxy.pingBarTop
 import io.nekohasekai.sagernet.amier.proxy.pingGrade
+import io.nekohasekai.sagernet.amier.proxy.pingSortKey
 import io.nekohasekai.sagernet.amier.proxy.recentPings
 import io.nekohasekai.sagernet.amier.proxy.shownPing
 import io.nekohasekai.sagernet.amier.proxy.reconcileMode
 import io.nekohasekai.sagernet.amier.proxy.testProfiles
 import io.nekohasekai.sagernet.amier.ui.theme.AmierPalette
 import io.nekohasekai.sagernet.amier.ui.theme.LocalAmierPalette
+import io.nekohasekai.sagernet.amier.ui.theme.HeaderButton
+import io.nekohasekai.sagernet.amier.ui.theme.RaisedGroup
+import io.nekohasekai.sagernet.amier.ui.theme.raisedClick
 import io.nekohasekai.sagernet.database.DataStore
 import io.nekohasekai.sagernet.database.GroupManager
 import io.nekohasekai.sagernet.database.ProfileManager
@@ -115,9 +132,9 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-private fun sortByOrder(list: List<ProxyEntity>, order: Int): List<ProxyEntity> = when (order) {
+private fun sortByOrder(list: List<ProxyEntity>, order: Int, histories: Map<Long, String>): List<ProxyEntity> = when (order) {
     GroupOrder.BY_NAME -> list.sortedBy { it.displayName().lowercase() }
-    GroupOrder.BY_DELAY -> list.sortedBy { if (it.status == 1) it.ping else Int.MAX_VALUE }
+    GroupOrder.BY_DELAY -> list.sortedBy { pingSortKey(shownPing(it.status, it.ping, histories[it.id].orEmpty(), historyAtTest[it.id])) }
     else -> list.sortedBy { it.userOrder }
 }
 
@@ -132,6 +149,7 @@ fun ProxyScreen(
     onOpenGroups: () -> Unit,
     openPicker: ProxyPicker? = null,
     onPickerHandled: () -> Unit = {},
+    onTested: (Map<Long, Int>) -> Unit = {},
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -182,10 +200,11 @@ fun ProxyScreen(
                 val autoGroup = auto?.groupId
                 val all = SagerDatabase.groupDao.allGroups().filter { it.id != autoGroup }
                 val f = if (f0 == -1L || all.any { it.id == f0 }) f0 else -1L
+                val histories = SagerDatabase.pingRowDao.all().associate { it.profileId to it.history }
                 val items = if (f == -1L) {
-                    all.flatMap { g -> sortByOrder(SagerDatabase.proxyDao.getByGroup(g.id), g.order) }
+                    all.flatMap { g -> sortByOrder(SagerDatabase.proxyDao.getByGroup(g.id), g.order, histories) }
                 } else {
-                    sortByOrder(SagerDatabase.proxyDao.getByGroup(f), all.first { it.id == f }.order)
+                    sortByOrder(SagerDatabase.proxyDao.getByGroup(f), all.first { it.id == f }.order, histories)
                 }
                 val m = if (explicit) m0 else reconcileMode(m0, DataStore.selectedProxy, auto?.id)
                 if (m != m0) DataStore.amierSelectMode = m.ordinal
@@ -245,12 +264,13 @@ fun ProxyScreen(
         val snapshot = profiles.toList()
         val locked = lockedIds
         runOnDefaultDispatcher {
-            testProfiles(context, snapshot, testMode, onEach = { updated ->
+            val pings = testProfiles(context, snapshot, testMode, onEach = { updated ->
                 onMainDispatcher {
                     historyAtTest[updated.id] = pingRows[updated.id]?.history.orEmpty()
                     profiles = profiles.map { if (it.id == updated.id) updated else it }
                 }
             }, lockedIds = locked)
+            onTested(pings)
             onMainDispatcher {
                 testing = false
                 reload()
@@ -307,11 +327,14 @@ fun ProxyScreen(
 
     LaunchedEffect(refreshSignal) { reload() }
     // Label kestabilan, dan akun yang sedang dipakai mode otomatis (ditulis proses VPN).
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(mode, testing) {
-        while (true) {
-            pingRows = withContext(Dispatchers.IO) { SagerDatabase.pingRowDao.all().associateBy { it.profileId } }
-            activeIds = if (mode != SelectMode.MANUAL && DataStore.serviceState.connected) AutoPick.activeIds(DataStore.amierAutoActive) else emptySet()
-            delay(5_000)
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (true) {
+                pingRows = withContext(Dispatchers.IO) { SagerDatabase.pingRowDao.all().associateBy { it.profileId } }
+                activeIds = if (mode != SelectMode.MANUAL && DataStore.serviceState.connected) AutoPick.activeIds(DataStore.amierAutoActive) else emptySet()
+                delay(5_000)
+            }
         }
     }
     DisposableEffect(Unit) {
@@ -358,8 +381,8 @@ fun ProxyScreen(
             .background(palette.background)
             .statusBarsPadding(),
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = LocalBottomInset.current + 12.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item(span = { GridItemSpan(2) }) {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -371,7 +394,11 @@ fun ProxyScreen(
                         fontWeight = FontWeight.Bold,
                         modifier = Modifier.weight(1f),
                     )
-                    HeaderButton(palette, onClick = { runTest(ProfileTestMode.URL) }) {
+                    HeaderButton(onClick = { showAdd = true }) {
+                        Icon(Icons.Rounded.Add, stringResource(R.string.amier_add_account), tint = palette.accent)
+                    }
+                    Spacer(Modifier.width(8.dp))
+                    HeaderButton(onClick = { runTest(ProfileTestMode.URL) }) {
                         if (testing) {
                             CircularProgressIndicator(Modifier.size(18.dp), color = palette.accent, strokeWidth = 2.dp)
                         } else {
@@ -380,12 +407,10 @@ fun ProxyScreen(
                     }
                     Spacer(Modifier.width(8.dp))
                     Box {
-                        HeaderButton(palette, onClick = { showMore = true }) {
+                        HeaderButton(onClick = { showMore = true }) {
                             Icon(Icons.Rounded.MoreVert, null, tint = palette.text)
                         }
                         DropdownMenu(expanded = showMore, onDismissRequest = { showMore = false }) {
-                            MenuItem(stringResource(R.string.amier_add_account)) { showMore = false; showAdd = true }
-                            HorizontalDivider()
                             MenuItem(stringResource(R.string.connection_test_url_test), enabled = !testing) {
                                 showMore = false; runTest(ProfileTestMode.URL)
                             }
@@ -460,23 +485,6 @@ fun ProxyScreen(
                             }
                             MenuItem(stringResource(R.string.menu_group)) { showMore = false; onOpenGroups() }
                         }
-                        DropdownMenu(expanded = showAdd, onDismissRequest = { showAdd = false }) {
-                            MenuItem(stringResource(R.string.add_profile_methods_scan_qr_code)) {
-                                showAdd = false
-                                addAccount(Intent(context, ScannerActivity::class.java))
-                            }
-                            MenuItem(stringResource(R.string.action_import)) {
-                                showAdd = false
-                                importText(SagerNet.getClipboardText())
-                            }
-                            MenuItem(stringResource(R.string.action_import_file)) {
-                                showAdd = false
-                                importFile.launch("*/*")
-                            }
-                            MenuItem(stringResource(R.string.add_profile_methods_manual_settings)) {
-                                showAdd = false; showManual = true
-                            }
-                        }
                         DropdownMenu(expanded = showSort, onDismissRequest = { showSort = false }) {
                             listOf(
                                 GroupOrder.ORIGIN to R.string.group_order_origin,
@@ -497,7 +505,7 @@ fun ProxyScreen(
                     }
                 }
 
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     var modeOpen by remember { mutableStateOf(false) }
                     var profileOpen by remember { mutableStateOf(false) }
                     // Dibuka dari pintasan Beranda.
@@ -511,26 +519,17 @@ fun ProxyScreen(
                     }
                     Box(Modifier.weight(1f)) {
                         Picker(palette, stringResource(R.string.amier_select_mode), modeLabel(mode)) { modeOpen = true }
-                        DropdownMenu(expanded = modeOpen, onDismissRequest = { modeOpen = false }) {
-                            SelectMode.entries.forEach { m ->
-                                DropdownMenuItem(
-                                    text = { Text(modeLabel(m)) },
-                                    trailingIcon = when {
-                                        m == mode -> ({ Icon(Icons.Rounded.Check, null) })
-                                        else -> null
-                                    },
-                                    onClick = {
-                                        modeOpen = false
-                                        if (m != mode) applyMode(m, filter)
-                                    },
-                                )
+                        if (modeOpen) {
+                            ModeSheet(mode, onDismiss = { modeOpen = false }) { m ->
+                                modeOpen = false
+                                if (m != mode) applyMode(m, filter)
                             }
                         }
                     }
                     Box(Modifier.weight(1f)) {
                         Picker(
                             palette,
-                            stringResource(R.string.amier_profile),
+                            stringResource(R.string.amier_profile_count, stringResource(R.string.amier_profile), profiles.size),
                             currentGroup?.displayName() ?: stringResource(R.string.amier_all_profiles),
                         ) { profileOpen = true }
                         DropdownMenu(expanded = profileOpen, onDismissRequest = { profileOpen = false }) {
@@ -547,8 +546,6 @@ fun ProxyScreen(
                         }
                     }
                 }
-
-                Text(modeDescription(mode), color = palette.muted, style = MaterialTheme.typography.bodySmall)
 
                 if (searchActive) {
                     OutlinedTextField(
@@ -570,12 +567,6 @@ fun ProxyScreen(
                     )
                 }
 
-                Text(
-                    stringResource(R.string.amier_account_count, shown.size),
-                    color = palette.muted,
-                    style = MaterialTheme.typography.labelMedium,
-                    modifier = Modifier.align(Alignment.End),
-                )
                 if (shown.isEmpty()) {
                     Text(
                         stringResource(R.string.amier_no_accounts),
@@ -615,6 +606,28 @@ fun ProxyScreen(
                 onDelete = { deleteTarget = entity },
             )
         }
+    }
+
+    if (showAdd) {
+        AddAccountSheet(
+            onDismiss = { showAdd = false },
+            onClipboard = {
+                showAdd = false
+                importText(SagerNet.getClipboardText())
+            },
+            onScan = {
+                showAdd = false
+                addAccount(Intent(context, ScannerActivity::class.java))
+            },
+            onFile = {
+                showAdd = false
+                importFile.launch("*/*")
+            },
+            onManual = {
+                showAdd = false
+                showManual = true
+            },
+        )
     }
 
     if (showManual) {
@@ -698,16 +711,61 @@ private fun modeDescription(mode: SelectMode): String = stringResource(
     },
 )
 
+/** Pilihan mode beserta penjelasannya. */
 @Composable
-private fun HeaderButton(palette: AmierPalette, onClick: () -> Unit, content: @Composable () -> Unit) {
-    Box(
-        modifier = Modifier
-            .size(44.dp)
-            .clip(RoundedCornerShape(14.dp))
-            .background(palette.card)
-            .clickable(onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) { content() }
+private fun ModeSheet(current: SelectMode, onDismiss: () -> Unit, onSelect: (SelectMode) -> Unit) {
+    val palette = LocalAmierPalette.current
+    AppModalBottomSheet(onDismissRequest = onDismiss) {
+        Column(
+            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text(stringResource(R.string.amier_select_mode), color = palette.text, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+            SelectMode.entries.forEach { m ->
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .raisedClick(outline = palette.accent.takeIf { m == current }, role = Role.RadioButton) { onSelect(m) }
+                        .semantics { selected = m == current }
+                        .padding(14.dp),
+                ) {
+                    Text(modeLabel(m), color = palette.text, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                    Text(modeDescription(m), color = palette.muted, style = MaterialTheme.typography.bodySmall)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun AddAccountSheet(onDismiss: () -> Unit, onClipboard: () -> Unit, onScan: () -> Unit, onFile: () -> Unit, onManual: () -> Unit) {
+    val palette = LocalAmierPalette.current
+    AppModalBottomSheet(onDismissRequest = onDismiss) {
+        Column(
+            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text(stringResource(R.string.amier_add_account), color = palette.text, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+            RaisedGroup {
+                listOf(
+                    Triple(Icons.Rounded.ContentPaste, R.string.action_import, onClipboard),
+                    Triple(Icons.Rounded.QrCodeScanner, R.string.add_profile_methods_scan_qr_code, onScan),
+                    Triple(Icons.Rounded.UploadFile, R.string.action_import_file, onFile),
+                    Triple(Icons.Rounded.Edit, R.string.add_profile_methods_manual_settings, onManual),
+                ).forEachIndexed { i, (icon, label, onClick) ->
+                    if (i > 0) HorizontalDivider(color = palette.border)
+                    Row(
+                        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 16.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(icon, null, tint = palette.accent)
+                        Spacer(Modifier.width(14.dp))
+                        Text(stringResource(label), color = palette.text, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                    }
+                }
+            }
+        }
+    }
 }
 
 @Composable
@@ -725,9 +783,7 @@ private fun Picker(palette: AmierPalette, label: String, value: String, onClick:
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
-            .background(palette.card)
-            .clickable(onClick = onClick)
+            .raisedClick(onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -766,15 +822,11 @@ private fun AccountCard(
 ) {
     val palette = LocalAmierPalette.current
     var menu by remember { mutableStateOf(false) }
-    val shape = RoundedCornerShape(16.dp)
     Box {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(shape)
-                .background(if (selected) palette.accent.copy(alpha = 0.10f) else palette.card)
-                .border(1.dp, if (selected) palette.accent.copy(alpha = 0.55f) else palette.card, shape)
-                .combinedClickable(onClick = onSelect, onLongClick = { menu = true })
+                .raisedClick(outline = palette.accent.takeIf { selected }, onLongClick = { menu = true }, onClick = onSelect)
                 .padding(12.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -859,6 +911,7 @@ private fun PingBars(pings: List<Int>) {
     Canvas(Modifier.fillMaxWidth().height(10.dp)) {
         val gap = 2.dp.toPx()
         val width = (size.width - gap * (PING_BARS - 1)) / PING_BARS
+        val top = pingBarTop(pings)
         pings.forEachIndexed { i, ms ->
             val grade = pingGrade(ms)
             val color = when (grade) {
@@ -867,7 +920,7 @@ private fun PingBars(pings: List<Int>) {
                 PingGrade.BAD -> palette.pingBad
                 PingGrade.FAILED -> palette.pingBad.copy(alpha = 0.35f)
             }
-            val height = if (grade == PingGrade.FAILED) size.height else (ms / 1000f * size.height).coerceIn(2.dp.toPx(), size.height)
+            val height = if (grade == PingGrade.FAILED) size.height else (ms.toFloat() / top * size.height).coerceIn(2.dp.toPx(), size.height)
             drawRoundRect(
                 color = color,
                 topLeft = Offset((PING_BARS - pings.size + i) * (width + gap), size.height - height),

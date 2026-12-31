@@ -113,7 +113,6 @@ object Key {
 
     const val PROFILE_DIRTY = "profileDirty"
     const val PROFILE_ID = "profileId"
-    const val AMIER_CLASH_SECRET = "amierClashSecret"
     const val AMIER_SELECT_MODE = "amierSelectMode"
     const val AMIER_PROFILE_FILTER = "amierProfileFilter"
     const val AMIER_AUTO_PROXY = "amierAutoProxy"
@@ -238,7 +237,6 @@ object Key {
     //
 
     const val APP_TLS_VERSION = "appTLSVersion"
-    const val ENABLE_CLASH_API = "enableClashAPI"
 
     const val ENABLE_TLS_FRAGMENT = "enableTLSFragment"
 
@@ -727,6 +725,7 @@ object Action {
     const val SERVICE = "io.nekohasekai.sagernet.SERVICE"
     const val CLOSE = "io.nekohasekai.sagernet.CLOSE"
     const val RELOAD = "io.nekohasekai.sagernet.RELOAD"
+    const val EXTRA_FULL_RELOAD = "full"
 
     // const val SWITCH_WAKE_LOCK = "io.nekohasekai.sagernet.SWITCH_WAKELOCK"
     const val RESET_UPSTREAM_CONNECTIONS = "moe.nb4a.RESET_UPSTREAM_CONNECTIONS"

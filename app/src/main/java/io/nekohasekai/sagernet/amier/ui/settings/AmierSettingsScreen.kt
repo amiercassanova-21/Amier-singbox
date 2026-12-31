@@ -33,10 +33,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AccountTree
 import androidx.compose.material.icons.rounded.Apps
 import androidx.compose.material.icons.rounded.BarChart
 import androidx.compose.material.icons.rounded.ChevronRight
-import androidx.compose.material.icons.rounded.Dashboard
 import androidx.compose.material.icons.rounded.Dns
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Palette
@@ -68,12 +68,15 @@ import io.nekohasekai.sagernet.SagerNet
 import io.nekohasekai.sagernet.amier.proxy.StablePing
 import io.nekohasekai.sagernet.amier.settings.DnsCategory
 import io.nekohasekai.sagernet.amier.settings.DnsPreset
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.input.KeyboardType
 import io.nekohasekai.sagernet.amier.settings.dnsPresetOf
 import io.nekohasekai.sagernet.amier.ui.theme.LocalAmierPalette
+import io.nekohasekai.sagernet.amier.ui.theme.RaisedGroup
+import io.nekohasekai.sagernet.amier.ui.theme.ScreenHeader
+import io.nekohasekai.sagernet.amier.ui.theme.SectionLabel
+import io.nekohasekai.sagernet.amier.ui.theme.amierSwitchColors
 import io.nekohasekai.sagernet.database.DataStore
 import io.nekohasekai.sagernet.ui.components.dialogs.AppDialog
 import io.nekohasekai.sagernet.ui.components.dialogs.DialogCancelButton
@@ -199,14 +202,13 @@ fun AmierSettingsScreen(
     onOpenAbout: () -> Unit,
     onOpenAdvanced: () -> Unit,
     onBack: () -> Unit = {},
-    onOpenDashboard: () -> Unit = {},
     onOpenBackup: () -> Unit = {},
+    onOpenRules: () -> Unit = {},
 ) {
     val palette = LocalAmierPalette.current
     val reloadMsg = stringResource(R.string.amier_applied_reload)
     var autoConnect by remember { mutableStateOf(DataStore.persistAcrossReboot) }
     var remoteDns by remember { mutableStateOf(DataStore.remoteDns) }
-    var clashApi by remember { mutableStateOf(DataStore.enableClashAPI) }
     var autoUpdate by remember { mutableStateOf(AppUpdateManager.autoCheckEnabled) }
     var showDns by remember { mutableStateOf(false) }
     var showStable by remember { mutableStateOf(false) }
@@ -218,6 +220,8 @@ fun AmierSettingsScreen(
     var language by remember { mutableStateOf(AppLocale.supportedTag(DataStore.appLanguage)) }
     val languageLabel = languageValues.indexOf(language).takeIf { it in languageEntries.indices }?.let { languageEntries[it] } ?: language
     var showLanguage by remember { mutableStateOf(false) }
+    var notifySpeed by remember { mutableStateOf(DataStore.amierNotifySpeed) }
+    var notifyUsage by remember { mutableStateOf(DataStore.amierNotifyUsage) }
     var ipv6 by remember { mutableStateOf(NetSettings.ipv6On(DataStore.ipv6Mode)) }
     var bypassLan by remember { mutableStateOf(DataStore.bypassLan) }
     var mtu by remember { mutableStateOf(DataStore.mtu) }
@@ -243,23 +247,7 @@ fun AmierSettingsScreen(
             .verticalScroll(rememberScrollState())
             .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = LocalBottomInset.current + 16.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(
-                Modifier
-                    .size(40.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(palette.card)
-                    .clickable(onClick = onBack),
-                contentAlignment = Alignment.Center,
-            ) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.amier_back), tint = palette.text) }
-            Spacer(Modifier.width(12.dp))
-            Text(
-                stringResource(R.string.amier_settings_title),
-                color = palette.text,
-                style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.Bold,
-            )
-        }
+        ScreenHeader(stringResource(R.string.amier_settings_title), onBack)
         Spacer(Modifier.height(6.dp))
         Text(stringResource(R.string.amier_settings_intro), color = palette.muted, style = MaterialTheme.typography.bodySmall)
 
@@ -272,6 +260,18 @@ fun AmierSettingsScreen(
             NavRow(Icons.Rounded.Language, stringResource(R.string.language), stringResource(R.string.amier_language_desc), value = languageLabel) { showLanguage = true }
         }
 
+        Section(stringResource(R.string.amier_section_notification)) {
+            SwitchRow(Icons.Rounded.Speed, stringResource(R.string.amier_speed), stringResource(R.string.amier_notify_speed_desc), notifySpeed) {
+                notifySpeed = it
+                DataStore.amierNotifySpeed = it
+            }
+            Divider()
+            SwitchRow(Icons.Rounded.BarChart, stringResource(R.string.amier_notify_usage), stringResource(R.string.amier_notify_usage_desc), notifyUsage) {
+                notifyUsage = it
+                DataStore.amierNotifyUsage = it
+            }
+        }
+
         Section(stringResource(R.string.amier_section_connection)) {
             NavRow(
                 Icons.Rounded.Dns,
@@ -279,6 +279,8 @@ fun AmierSettingsScreen(
                 stringResource(R.string.amier_dns_desc),
                 value = presetLabel(dnsPresetOf(remoteDns)),
             ) { showDns = true }
+            Divider()
+            NavRow(Icons.Rounded.AccountTree, stringResource(R.string.amier_rules), stringResource(R.string.amier_rules_desc), onClick = onOpenRules)
             Divider()
             NavRow(Icons.Rounded.Apps, stringResource(R.string.amier_apps_vpn), stringResource(R.string.amier_apps_vpn_settings_desc), onClick = onOpenApps)
             Divider()
@@ -302,20 +304,6 @@ fun AmierSettingsScreen(
                 balanceByScore = it
                 DataStore.amierBalanceByScore = it
                 if (DataStore.amierSelectMode == SelectMode.LOAD_BALANCE.ordinal) reloadIfRunning()
-            }
-            Divider()
-            SwitchRow(Icons.Rounded.Dashboard, stringResource(R.string.amier_clash_api), stringResource(R.string.amier_clash_api_desc), clashApi) {
-                clashApi = it
-                DataStore.enableClashAPI = it
-                reloadIfRunning()
-            }
-            if (clashApi) {
-                Divider()
-                NavRow(
-                    Icons.Rounded.Dashboard,
-                    stringResource(R.string.amier_open_dashboard),
-                    stringResource(R.string.amier_metacubexd_desc),
-                ) { onOpenDashboard() }
             }
             Divider()
             SwitchRow(Icons.Rounded.Wifi, stringResource(R.string.amier_wifi_pause), stringResource(R.string.amier_wifi_pause_desc), wifiPause) {
@@ -475,19 +463,8 @@ private fun NumberField(label: String, value: String, onChange: (String) -> Unit
 
 @Composable
 private fun Section(title: String, content: @Composable () -> Unit) {
-    val palette = LocalAmierPalette.current
-    Text(
-        title,
-        color = palette.muted,
-        style = MaterialTheme.typography.labelLarge,
-        modifier = Modifier.padding(start = 4.dp, top = 18.dp, bottom = 8.dp),
-    )
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(20.dp))
-            .background(palette.card),
-    ) { content() }
+    SectionLabel(title)
+    RaisedGroup { content() }
 }
 
 @Composable
@@ -545,6 +522,6 @@ private fun SwitchRow(icon: ImageVector, title: String, desc: String, checked: B
             Text(title, color = palette.text, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
             Text(desc, color = palette.muted, style = MaterialTheme.typography.labelMedium)
         }
-        Switch(checked = checked, onCheckedChange = onChange)
+        Switch(checked = checked, onCheckedChange = onChange, colors = amierSwitchColors())
     }
 }

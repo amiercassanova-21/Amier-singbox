@@ -2,7 +2,6 @@ package io.nekohasekai.sagernet.amier
 
 import io.nekohasekai.sagernet.amier.hotspot.AmierHotspot
 import io.nekohasekai.sagernet.amier.hotspot.AmierHotspot.LocalAddress
-import io.nekohasekai.sagernet.amier.tools.dashboardUrl
 import moe.matsuri.nb4a.utils.Util
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
@@ -51,22 +50,6 @@ class Keamanan0910Test {
             setOf("wlan0"),
         ),
     )
-
-    // ---------- dasbor ----------
-    @Test fun dasborLokalMembawaKunci() = assertEquals(
-        "http://127.0.0.1:9090/ui/#/setup?hostname=127.0.0.1&port=9090&secret=abc&http=1",
-        dashboardUrl("http://127.0.0.1:9090/ui", "abc"),
-    )
-    @Test fun dasborLokalGarisMiring() = assertEquals(
-        "http://localhost:9090/ui/#/setup?hostname=localhost&port=9090&secret=abc&http=1",
-        dashboardUrl("http://localhost:9090/ui/", "abc"),
-    )
-    @Test fun dasborLuarTidakMendapatKunci() = listOf(
-        "https://metacubex.github.io/metacubexd",
-        "http://127.0.0.1:9090.jahat.com/ui",
-        "http://127.0.0.1:9090@jahat.com/ui",
-        "http://127.0.0.1:9090/ui/#/proxies",
-    ).forEach { assertEquals(it, dashboardUrl(it, "abc")) }
 
     // ---------- WebDAV ----------
     @Test fun webDavHttpPublikDitolak() {

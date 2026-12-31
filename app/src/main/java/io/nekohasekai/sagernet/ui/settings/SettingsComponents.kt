@@ -6,6 +6,8 @@
 
 package io.nekohasekai.sagernet.ui.settings
 
+import io.nekohasekai.sagernet.amier.ui.theme.amierSwitchColors
+import io.nekohasekai.sagernet.amier.ui.theme.raised
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
@@ -67,13 +69,13 @@ import io.nekohasekai.sagernet.ui.components.toggleHaptic
 import io.nekohasekai.sagernet.ui.theme.LocalIconBadgeShape
 import io.nekohasekai.sagernet.ui.theme.toComposeShape
 
-private val ItemOuter = 19.dp
+private val ItemOuter = 12.dp
 
 private val ItemInner = 4.dp
 
 private val ItemGap = 4.dp
 
-internal val GroupCorner = 28.dp
+internal val GroupCorner = 16.dp
 
 internal fun itemShape(
     index: Int,
@@ -158,6 +160,7 @@ internal fun SwitchItem(
                 checked = checked,
                 onCheckedChange = null,
                 enabled = enabled,
+                colors = amierSwitchColors(),
                 thumbContent = {
                     Icon(
                         imageVector = if (checked) Icons.Filled.Check else Icons.Filled.Close,
@@ -184,13 +187,11 @@ internal fun SettingGroup(
     var expanded by rememberSaveable(title) { mutableStateOf(initiallyExpanded) }
     val rotation by animateFloatAsState(if (expanded) 180f else 0f, label = "group-chevron")
     val toggle = hapticClick { expanded = !expanded }
-    val groupColor = cs.surfaceContainer
 
     Column(
         Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(GroupCorner))
-            .background(groupColor),
+            .raised(corner = GroupCorner),
     ) {
         Row(
             Modifier

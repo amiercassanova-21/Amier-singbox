@@ -11,6 +11,9 @@
 
 ---
 
+
+> **31 Des 2026:** dasbor MetaCubeXD dan Clash API dihapus dari aplikasi atas keputusan pemilik proyek. Penggantinya layar Koneksi dan Aturan buatan sendiri. Bagian MetaCubeXD di bawah ini hanya riwayat.
+
 ## 1. Ringkasan
 
 Amier Singbox adalah aplikasi VPN Android yang memakai **mesin sing-box lengkap** (seperti MeowBox), dipadukan dengan fitur-fitur khas **Amier VPN** (kuota tersimpan, hotspot mudah, Host to IP), dengan **identitas dan UI baru** yang minimalis-modern. Dibangun sebagai **fork MeowBox** (UI diganti total, core dipakai ulang), dirilis lewat GitHub Releases dengan build otomatis GitHub Actions.

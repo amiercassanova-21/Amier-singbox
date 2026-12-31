@@ -2,6 +2,13 @@
 
 package io.nekohasekai.sagernet.ui.components
 
+import io.nekohasekai.sagernet.amier.ui.theme.PrimaryButton
+import io.nekohasekai.sagernet.amier.ui.theme.RAISED_DEPTH
+import io.nekohasekai.sagernet.amier.ui.theme.amierSwitchColors
+import io.nekohasekai.sagernet.amier.ui.theme.raisedBase
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.res.stringResource
+import io.nekohasekai.sagernet.R
 import android.graphics.Bitmap
 import android.widget.Toast
 import androidx.compose.animation.animateColorAsState
@@ -112,7 +119,8 @@ fun AppLoadingIndicator(
     modifier: Modifier = Modifier,
     color: Color = Color.Unspecified,
 ) {
-    val accessibleModifier = modifier.clearAndSetSemantics { contentDescription = "Loading" }
+    val label = stringResource(R.string.amier_loading)
+    val accessibleModifier = modifier.clearAndSetSemantics { contentDescription = label }
     if (color == Color.Unspecified) {
         LoadingIndicator(modifier = accessibleModifier)
     } else {
@@ -372,9 +380,7 @@ fun RotatingCookieFrame(
 }
 
 /**
- * Material 3 Expressive segmented card corner shapes for grouped lists.
- * Outer corners are generously rounded (24.dp) while inner corners between
- * stacked sibling items use crisp 6.dp radii with a 2.dp gap.
+ * Bentuk baris dalam satu kotak timbul "3D Saya": sudut luar 16 dp, antarbaris rata.
  */
 enum class ExpressiveGroupPosition {
     SINGLE,
@@ -384,22 +390,18 @@ enum class ExpressiveGroupPosition {
 }
 
 fun expressiveGroupShape(position: ExpressiveGroupPosition): Shape = when (position) {
-    ExpressiveGroupPosition.SINGLE -> RoundedCornerShape(24.dp)
+    ExpressiveGroupPosition.SINGLE -> RoundedCornerShape(16.dp)
 
     ExpressiveGroupPosition.TOP -> RoundedCornerShape(
-        topStart = 24.dp,
-        topEnd = 24.dp,
-        bottomStart = 6.dp,
-        bottomEnd = 6.dp,
+        topStart = 16.dp,
+        topEnd = 16.dp,
     )
 
-    ExpressiveGroupPosition.MIDDLE -> RoundedCornerShape(6.dp)
+    ExpressiveGroupPosition.MIDDLE -> RectangleShape
 
     ExpressiveGroupPosition.BOTTOM -> RoundedCornerShape(
-        topStart = 6.dp,
-        topEnd = 6.dp,
-        bottomStart = 24.dp,
-        bottomEnd = 24.dp,
+        bottomStart = 16.dp,
+        bottomEnd = 16.dp,
     )
 }
 
@@ -435,7 +437,7 @@ fun ExpressiveGroupedContainer(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
+        verticalArrangement = Arrangement.spacedBy(1.dp),
         content = content,
     )
 }
@@ -451,6 +453,8 @@ fun ExpressiveSurfaceItem(
     content: @Composable () -> Unit,
 ) {
     val shape = expressiveGroupShape(position)
+    // Sisi bawah kotak timbul ada di baris terakhir saja.
+    val last = position == ExpressiveGroupPosition.SINGLE || position == ExpressiveGroupPosition.BOTTOM
     val containerColor by animateColorAsState(
         targetValue = if (selected) {
             MaterialTheme.colorScheme.primaryContainer
@@ -465,6 +469,7 @@ fun ExpressiveSurfaceItem(
     Surface(
         modifier = modifier
             .fillMaxWidth()
+            .then(if (last) Modifier.padding(bottom = RAISED_DEPTH).raisedBase(shape) else Modifier)
             .clip(shape)
             .then(
                 if (onClick != null || onLongClick != null) {
@@ -489,7 +494,6 @@ fun ExpressiveSurfaceItem(
             ),
         shape = shape,
         color = containerColor,
-        tonalElevation = if (selected) 2.dp else 0.dp,
     ) {
         content()
     }
@@ -761,12 +765,7 @@ fun ExpressiveEmptyState(
         }
         if (actionLabel != null && onAction != null) {
             Spacer(modifier = Modifier.height(20.dp))
-            Button(
-                onClick = hapticClick(block = onAction),
-                modifier = Modifier.heightIn(min = ButtonDefaults.MinHeight),
-                shapes = ButtonDefaults.shapes(),
-                contentPadding = ButtonDefaults.ContentPadding,
-            ) {
+            PrimaryButton(onClick = hapticClick(block = onAction)) {
                 Text(actionLabel, maxLines = 1)
             }
         }
@@ -795,7 +794,7 @@ fun QrCodeDialog(
             ) {
                 if (qrBitmap != null) {
                     Surface(
-                        shape = RoundedCornerShape(20.dp),
+                        shape = RoundedCornerShape(16.dp),
                         color = Color.White,
                         modifier = Modifier.padding(8.dp),
                     ) {
@@ -809,7 +808,7 @@ fun QrCodeDialog(
                     }
                 } else {
                     Text(
-                        text = "Unable to generate QR code (content too large).",
+                        text = stringResource(R.string.amier_qr_too_large),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.error,
                     )
@@ -817,10 +816,10 @@ fun QrCodeDialog(
             }
         },
         confirmButton = {
-            DialogConfirmButton(label = "Copy", onClick = onCopy)
+            DialogConfirmButton(label = stringResource(R.string.action_copy), onClick = onCopy)
         },
         dismissButton = {
-            DialogCancelButton(label = "Close", onClick = onDismiss)
+            DialogCancelButton(label = stringResource(R.string.amier_close), onClick = onDismiss)
         },
     )
 }
@@ -854,6 +853,7 @@ fun ExpressiveSwitch(
         onCheckedChange = onCheckedChange,
         modifier = modifier,
         enabled = enabled,
+        colors = amierSwitchColors(),
         thumbContent = {
             Icon(
                 imageVector = if (checked) Icons.Filled.Check else Icons.Filled.Close,

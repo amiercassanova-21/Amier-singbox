@@ -1,5 +1,12 @@
 package io.nekohasekai.sagernet.ui.tools
 
+import io.nekohasekai.sagernet.amier.ui.kokpit.Speedo
+import io.nekohasekai.sagernet.amier.ui.kokpit.mbps
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableFloatStateOf
+import io.nekohasekai.sagernet.amier.ui.theme.raised
+import androidx.compose.ui.graphics.Color
+import io.nekohasekai.sagernet.amier.ui.theme.PrimaryButton
 import android.text.format.Formatter
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -30,8 +37,6 @@ import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material.icons.rounded.Warning
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import io.nekohasekai.sagernet.ui.theme.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -110,9 +115,9 @@ internal fun SpeedTestScreen(
             ) {
                 item(key = "status_card") {
                     Surface(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(24.dp),
-                        color = MaterialTheme.colorScheme.primaryContainer,
+                        modifier = Modifier.fillMaxWidth().raised(),
+                        color = Color.Transparent,
+                        contentColor = MaterialTheme.colorScheme.onSurface,
                     ) {
                         Column(
                             modifier = Modifier.padding(18.dp),
@@ -127,7 +132,7 @@ internal fun SpeedTestScreen(
                                     text = speedTestPhaseLabel(status.phase),
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    color = MaterialTheme.colorScheme.onSurface,
                                 )
                                 if (status.phase != SpeedTestData.PHASE_IDLE) {
                                     Text(
@@ -139,7 +144,7 @@ internal fun SpeedTestScreen(
                                             },
                                         ),
                                         style = MaterialTheme.typography.labelMedium,
-                                        color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f),
+                                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.85f),
                                     )
                                 }
                             }
@@ -164,7 +169,7 @@ internal fun SpeedTestScreen(
                                 Text(
                                     text = serverLine,
                                     style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    color = MaterialTheme.colorScheme.onSurface,
                                     maxLines = 2,
                                     overflow = TextOverflow.Ellipsis,
                                 )
@@ -174,10 +179,21 @@ internal fun SpeedTestScreen(
                                 RollingNumberText(
                                     text = stringResource(R.string.speed_test_latency_value, status.latencyMilliseconds),
                                     style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
-                                    color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.9f),
+                                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.9f),
                                 )
                             }
                         }
+                    }
+                }
+
+                item(key = "speedo") {
+                    val upload = status.phase == SpeedTestData.PHASE_UPLOAD
+                    val rate = mbps(if (upload) status.uploadRate else status.downloadRate)
+                    Box(Modifier.fillMaxWidth().raised().padding(vertical = 16.dp), contentAlignment = Alignment.Center) {
+                        // Selesai: jarum tetap di hasil unduh. Puncak hanya untuk arah yang sedang diukur.
+                        val peak = remember(status.runId, upload) { mutableFloatStateOf(0f) }
+                        LaunchedEffect(rate, peak) { peak.floatValue = maxOf(peak.floatValue, rate) }
+                        Speedo(rate, peak.floatValue)
                     }
                 }
 
@@ -215,7 +231,7 @@ internal fun SpeedTestScreen(
                     item(key = "error_card") {
                         Surface(
                             modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(20.dp),
+                            shape = RoundedCornerShape(16.dp),
                             color = MaterialTheme.colorScheme.errorContainer,
                         ) {
                             Column(
@@ -242,21 +258,13 @@ internal fun SpeedTestScreen(
                 }
 
                 item(key = "action_btn") {
-                    Button(
+                    PrimaryButton(
                         onClick = hapticClick { onAction() },
                         enabled = actionEnabled,
-                        colors = if (status.isRunning) {
-                            ButtonDefaults.buttonColors(
-                                containerColor = MaterialTheme.colorScheme.errorContainer,
-                                contentColor = MaterialTheme.colorScheme.onErrorContainer,
-                            )
-                        } else {
-                            ButtonDefaults.buttonColors()
-                        },
+                        danger = status.isRunning,
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(52.dp),
-                        shapes = ButtonDefaults.shapes(),
                     ) {
                         Icon(
                             imageVector = if (status.isRunning) Icons.Rounded.Close else Icons.Rounded.PlayArrow,
@@ -339,9 +347,9 @@ private fun SpeedMetricCard(
     transferred: String,
 ) {
     Surface(
-        modifier = modifier,
-        shape = RoundedCornerShape(22.dp),
-        color = MaterialTheme.colorScheme.surfaceContainer,
+        modifier = modifier.raised(),
+        color = Color.Transparent,
+        contentColor = MaterialTheme.colorScheme.onSurface,
     ) {
         Column(
             modifier = Modifier.padding(16.dp),
