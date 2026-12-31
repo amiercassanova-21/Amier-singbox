@@ -1227,7 +1227,7 @@
     <string name="pref_help_mdns_runtime">Mengatur jumlah thread worker, ukuran buffer channel, dan timeout runtime stream/paket.</string>
     <string name="pref_help_mdns_session_ping">Mengatur jeda coba ulang inisialisasi sesi dan ambang interval ping adaptif.</string>
     <string name="pref_help_mdns_arq">Mengatur jendela keandalan ARQ, batas RTO, batas coba ulang, waktu NACK, dan timeout drain.</string>
-    <string name="pref_help_byedpi_cli">Flag strategi baris perintah ByeDPI untuk bypass DPI (mis. --split 1 --disorder 3+s --tlsrec 1+s).</string>
+    <string name="pref_help_byedpi_cli">Flag strategi baris perintah ByeDPI untuk bypass DPI (mis. --split 1 --disorder 3+s --tlsrec 1+s). -H, -j, dan -l hanya menerima isi langsung, mis. -H :situs.com, bukan nama file.</string>
     <string name="pref_help_tailscale_auth_key">Kunci pra-autentikasi Tailscale (tskey-auth-...) biar bisa gabung ke tailnet kamu otomatis.</string>
     <string name="pref_help_tailscale_control_url">URL control plane kustom (mis. URL server Headscale; kosongkan untuk Tailscale resmi).</string>
     <string name="pref_help_tailscale_hostname">Hostname perangkat yang dilaporkan ke jaringan Tailscale/OpenConnect.</string>

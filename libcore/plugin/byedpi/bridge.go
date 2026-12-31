@@ -48,6 +48,9 @@ type bridgeHandle struct {
 	runner *C.struct_byedpi_runner
 	key    string
 	refs   int
+
+	access sync.RWMutex
+	closed bool
 }
 
 var (
@@ -79,7 +82,10 @@ func acquireBridge(cli string) (*bridgeHandle, error) {
 	}
 	ready := C.byedpi_runner_wait_ready(runner, 5000)
 	if ready == 0 {
-		exitCode := int(C.byedpi_runner_join(runner))
+		_, exitCode, joined := stopRunner(runner)
+		if !joined {
+			return nil, fmt.Errorf("ByeDPI private bridge did not start in time")
+		}
 		stderrText := strings.TrimSpace(C.GoString(C.byedpi_runner_last_error(runner)))
 		C.byedpi_runner_free(runner)
 		if stderrText != "" {
@@ -98,6 +104,11 @@ func acquireBridge(cli string) (*bridgeHandle, error) {
 }
 
 func (h *bridgeHandle) openConnection(withUDP bool) (net.Conn, net.Conn, error) {
+	h.access.RLock()
+	defer h.access.RUnlock()
+	if h.closed {
+		return nil, nil, net.ErrClosed
+	}
 	var streamFD C.int
 	var udpFD C.int
 	if C.byedpi_runner_open_connection(
@@ -166,20 +177,12 @@ func releaseBridge(handle *bridgeHandle) error {
 	delete(activeBridges, handle.key)
 	bridgeAccess.Unlock()
 
-	stopResult := int(C.byedpi_runner_stop(handle.runner))
-	done := make(chan int, 1)
-	go func() {
-		done <- int(C.byedpi_runner_join(handle.runner))
-	}()
+	// Wait for openConnection calls in flight: the runner is freed below.
+	handle.access.Lock()
+	handle.closed = true
+	handle.access.Unlock()
 
-	var joinResult int
-	joined := false
-	select {
-	case joinResult = <-done:
-		joined = true
-	case <-time.After(3 * time.Second):
-		joinResult = -1
-	}
+	stopResult, joinResult, joined := stopRunner(handle.runner)
 	if joined {
 		C.byedpi_runner_free(handle.runner)
 	}
@@ -196,12 +199,30 @@ func releaseBridge(handle *bridgeHandle) error {
 	return nil
 }
 
+// stopRunner leaves the runner allocated when its thread does not end in time.
+func stopRunner(runner *C.struct_byedpi_runner) (stopResult int, joinResult int, joined bool) {
+	stopResult = int(C.byedpi_runner_stop(runner))
+	done := make(chan int, 1)
+	go func() {
+		done <- int(C.byedpi_runner_join(runner))
+	}()
+	select {
+	case joinResult = <-done:
+		return stopResult, joinResult, true
+	case <-time.After(3 * time.Second):
+		return stopResult, -1, false
+	}
+}
+
 func buildArgs(cli string) ([]string, error) {
 	userArgs, err := shlex.Split(cli)
 	if err != nil {
 		return nil, fmt.Errorf("parse CLI strategy: %w", err)
 	}
-	userArgs = sanitizeArgs(userArgs)
+	userArgs, err = sanitizeArgs(userArgs)
+	if err != nil {
+		return nil, err
+	}
 	args := []string{
 		"ciadpi",
 		"--ip", "127.0.0.1",

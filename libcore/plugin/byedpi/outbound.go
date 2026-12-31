@@ -67,6 +67,10 @@ func NewOutbound(ctx context.Context, _ adapter.Router, logger log.ContextLogger
 }
 
 func (o *Outbound) Close() error {
+	// Waits for a start in progress, and prevents a later one.
+	o.startOnce.Do(func() {
+		o.startErr = net.ErrClosed
+	})
 	return releaseBridge(o.handle)
 }
 

@@ -110,7 +110,7 @@ void byedpi_android_listener_ready(int server_fd) {
 }
 
 static int byedpi_runner_copy_argv(struct byedpi_runner *runner, int argc, char **argv) {
-    runner->argv = calloc((size_t)argc, sizeof(*runner->argv));
+    runner->argv = calloc((size_t)argc + 1, sizeof(*runner->argv));
     if (runner->argv == NULL) {
         return -1;
     }
@@ -282,9 +282,18 @@ int byedpi_runner_stop(struct byedpi_runner *runner) {
     int control_fd = runner->control_fd;
     pthread_mutex_unlock(&runner->mutex);
     uint8_t command = 0;
-    int result = control_fd >= 0 &&
-        send(control_fd, &command, sizeof(command), MSG_NOSIGNAL) == sizeof(command)
-        ? 0 : -1;
+    int result = -1;
+    // The queue is full while the runner is busy: retry for up to a second.
+    for (int i = 0; control_fd >= 0 && i < 100; i++) {
+        if (send(control_fd, &command, sizeof(command), MSG_NOSIGNAL) == sizeof(command)) {
+            result = 0;
+            break;
+        }
+        if (errno != EAGAIN && errno != EWOULDBLOCK) {
+            break;
+        }
+        usleep(10 * 1000);
+    }
     __android_log_print(ANDROID_LOG_INFO, BYEDPI_BRIDGE_TAG, "runner stop result=%d", result);
     return result;
 }

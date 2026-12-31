@@ -2,6 +2,11 @@
 
 Dokumen pendamping [PRD-Amier-Singbox.md](./PRD-Amier-Singbox.md). Merinci isi layar **Pengaturan** (diakses dari ikon gerigi di Beranda). Gaya mengikuti sistem desain di PRD §6: tema gelap/terang, aksen biru, font Sora/Inter, setiap item ada penjelasan singkat.
 
+> **Keadaan sekarang (v0.9.12).** Bagian Struktur di bawah adalah rancangan awal. Layar yang berjalan (`amier/ui/settings/AmierSettingsScreen.kt`) berisi:
+> - **Umum:** Sambung Otomatis, Bahasa. (Pilihan tema sudah dihapus.)
+> - **Koneksi:** DNS (preset dan kustom), Aplikasi VPN, Kuota & reset, Best Ping & Ping Stabil, jumlah akun dan skor Load Balance, Dasbor MetaCubeXD, Jeda di WiFi, IPv6, Lewati jaringan lokal, MTU.
+> - **Cadangan**, lalu **Aplikasi:** Cek pembaruan otomatis, Tentang & pembaruan, Mode ahli (membuka Setelan lanjutan).
+
 ## Struktur
 
 Daftar berkelompok. Tiap baris: judul + 1 baris penjelasan, lalu kontrol (sakelar, pilihan, atau chevron ke layar detail).
@@ -39,5 +44,5 @@ Daftar berkelompok. Tiap baris: judul + 1 baris penjelasan, lalu kontrol (sakela
 - **Repo** — tautan ke github.com/amiercassanova-21/Amier-singbox.
 
 ## Catatan
-- Fitur **Config terkunci** tidak ada di Pengaturan Tahap 1 (ditunda ke Tahap 2).
+- **Config terkunci** (`cslock://`) sudah ada sejak v0.8.0; dibuat dan dibuka dari menu akun, bukan dari Pengaturan.
 - **Load Balance**, **Best Ping**, dan **Ping Stabil** dipilih di tab Proxy; interval tes, ambang pindah, jumlah akun, dan cara bagi Load Balance ada di Pengaturan > Koneksi. Mesinnya ada di `libcore/internal/amiercore` (dari repo amier-vpnx) dan `libcore/plugin/autopick`.

@@ -5,8 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"net"
-	"os"
-	"path/filepath"
 	"strings"
 	"sync"
 
@@ -107,7 +105,7 @@ func (o *Outbound) getClient() (*native.Client, error) {
 		o.logger.Info("starting MasterDnsVPN native client")
 		profileDir := o.options.ProfileDir
 		if profileDir == "" {
-			profileDir = filepath.Join(os.TempDir(), "masterdnsvpn-"+o.Tag())
+			profileDir = defaultProfileDir(o.Tag())
 		}
 		platformInterface := service.FromContext[adapter.PlatformInterface](o.ctx)
 		o.client, o.err = native.Start(o.ctx, native.Options{
