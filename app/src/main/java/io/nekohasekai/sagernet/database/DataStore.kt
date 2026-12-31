@@ -2,6 +2,7 @@ package io.nekohasekai.sagernet.database
 
 import android.os.Binder
 import android.os.Build
+import io.nekohasekai.sagernet.amier.proxy.AmierAutoGroup
 import io.nekohasekai.sagernet.CONNECTION_TEST_URL
 import io.nekohasekai.sagernet.GroupType
 import io.nekohasekai.sagernet.IPv6Mode
@@ -117,7 +118,10 @@ object DataStore : OnPreferenceDataStoreChangeListener {
 
     fun selectedGroupForImport(): Long {
         val current = currentGroup()
-        if (current.type == GroupType.BASIC) return current.id
+        // Amier: grup internal "Amier Otomatis" tidak tampil di layar Proxy, jadi tidak boleh menjadi tujuan.
+        val auto = AmierAutoGroup.groupId()
+        if (current.type == GroupType.BASIC && current.id != auto) return current.id
+        SagerDatabase.groupDao.allGroups().firstOrNull { it.type == GroupType.BASIC && it.id != auto }?.let { return it.id }
         // Tidak pakai `!!`: kalau hanya ada grup subscription, buat grup default baru.
         return ProfileManager.ensureBasicGroupId()
     }

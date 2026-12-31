@@ -369,14 +369,14 @@ class MainActivity :
             val profileListener = object : ProfileManager.Listener {
                 override suspend fun onAdd(profile: ProxyEntity) = Unit
                 override suspend fun onUpdated(data: List<TrafficData>) = Unit
-                override suspend fun onUpdated(profile: ProxyEntity, noTraffic: Boolean) = onMainDispatcher { nameTick++ }
+                override suspend fun onUpdated(profile: ProxyEntity, noTraffic: Boolean) = onMainDispatcher { nameTick += 1 }
                 override suspend fun onRemoved(groupId: Long, profileId: Long) = Unit
             }
             val groupListener = object : GroupManager.Listener {
                 override suspend fun groupAdd(group: ProxyGroup) = Unit
-                override suspend fun groupUpdated(group: ProxyGroup) = onMainDispatcher { nameTick++ }
+                override suspend fun groupUpdated(group: ProxyGroup) = onMainDispatcher { nameTick += 1 }
                 override suspend fun groupRemoved(groupId: Long) = Unit
-                override suspend fun groupUpdated(groupId: Long) = onMainDispatcher { nameTick++ }
+                override suspend fun groupUpdated(groupId: Long) = onMainDispatcher { nameTick += 1 }
             }
             ProfileManager.addListener(profileListener)
             GroupManager.addListener(groupListener)

@@ -4,8 +4,8 @@ import io.nekohasekai.sagernet.amier.proxy.AutoSetSpec
 import io.nekohasekai.sagernet.amier.proxy.SelectMode
 import io.nekohasekai.sagernet.amier.proxy.autoFallback
 import io.nekohasekai.sagernet.amier.proxy.autoSetSpec
+import io.nekohasekai.sagernet.amier.proxy.firstMode
 import io.nekohasekai.sagernet.amier.proxy.importTarget
-import io.nekohasekai.sagernet.amier.proxy.modeToKeep
 import io.nekohasekai.sagernet.amier.proxy.reconcileMode
 import io.nekohasekai.sagernet.fmt.internal.ProxySetBean
 import org.junit.Assert.assertEquals
@@ -60,11 +60,11 @@ class SelectModeTest {
     @Test fun akunTerpilihKosongModeTetap() =
         assertEquals(SelectMode.LOAD_BALANCE, reconcileMode(SelectMode.LOAD_BALANCE, selectedId = 0L, autoId = 9L))
 
-    @Test fun penggunaLamaTanpaPilihanModeTetapManual() = assertEquals(SelectMode.MANUAL, modeToKeep(null, 5L))
+    @Test fun penggunaLamaTanpaPilihanModeTetapManual() = assertEquals(SelectMode.MANUAL, firstMode(null, hasAccounts = true))
 
-    @Test fun pasangBaruMemakaiBawaan() = assertNull(modeToKeep(null, 0L))
+    @Test fun pasangBaruMenyimpanPingStabil() = assertEquals(SelectMode.STABLE_PING, firstMode(null, hasAccounts = false))
 
-    @Test fun modeYangSudahDipilihTidakDiubah() = assertNull(modeToKeep(SelectMode.LOAD_BALANCE.ordinal, 5L))
+    @Test fun modeYangSudahDipilihTidakDiubah() = assertNull(firstMode(SelectMode.LOAD_BALANCE.ordinal, hasAccounts = true))
 
     @Test fun imporMasukKeProfilYangSedangDibuka() = assertEquals(3L, importTarget(3L, 1L, listOf(1L, 3L), 7L))
 

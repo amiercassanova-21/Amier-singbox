@@ -36,8 +36,12 @@ fun reconcileMode(mode: SelectMode, selectedId: Long, autoId: Long?): SelectMode
     return if (mode != SelectMode.MANUAL && autoId != null && selectedId != 0L && selectedId != autoId) SelectMode.MANUAL else mode
 }
 
-/** Bawaan baru Ping Stabil hanya untuk pemasangan baru; yang sudah punya akun terpilih tetap Manual. */
-fun modeToKeep(stored: Int?, selectedId: Long): SelectMode? = if (stored == null && selectedId != 0L) SelectMode.MANUAL else null
+/** Mode yang harus disimpan bila belum pernah ada: Ping Stabil untuk pemasangan baru, Manual bila sudah punya akun. */
+fun firstMode(stored: Int?, hasAccounts: Boolean): SelectMode? = when {
+    stored != null -> null
+    hasAccounts -> SelectMode.MANUAL
+    else -> SelectMode.STABLE_PING
+}
 
 /**
  * Grup tujuan akun baru: profil yang sedang dibuka di layar Proxy, lalu grup terakhir, lalu grup biasa pertama.
