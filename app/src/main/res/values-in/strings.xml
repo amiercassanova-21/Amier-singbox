@@ -1749,7 +1749,6 @@
     <string name="amier_auto_backup_ok">Cadangan terakhir berhasil: %1$s</string>
     <string name="amier_auto_backup_failed">Cadangan terakhir gagal: %1$s (%2$s)</string>
     <string name="amier_restore_webdav_desc">Unduh &amp; pulihkan dari WebDAV</string>
-    <string name="amier_settings_desc">Semua setelan sing-box &amp; aplikasi</string>
     <string name="amier_route_desc">Aturan jalur lalu lintas</string>
     <string name="amier_group_desc">Kelola profil &amp; langganan</string>
     <string name="amier_configuration_desc">Daftar profil versi lama</string>

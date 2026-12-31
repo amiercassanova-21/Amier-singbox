@@ -1901,7 +1901,6 @@
     <string name="amier_auto_backup_ok">Last backup succeeded: %1$s</string>
     <string name="amier_auto_backup_failed">Last backup failed: %1$s (%2$s)</string>
     <string name="amier_restore_webdav_desc">Download &amp; restore from WebDAV</string>
-    <string name="amier_settings_desc">All sing-box &amp; app settings</string>
     <string name="amier_route_desc">Rules for where traffic goes</string>
     <string name="amier_group_desc">Manage profiles &amp; subscriptions</string>
     <string name="amier_configuration_desc">Classic profile list</string>

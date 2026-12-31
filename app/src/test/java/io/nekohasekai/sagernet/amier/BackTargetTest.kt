@@ -1,16 +1,23 @@
 package io.nekohasekai.sagernet.amier
 
-import io.nekohasekai.sagernet.amier.ui.shell.backTarget
+import io.nekohasekai.sagernet.amier.ui.shell.pushBack
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class BackTargetTest {
-    private fun back(current: String, inBar: Boolean, origin: String) =
-        backTarget(current, home = "HOME", settings = "AMIER_SETTINGS", inBottomBar = inBar, origin = origin)
+    private fun open(stack: List<String>, current: String, target: String) =
+        pushBack(stack, current, target, targetIsTab = target in setOf("HOME", "PROXY", "AMIER_TOOLS"))
 
-    @Test fun tabKeBeranda() = assertEquals("HOME", back("PROXY", true, "AMIER_TOOLS"))
-    @Test fun pengaturanKeBeranda() = assertEquals("HOME", back("AMIER_SETTINGS", false, "AMIER_TOOLS"))
-    // Review: layar yang dibuka dari Pengaturan kembali ke Pengaturan
-    @Test fun dariPengaturanKembaliKePengaturan() = assertEquals("AMIER_SETTINGS", back("QUOTA", false, "AMIER_SETTINGS"))
-    @Test fun dariAlatKembaliKeAlat() = assertEquals("AMIER_TOOLS", back("SETTINGS", false, "AMIER_TOOLS"))
+    // Keluhan pengguna: ikon di Setelan lanjutan harus kembali ke Setelan lanjutan, bukan ke Pengaturan.
+    @Test fun ikonSetelanLanjutanKembaliBertahap() {
+        val settings = open(emptyList(), "AMIER_TOOLS", "AMIER_SETTINGS")
+        val advanced = open(settings, "AMIER_SETTINGS", "SETTINGS")
+        assertEquals(listOf("AMIER_TOOLS", "AMIER_SETTINGS", "SETTINGS"), open(advanced, "SETTINGS", "LOGCAT"))
+    }
+
+    @Test fun grupDariProxyKembaliKeProxy() = assertEquals(listOf("PROXY"), open(emptyList(), "PROXY", "GROUP"))
+
+    @Test fun pindahTabMengosongkanRiwayat() = assertEquals(emptyList<String>(), open(listOf("AMIER_TOOLS"), "SETTINGS", "PROXY"))
+
+    @Test fun layarYangSamaTidakDitumpuk() = assertEquals(listOf("HOME"), open(listOf("HOME"), "QUOTA", "QUOTA"))
 }

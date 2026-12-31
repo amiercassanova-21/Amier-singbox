@@ -18,4 +18,7 @@ class AmierMenuTest {
         emptySet<String>(),
         AmierMenu.entries.filter { it.comingSoon }.map { it.id }.toSet(),
     )
+
+    // Ikon gerigi di Beranda dihapus: Pengaturan harus selalu bisa dibuka dari Alat, juga tanpa Mode ahli.
+    @Test fun pengaturanSelaluAdaDiAlat() = assertEquals(1, AmierMenu.visible(expert = false).count { it.id == "amier_settings_title" })
 }

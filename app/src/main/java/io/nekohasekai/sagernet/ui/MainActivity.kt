@@ -115,7 +115,7 @@ import io.nekohasekai.sagernet.amier.proxy.SelectMode
 import io.nekohasekai.sagernet.amier.ui.home.HomeUiState
 import io.nekohasekai.sagernet.ui.apps.AppManagerActivity
 import io.nekohasekai.sagernet.amier.ui.shell.AmierDock
-import io.nekohasekai.sagernet.amier.ui.shell.backTarget
+import io.nekohasekai.sagernet.amier.ui.shell.pushBack
 import io.nekohasekai.sagernet.amier.ui.tools.AmierToolsScreen
 import io.nekohasekai.sagernet.ui.WebDAVSettingsActivity
 import io.nekohasekai.sagernet.ui.tools.CellularNetworkActivity
@@ -200,8 +200,19 @@ class MainActivity :
     private val amierPrefTick = MutableStateFlow(0)
     private val toolsTabFlow = MutableStateFlow(0)
 
-    // Layar asal pembuka layar non-tab, untuk tombol kembali (Alat / Pengaturan Amier / Beranda).
-    private val subOriginFlow = MutableStateFlow(MainDestination.AMIER_TOOLS)
+    // Riwayat layar: tombol kembali menuju layar pembukanya.
+    private var backStack = emptyList<MainDestination>()
+
+    private fun openScreen(target: MainDestination) {
+        backStack = pushBack(backStack, currentDestination.value, target, target.inBottomBar)
+        currentDestination.value = target
+    }
+
+    private fun goBack() {
+        currentDestination.value = backStack.lastOrNull() ?: MainDestination.HOME
+        backStack = backStack.dropLast(1)
+    }
+
     private val detectedIpFlow = MutableStateFlow<String?>(null)
     private val proxyPickerRequest = MutableStateFlow<ProxyPicker?>(null)
     private val ipGate = IpDetectGate()
@@ -237,12 +248,15 @@ class MainActivity :
         super.onSaveInstanceState(outState)
         // Amier: tetap di layar yang sama saat aplikasi dibuat ulang (mis. ganti bahasa).
         outState.putString("amierDestination", currentDestination.value.name)
+        outState.putStringArrayList("amierBackStack", ArrayList(backStack.map { it.name }))
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         savedInstanceState?.getString("amierDestination")
             ?.let { name -> MainDestination.entries.firstOrNull { it.name == name } }
             ?.let { currentDestination.value = it }
+        backStack = savedInstanceState?.getStringArrayList("amierBackStack").orEmpty()
+            .mapNotNull { name -> MainDestination.entries.firstOrNull { it.name == name } }
         val splashScreen = installSplashScreen()
         splashScreen.setOnExitAnimationListener { splashViewProvider ->
             val splashView = splashViewProvider.view
@@ -315,18 +329,11 @@ class MainActivity :
         val pluginMissing by missingPluginDialog.collectAsState()
         val previewHint by showPreviewDialog.collectAsState()
 
-        // Layar lama (bukan tab) kembali ke Alat; tab lain kembali ke Beranda.
         val isSettingsSubScreen = !destination.inBottomBar
         val showDock = destination == MainDestination.HOME || destination == MainDestination.PROXY
 
         BackHandler(enabled = destination != MainDestination.HOME) {
-            currentDestination.value = backTarget(
-                current = destination,
-                home = MainDestination.HOME,
-                settings = MainDestination.AMIER_SETTINGS,
-                inBottomBar = destination.inBottomBar,
-                origin = subOriginFlow.value,
-            )
+            goBack()
         }
 
         val isConnected = serviceState == BaseService.State.Connected
@@ -453,7 +460,7 @@ class MainActivity :
                         .fillMaxSize()
                         .blurBackdropSource(backdrop),
                 ) {
-                    val backToSettings: () -> Unit = { currentDestination.value = subOriginFlow.value }
+                    val backToOpener: () -> Unit = { goBack() }
                     val density = LocalDensity.current
                     val slidePx = remember(density) {
                         with(density) { AppMotion.SHARED_AXIS_SLIDE_DP.dp.roundToPx() }
@@ -513,36 +520,33 @@ class MainActivity :
                                     dnsLabel = dnsRev.let { dnsHomeLabel(DataStore.remoteDns) },
                                     profileLabel = groupName ?: stringResource(R.string.amier_all_profiles),
                                 ),
-                                onOpenSettings = { currentDestination.value = MainDestination.AMIER_SETTINGS },
                                 onModeClick = {
                                     proxyPickerRequest.value = ProxyPicker.MODE
-                                    currentDestination.value = MainDestination.PROXY
+                                    openScreen(MainDestination.PROXY)
                                 },
                                 onProfileClick = {
                                     proxyPickerRequest.value = ProxyPicker.PROFILE
-                                    currentDestination.value = MainDestination.PROXY
+                                    openScreen(MainDestination.PROXY)
                                 },
                                 onDnsClick = { showHomeDns = true },
                                 onIpClick = { if (isConnected) startIpDetect() },
                                 onDashboard = {
                                     if (clashApiEnabled) {
-                                        subOriginFlow.value = MainDestination.HOME
-                                        currentDestination.value = MainDestination.TRAFFIC
+                                        openScreen(MainDestination.TRAFFIC)
                                     } else {
                                         showComposeSnackbar(getString(R.string.amier_dashboard_needs_api))
                                     }
                                 },
                                 onCellular = { startActivity(Intent(this@MainActivity, CellularNetworkActivity::class.java)) },
                                 onOpenQuota = {
-                                    subOriginFlow.value = MainDestination.HOME
-                                    currentDestination.value = MainDestination.QUOTA
+                                    openScreen(MainDestination.QUOTA)
                                 },
                             )
 
                             MainDestination.PROXY -> ProxyScreen(
                                 refreshSignal = refreshTick,
                                 onShowMessage = { showComposeSnackbar(it) },
-                                onOpenGroups = { currentDestination.value = MainDestination.GROUP },
+                                onOpenGroups = { openScreen(MainDestination.GROUP) },
                                 openPicker = proxyPicker,
                                 onPickerHandled = { proxyPickerRequest.value = null },
                             )
@@ -550,8 +554,7 @@ class MainActivity :
                             MainDestination.AMIER_TOOLS -> AmierToolsScreen(onEntry = { entry ->
                                 fun startTool(cls: Class<*>) = startActivity(Intent(this@MainActivity, cls))
                                 fun go(dest: MainDestination) {
-                                    subOriginFlow.value = MainDestination.AMIER_TOOLS
-                                    currentDestination.value = dest
+                                    openScreen(dest)
                                 }
                                 when (entry.id) {
                                     "menu_dashboard" -> if (clashApiEnabled) {
@@ -573,6 +576,7 @@ class MainActivity :
                                         go(MainDestination.TOOLS)
                                     }
                                     "settings" -> go(MainDestination.SETTINGS)
+                                    "amier_settings_title" -> go(MainDestination.AMIER_SETTINGS)
                                     "menu_route" -> go(MainDestination.ROUTE)
                                     "menu_group" -> go(MainDestination.GROUP)
                                     "menu_configuration" -> go(MainDestination.CONFIGURATION)
@@ -606,11 +610,11 @@ class MainActivity :
                                 clashApiEnabled = clashApiEnabled,
                                 onOpenTools = {
                                     toolsTabFlow.value = 0
-                                    currentDestination.value = MainDestination.TOOLS
+                                    openScreen(MainDestination.TOOLS)
                                 },
-                                onOpenLogcat = { currentDestination.value = MainDestination.LOGCAT },
-                                onOpenDashboard = { currentDestination.value = MainDestination.TRAFFIC },
-                                onOpenAbout = { currentDestination.value = MainDestination.ABOUT },
+                                onOpenLogcat = { openScreen(MainDestination.LOGCAT) },
+                                onOpenDashboard = { openScreen(MainDestination.TRAFFIC) },
+                                onOpenAbout = { openScreen(MainDestination.ABOUT) },
                                 onClashApiChanged = { enableClashApiFlow.value = it },
                                 onHideFromRecentAppsChanged = { applyHideFromRecentApps(it) },
                                 onShowMessage = { msg, actionLabel, onAction ->
@@ -619,12 +623,12 @@ class MainActivity :
                             )
 
                             MainDestination.TRAFFIC -> CompositionLocalProvider(LocalBottomInset provides navBarInset) {
-                                WebviewScreen(onBack = backToSettings)
+                                WebviewScreen(onBack = backToOpener)
                             }
 
                             MainDestination.TOOLS -> CompositionLocalProvider(LocalBottomInset provides navBarInset) {
                                 ToolsScreen(
-                                    onBack = backToSettings,
+                                    onBack = backToOpener,
                                     initialTab = toolsTabFlow.value,
                                     onShowMessage = { showComposeSnackbar(it) },
                                 )
@@ -632,7 +636,7 @@ class MainActivity :
 
                             MainDestination.LOGCAT -> CompositionLocalProvider(LocalBottomInset provides navBarInset) {
                                 LogcatScreen(
-                                    onBack = backToSettings,
+                                    onBack = backToOpener,
                                     onShowMessage = { showComposeSnackbar(it) },
                                 )
                             }
@@ -647,32 +651,27 @@ class MainActivity :
                                 onShowMessage = { showComposeSnackbar(it) },
                                 onOpenApps = { startActivity(Intent(this@MainActivity, AppManagerActivity::class.java)) },
                                 onOpenQuota = {
-                                    subOriginFlow.value = MainDestination.AMIER_SETTINGS
-                                    currentDestination.value = MainDestination.QUOTA
+                                    openScreen(MainDestination.QUOTA)
                                 },
                                 onOpenAbout = {
-                                    subOriginFlow.value = MainDestination.AMIER_SETTINGS
-                                    currentDestination.value = MainDestination.ABOUT
+                                    openScreen(MainDestination.ABOUT)
                                 },
                                 onOpenAdvanced = {
-                                    subOriginFlow.value = MainDestination.AMIER_SETTINGS
-                                    currentDestination.value = MainDestination.SETTINGS
+                                    openScreen(MainDestination.SETTINGS)
                                 },
-                                onBack = { currentDestination.value = MainDestination.HOME },
+                                onBack = { goBack() },
                                 onOpenDashboard = {
-                                    subOriginFlow.value = MainDestination.AMIER_SETTINGS
-                                    currentDestination.value = MainDestination.TRAFFIC
+                                    openScreen(MainDestination.TRAFFIC)
                                 },
                                 onOpenBackup = {
                                     toolsTabFlow.value = 1
-                                    subOriginFlow.value = MainDestination.AMIER_SETTINGS
-                                    currentDestination.value = MainDestination.TOOLS
+                                    openScreen(MainDestination.TOOLS)
                                 },
                             )
 
                             MainDestination.ABOUT -> CompositionLocalProvider(LocalBottomInset provides navBarInset) {
                                 AboutScreen(
-                                    onBack = backToSettings,
+                                    onBack = backToOpener,
                                     onShowMessage = { showComposeSnackbar(it) },
                                 )
                             }
@@ -752,7 +751,7 @@ class MainActivity :
                                     (serviceState == BaseService.State.Connected && !dockTesting),
                                 onInfoClick = {
                                     if (destination == MainDestination.HOME) {
-                                        currentDestination.value = MainDestination.PROXY
+                                        openScreen(MainDestination.PROXY)
                                     } else {
                                         runDockTest()
                                     }
@@ -768,7 +767,7 @@ class MainActivity :
                         }
                         AmierBottomBar(
                             selected = destination,
-                            onSelect = { currentDestination.value = it },
+                            onSelect = { openScreen(it) },
                         )
                     }
                 }
@@ -804,7 +803,7 @@ class MainActivity :
                         label = stringResource(R.string.yes),
                         onClick = {
                             pendingSubscriptionImport.value = null
-                            currentDestination.value = MainDestination.GROUP
+                            openScreen(MainDestination.GROUP)
                             runOnDefaultDispatcher { finishImportSubscription(group) }
                         },
                     )
@@ -1019,7 +1018,7 @@ class MainActivity :
         val target = AmierAutoGroup.useImportGroup()
         ProfileManager.createProfile(target.id, profile)
         onMainDispatcher {
-            currentDestination.value = MainDestination.PROXY
+            openScreen(MainDestination.PROXY)
             profileRefreshSignal.value++
             showComposeSnackbar(getString(R.string.amier_added_to, 1, target.displayName()))
         }
