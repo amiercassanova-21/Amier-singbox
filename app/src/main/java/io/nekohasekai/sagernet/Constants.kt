@@ -114,6 +114,7 @@ object Key {
     const val PROFILE_DIRTY = "profileDirty"
     const val PROFILE_ID = "profileId"
     const val AMIER_SELECT_MODE = "amierSelectMode"
+    const val AMIER_ACCOUNT_LAYOUT = "amierAccountLayout"
     const val AMIER_PROFILE_FILTER = "amierProfileFilter"
     const val AMIER_AUTO_PROXY = "amierAutoProxy"
     const val AMIER_QUOTA_DAILY_LIMIT = "amierQuotaDailyLimit"

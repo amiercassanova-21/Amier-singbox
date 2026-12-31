@@ -2004,4 +2004,15 @@
     <string name="amier_sub_prefix">Account name prefix</string>
     <string name="amier_sub_prefix_original">Original name</string>
     <string name="amier_sub_prefix_help">Tells accounts from each link apart. Leave empty to keep the original name. Applied on the next subscription update.</string>
+    <string name="amier_account_layout">Account layout</string>
+    <string name="amier_layout_list">List</string>
+    <string name="amier_layout_list_desc">One per row, with the address</string>
+    <string name="amier_layout_card">Cards</string>
+    <string name="amier_layout_card_desc">2 across, the default</string>
+    <string name="amier_layout_compact">Compact</string>
+    <string name="amier_layout_compact_desc">3 across, without the address</string>
+    <string name="amier_layout_dense">Dense</string>
+    <string name="amier_layout_dense_desc">4 across: name, protocol and ping</string>
+    <string name="amier_layout_mini">Mini</string>
+    <string name="amier_layout_mini_desc">5 across, the smallest text</string>
 </resources>

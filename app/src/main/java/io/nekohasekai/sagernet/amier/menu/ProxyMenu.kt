@@ -11,7 +11,7 @@ object ProxyMenu {
         "connection_test_url_test", "connection_test_tcp_ping", "connection_test_icmp_ping",
         "connection_test_clear_results", "connection_test_delete_unavailable", "remove_duplicate",
         "update_current_subscription", "update_all_subscription", "clear_traffic_statistics",
-        "group_order", "search", "global_mode", "menu_group",
+        "group_order", "amier_account_layout", "search", "global_mode", "menu_group",
     )
 
     /** Menu tekan-lama kartu akun. */

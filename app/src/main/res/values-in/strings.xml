@@ -1858,4 +1858,15 @@
     <string name="amier_sub_prefix">Awalan nama akun</string>
     <string name="amier_sub_prefix_original">Nama asli</string>
     <string name="amier_sub_prefix_help">Untuk membedakan akun dari tiap link. Kosongkan bila ingin nama asli. Berlaku saat langganan diperbarui.</string>
+    <string name="amier_account_layout">Tampilan akun</string>
+    <string name="amier_layout_list">Daftar</string>
+    <string name="amier_layout_list_desc">Satu per baris, lengkap dengan alamat</string>
+    <string name="amier_layout_card">Kartu</string>
+    <string name="amier_layout_card_desc">2 ke samping, tampilan bawaan</string>
+    <string name="amier_layout_compact">Ringkas</string>
+    <string name="amier_layout_compact_desc">3 ke samping, tanpa alamat</string>
+    <string name="amier_layout_dense">Padat</string>
+    <string name="amier_layout_dense_desc">4 ke samping: nama, protokol, dan ping</string>
+    <string name="amier_layout_mini">Mini</string>
+    <string name="amier_layout_mini_desc">5 ke samping, tulisan paling kecil</string>
 </resources>

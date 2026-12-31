@@ -79,6 +79,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -92,6 +93,7 @@ import io.nekohasekai.sagernet.SagerNet
 import io.nekohasekai.sagernet.aidl.TrafficData
 import io.nekohasekai.sagernet.amier.lock.AmierLock
 import io.nekohasekai.sagernet.amier.lock.LockedLink
+import io.nekohasekai.sagernet.amier.proxy.AccountLayout
 import io.nekohasekai.sagernet.amier.proxy.AmierAutoGroup
 import io.nekohasekai.sagernet.amier.proxy.PingGrade
 import io.nekohasekai.sagernet.amier.proxy.ProfileTestMode
@@ -139,7 +141,7 @@ private fun sortByOrder(list: List<ProxyEntity>, order: Int, histories: Map<Long
 }
 
 /**
- * Layar Proxy Amier: mode pemilihan + filter profil, grid akun 2 kolom, menu ⋮ dan
+ * Layar Proxy Amier: mode pemilihan + filter profil, akun sesuai [AccountLayout], menu ⋮ dan
  * tekan-lama kartu berisi semua aksi layar profil MeowBox (lihat [io.nekohasekai.sagernet.amier.menu.ProxyMenu]).
  */
 @Composable
@@ -168,6 +170,8 @@ fun ProxyScreen(
     var showMore by remember { mutableStateOf(false) }
     var showAdd by remember { mutableStateOf(false) }
     var showSort by remember { mutableStateOf(false) }
+    var layout by remember { mutableStateOf(AccountLayout.from(DataStore.amierAccountLayout)) }
+    var showLayout by remember { mutableStateOf(false) }
     var showManual by remember { mutableStateOf(false) }
     var qrData by remember { mutableStateOf<Pair<String, String>?>(null) }
     var deleteTarget by remember { mutableStateOf<ProxyEntity?>(null) }
@@ -374,17 +378,19 @@ fun ProxyScreen(
     val blurAddress = DataStore.configurationStore.getBoolean(Key.BLURRED_ADDRESS, false)
     val groupNames = groups.associate { it.id to it.displayName() }
 
+    val nameLines = layout.nameLines(shown.map { it.displayName() })
+
     LazyVerticalGrid(
-        columns = GridCells.Fixed(2),
+        columns = GridCells.Fixed(layout.columns),
         modifier = Modifier
             .fillMaxSize()
             .background(palette.background)
             .statusBarsPadding(),
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = LocalBottomInset.current + 12.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(if (layout.columns > 2) 8.dp else 12.dp),
+        verticalArrangement = Arrangement.spacedBy(if (layout.columns > 2) 8.dp else 12.dp),
     ) {
-        item(span = { GridItemSpan(2) }) {
+        item(span = { GridItemSpan(maxLineSpan) }) {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
@@ -476,6 +482,7 @@ fun ProxyScreen(
                             MenuItem(stringResource(R.string.group_order), enabled = currentGroup != null) {
                                 showMore = false; showSort = true
                             }
+                            MenuItem(stringResource(R.string.amier_account_layout)) { showMore = false; showLayout = true }
                             MenuItem(stringResource(R.string.search)) { showMore = false; searchActive = true }
                             MenuItem(stringResource(R.string.global_mode), checked = globalMode) {
                                 showMore = false
@@ -579,6 +586,8 @@ fun ProxyScreen(
         }
         items(shown, key = { it.id }) { entity ->
             AccountCard(
+                layout = layout,
+                nameLines = nameLines,
                 entity = entity,
                 selected = entity.id == selectedId || entity.id in activeIds,
                 label = PingLabel.from(pingRows[entity.id]?.label),
@@ -628,6 +637,14 @@ fun ProxyScreen(
                 showManual = true
             },
         )
+    }
+
+    if (showLayout) {
+        LayoutSheet(layout, onDismiss = { showLayout = false }) {
+            showLayout = false
+            layout = it
+            DataStore.amierAccountLayout = it.ordinal
+        }
     }
 
     if (showManual) {
@@ -737,6 +754,39 @@ private fun ModeSheet(current: SelectMode, onDismiss: () -> Unit, onSelect: (Sel
     }
 }
 
+/** Pilihan tampilan akun: berapa yang berjejer ke samping. */
+@Composable
+private fun LayoutSheet(current: AccountLayout, onDismiss: () -> Unit, onSelect: (AccountLayout) -> Unit) {
+    val palette = LocalAmierPalette.current
+    AppModalBottomSheet(onDismissRequest = onDismiss) {
+        Column(
+            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text(stringResource(R.string.amier_account_layout), color = palette.text, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+            AccountLayout.entries.forEach { option ->
+                val (name, description) = when (option) {
+                    AccountLayout.LIST -> R.string.amier_layout_list to R.string.amier_layout_list_desc
+                    AccountLayout.CARD -> R.string.amier_layout_card to R.string.amier_layout_card_desc
+                    AccountLayout.COMPACT -> R.string.amier_layout_compact to R.string.amier_layout_compact_desc
+                    AccountLayout.DENSE -> R.string.amier_layout_dense to R.string.amier_layout_dense_desc
+                    AccountLayout.MINI -> R.string.amier_layout_mini to R.string.amier_layout_mini_desc
+                }
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .raisedClick(outline = palette.accent.takeIf { option == current }, role = Role.RadioButton) { onSelect(option) }
+                        .semantics { selected = option == current }
+                        .padding(14.dp),
+                ) {
+                    Text(stringResource(name), color = palette.text, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                    Text(stringResource(description), color = palette.muted, style = MaterialTheme.typography.bodySmall)
+                }
+            }
+        }
+    }
+}
+
 @Composable
 private fun AddAccountSheet(onDismiss: () -> Unit, onClipboard: () -> Unit, onScan: () -> Unit, onFile: () -> Unit, onManual: () -> Unit) {
     val palette = LocalAmierPalette.current
@@ -805,6 +855,8 @@ private fun Picker(palette: AmierPalette, label: String, value: String, onClick:
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun AccountCard(
+    layout: AccountLayout,
+    nameLines: Int,
     entity: ProxyEntity,
     selected: Boolean,
     label: PingLabel,
@@ -823,64 +875,14 @@ private fun AccountCard(
     val palette = LocalAmierPalette.current
     var menu by remember { mutableStateOf(false) }
     Box {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .raisedClick(outline = palette.accent.takeIf { selected }, onLongClick = { menu = true }, onClick = onSelect)
-                .padding(12.dp),
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    entity.displayName(),
-                    color = palette.text,
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f),
-                )
-                if (locked) {
-                    Icon(Icons.Rounded.Lock, stringResource(R.string.amier_locked), tint = palette.warning, modifier = Modifier.size(14.dp))
-                    Spacer(Modifier.width(4.dp))
-                }
-                if (selected) Box(Modifier.size(7.dp).clip(CircleShape).background(palette.accent))
-            }
-            Spacer(Modifier.height(2.dp))
-            Text(
-                "${entity.displayType()} · $subtitle",
-                color = palette.muted,
-                style = MaterialTheme.typography.labelMedium,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Spacer(Modifier.height(6.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                val labelText = when (label) {
-                    PingLabel.STABLE -> stringResource(R.string.amier_ping_stable)
-                    PingLabel.FAIR -> stringResource(R.string.amier_ping_fair)
-                    PingLabel.SHAKY -> stringResource(R.string.amier_ping_shaky)
-                    PingLabel.UNKNOWN -> ""
-                }
-                Text(
-                    labelText,
-                    color = palette.muted,
-                    style = MaterialTheme.typography.labelSmall,
-                    maxLines = 1,
-                    modifier = Modifier.weight(1f),
-                )
-                Text(
-                    when {
-                        ping == null -> "—"
-                        ping > 0 -> "$ping ms"
-                        else -> "×"
-                    },
-                    color = palette.text,
-                    style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.SemiBold,
-                )
-            }
-            Spacer(Modifier.height(5.dp))
-            PingBars(pings)
+        val card = Modifier
+            .fillMaxWidth()
+            .raisedClick(outline = palette.accent.takeIf { selected }, onLongClick = { menu = true }, onClick = onSelect)
+        when (layout) {
+            AccountLayout.LIST -> ListBody(card, entity, selected, ping, pings, locked, subtitle)
+            AccountLayout.CARD -> CardBody(card, entity, selected, label, ping, pings, locked, subtitle)
+            AccountLayout.COMPACT -> CompactBody(card, entity, ping, pings, locked)
+            AccountLayout.DENSE, AccountLayout.MINI -> SmallBody(card, entity, ping, locked, nameLines, mini = layout == AccountLayout.MINI)
         }
         DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
             MenuItem(stringResource(R.string.select_profile)) { menu = false; onSelect() }
@@ -899,6 +901,202 @@ private fun AccountCard(
     }
 }
 
+@Composable
+private fun LockIcon() {
+    Icon(Icons.Rounded.Lock, stringResource(R.string.amier_locked), tint = LocalAmierPalette.current.warning, modifier = Modifier.size(14.dp))
+}
+
+@Composable
+private fun AccountName(entity: ProxyEntity, modifier: Modifier = Modifier) {
+    Text(
+        entity.displayName(),
+        color = LocalAmierPalette.current.text,
+        style = MaterialTheme.typography.titleSmall,
+        fontWeight = FontWeight.Bold,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        modifier = modifier,
+    )
+}
+
+/** Ping berwarna menurut tingkatnya, untuk tampilan yang tidak menulis Stabil/Cukup/Goyang. */
+@Composable
+private fun PingText(ping: Int?, unit: Boolean, modifier: Modifier = Modifier) {
+    val palette = LocalAmierPalette.current
+    Text(
+        when {
+            ping == null -> "—"
+            ping <= 0 -> "×"
+            unit -> "$ping ms"
+            else -> "$ping"
+        },
+        color = when {
+            ping == null -> palette.muted
+            ping <= 0 -> palette.pingBad
+            else -> when (pingGrade(ping)) {
+                PingGrade.GOOD -> palette.pingGood
+                PingGrade.FAIR -> palette.pingFair
+                PingGrade.BAD, PingGrade.FAILED -> palette.pingBad
+            }
+        },
+        style = MaterialTheme.typography.labelMedium,
+        fontWeight = FontWeight.SemiBold,
+        maxLines = 1,
+        textAlign = TextAlign.End,
+        modifier = modifier,
+    )
+}
+
+/** Daftar: satu akun per baris, alamat paling lengkap. */
+@Composable
+private fun ListBody(modifier: Modifier, entity: ProxyEntity, selected: Boolean, ping: Int?, pings: List<Int>, locked: Boolean, subtitle: String) {
+    val palette = LocalAmierPalette.current
+    Row(modifier.padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                AccountName(entity, Modifier.weight(1f, fill = false))
+                if (locked) {
+                    Spacer(Modifier.width(4.dp))
+                    LockIcon()
+                }
+                if (selected) {
+                    Spacer(Modifier.width(6.dp))
+                    Box(Modifier.size(7.dp).clip(CircleShape).background(palette.accent))
+                }
+            }
+            Text(
+                "${entity.displayType()} · $subtitle",
+                color = palette.muted,
+                style = MaterialTheme.typography.labelMedium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        Spacer(Modifier.width(10.dp))
+        PingBars(pings, modifier = Modifier.width(72.dp))
+        PingText(ping, unit = true, Modifier.width(60.dp))
+    }
+}
+
+/** Kartu: dua ke samping. */
+@Composable
+private fun CardBody(modifier: Modifier, entity: ProxyEntity, selected: Boolean, label: PingLabel, ping: Int?, pings: List<Int>, locked: Boolean, subtitle: String) {
+    val palette = LocalAmierPalette.current
+    Column(modifier.padding(12.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                entity.displayName(),
+                color = palette.text,
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+            if (locked) {
+                Icon(Icons.Rounded.Lock, stringResource(R.string.amier_locked), tint = palette.warning, modifier = Modifier.size(14.dp))
+                Spacer(Modifier.width(4.dp))
+            }
+            if (selected) Box(Modifier.size(7.dp).clip(CircleShape).background(palette.accent))
+        }
+        Spacer(Modifier.height(2.dp))
+        Text(
+            "${entity.displayType()} · $subtitle",
+            color = palette.muted,
+            style = MaterialTheme.typography.labelMedium,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Spacer(Modifier.height(6.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            val labelText = when (label) {
+                PingLabel.STABLE -> stringResource(R.string.amier_ping_stable)
+                PingLabel.FAIR -> stringResource(R.string.amier_ping_fair)
+                PingLabel.SHAKY -> stringResource(R.string.amier_ping_shaky)
+                PingLabel.UNKNOWN -> ""
+            }
+            Text(
+                labelText,
+                color = palette.muted,
+                style = MaterialTheme.typography.labelSmall,
+                maxLines = 1,
+                modifier = Modifier.weight(1f),
+            )
+            Text(
+                when {
+                    ping == null -> "—"
+                    ping > 0 -> "$ping ms"
+                    else -> "×"
+                },
+                color = palette.text,
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.SemiBold,
+            )
+        }
+        Spacer(Modifier.height(5.dp))
+        PingBars(pings)
+    }
+}
+
+/** Ringkas: tiga ke samping, tanpa alamat. */
+@Composable
+private fun CompactBody(modifier: Modifier, entity: ProxyEntity, ping: Int?, pings: List<Int>, locked: Boolean) {
+    Column(modifier.padding(9.dp)) {
+        AccountName(entity)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                entity.displayType(),
+                color = LocalAmierPalette.current.muted,
+                style = MaterialTheme.typography.labelSmall,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+            if (locked) LockIcon()
+            Spacer(Modifier.width(4.dp))
+            PingText(ping, unit = false)
+        }
+        Spacer(Modifier.height(5.dp))
+        PingBars(pings, count = 8)
+    }
+}
+
+/** Padat (empat) dan Mini (lima ke samping): nama, protokol, dan ping saja. */
+@Composable
+private fun SmallBody(modifier: Modifier, entity: ProxyEntity, ping: Int?, locked: Boolean, nameLines: Int, mini: Boolean) {
+    val palette = LocalAmierPalette.current
+    val align = if (mini) TextAlign.Center else TextAlign.Start
+    Column(
+        modifier.padding(horizontal = if (mini) 5.dp else 8.dp, vertical = 8.dp),
+        horizontalAlignment = if (mini) Alignment.CenterHorizontally else Alignment.Start,
+    ) {
+        Text(
+            entity.displayName(),
+            color = palette.text,
+            style = if (mini) MaterialTheme.typography.labelSmall else MaterialTheme.typography.labelMedium,
+            fontWeight = FontWeight.Bold,
+            minLines = nameLines,
+            maxLines = nameLines,
+            overflow = TextOverflow.Ellipsis,
+            textAlign = align,
+        )
+        Text(
+            entity.displayType(),
+            color = palette.muted,
+            style = MaterialTheme.typography.labelSmall,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            PingText(ping, unit = !mini)
+            if (locked) {
+                Spacer(Modifier.width(3.dp))
+                LockIcon()
+            }
+        }
+    }
+}
+
 private const val PING_BARS = 12
 
 /** Riwayat ping tiap akun saat tes manual terakhir (lihat [shownPing]). */
@@ -906,11 +1104,12 @@ private val historyAtTest = mutableStateMapOf<Long, String>()
 
 /** Riwayat ping sebagai batang selebar kartu, terbaru di kanan; ping gagal = batang penuh yang pudar. */
 @Composable
-private fun PingBars(pings: List<Int>) {
+private fun PingBars(allPings: List<Int>, count: Int = PING_BARS, modifier: Modifier = Modifier.fillMaxWidth()) {
+    val pings = allPings.takeLast(count)
     val palette = LocalAmierPalette.current
-    Canvas(Modifier.fillMaxWidth().height(10.dp)) {
+    Canvas(modifier.height(10.dp)) {
         val gap = 2.dp.toPx()
-        val width = (size.width - gap * (PING_BARS - 1)) / PING_BARS
+        val width = (size.width - gap * (count - 1)) / count
         val top = pingBarTop(pings)
         pings.forEachIndexed { i, ms ->
             val grade = pingGrade(ms)
@@ -923,7 +1122,7 @@ private fun PingBars(pings: List<Int>) {
             val height = if (grade == PingGrade.FAILED) size.height else (ms.toFloat() / top * size.height).coerceIn(2.dp.toPx(), size.height)
             drawRoundRect(
                 color = color,
-                topLeft = Offset((PING_BARS - pings.size + i) * (width + gap), size.height - height),
+                topLeft = Offset((count - pings.size + i) * (width + gap), size.height - height),
                 size = Size(width, height),
                 cornerRadius = CornerRadius(1.dp.toPx()),
             )
