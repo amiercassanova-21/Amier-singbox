@@ -49,4 +49,45 @@ class SubLinksTest {
         assertEquals(SubLinks.keys(listOf("Admin 01", "Admin 01")), SubLinks.keys(listOf("Admin 01", "Admin 01 (1)")))
         assertEquals(listOf("A", "A (1)", "A (2)"), SubLinks.keys(listOf("A", "A (1)", "A")))
     }
+
+    private fun prefixes(text: String) = SubLinks.prefixes(SubLinks.parse(text))
+
+    @Test fun satuLinkSelaluNamaAsli() {
+        assertEquals(listOf(""), prefixes("https://sgdo7.contoh.id/sub/1"))
+        assertEquals(listOf(""), prefixes("https://sgdo7.contoh.id/sub/1#XL"))
+    }
+
+    @Test fun banyakLinkMemakaiNamaDepanHost() {
+        assertEquals(listOf("SGDO7", "SGDO8"), prefixes("https://sgdo7.contoh.id/sub/1\nhttps://sgdo8.contoh.id/sub/1"))
+        // Paling panjang 10 huruf.
+        assertEquals(listOf("SERVERSING", "B"), prefixes("https://serversingapura.id/1\nhttps://b.id/1"))
+    }
+
+    @Test fun namaDepanSamaAtauIpMemakaiNomorLink() {
+        assertEquals(listOf("Link 1", "Link 2", "C"), prefixes("https://sub.a.id/1\nhttps://sub.b.id/1\nhttps://c.id"))
+        assertEquals(listOf("Link 1", "Link 2", "C"), prefixes("https://10.0.0.1:8443/1\ncontent://x/1\nhttps://c.id"))
+    }
+
+    @Test fun awalanBuatanSendiriDanKosong() {
+        val text = "https://a.id/1#XL\nhttps://b.id/1#\nhttps://c.id/1#SG%201"
+        assertEquals(listOf("XL", "", "SG 1"), prefixes(text))
+        assertEquals(listOf("https://a.id/1", "https://b.id/1", "https://c.id/1"), SubLinks.split(text))
+    }
+
+    @Test fun awalanTersimpanDanTerbacaUtuh() {
+        val links = SubLinks.parse("https://a.id/1\nhttps://b.id/1\nhttps://c.id/1")
+        val saved = SubLinks.join(links, listOf("A", "", "50% + #1"))
+        // Awalan yang sama dengan bawaan tidak ditulis, supaya tetap otomatis.
+        assertEquals("https://a.id/1", saved.lines().first())
+        assertEquals(listOf("A", "", "50% + #1"), prefixes(saved))
+    }
+
+    @Test fun akunDicocokkanDariNamaLaluDariIsinya() {
+        val old = listOf("Admin 01", "Admin 02", "Lama")
+        val new = listOf("SGDO7 Admin 02", "Admin 01", "SGDO7 Admin 02")
+        val oldServer = listOf("s1", "s2", "s9")
+        val newServer = listOf("s2", "s1", "s3")
+        // Berganti awalan = akun yang sama; akun lain tidak ikut tertukar.
+        assertEquals(mapOf(1 to 0, 0 to 1), SubLinks.match(old, new) { o, n -> oldServer[o] == newServer[n] })
+    }
 }

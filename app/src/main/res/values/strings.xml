@@ -2001,4 +2001,7 @@
     <string name="amier_history_none">No usage</string>
     <string name="amier_sub_links_all_failed">All links failed: %1$s</string>
     <string name="amier_sub_links_some_failed">These links could not be updated:\n%1$s\n\nTheir existing accounts are kept.</string>
+    <string name="amier_sub_prefix">Account name prefix</string>
+    <string name="amier_sub_prefix_original">Original name</string>
+    <string name="amier_sub_prefix_help">Tells accounts from each link apart. Leave empty to keep the original name. Applied on the next subscription update.</string>
 </resources>

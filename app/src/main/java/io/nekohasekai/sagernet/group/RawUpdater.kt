@@ -33,6 +33,7 @@ import io.nekohasekai.sagernet.ktx.*
 import java.io.File
 import java.io.StringReader
 import java.security.MessageDigest
+import java.util.IdentityHashMap
 import kotlinx.coroutines.CancellationException
 import libcore.Libcore
 import moe.matsuri.nb4a.Protocols
@@ -78,7 +79,10 @@ object RawUpdater : GroupUpdater() {
         userInterface: GroupManager.Interface?,
         byUser: Boolean,
     ) {
-        val links = SubLinks.split(subscription.link)
+        val parsedLinks = SubLinks.parse(subscription.link)
+        val links = parsedLinks.map { it.url }
+        // Awalan nama dipasang setelah penyaringan, supaya saringan nama tetap membaca nama asli.
+        val prefixOf = IdentityHashMap<AbstractBean, String>()
         var proxies: List<AbstractBean>
         val failed = ArrayList<String>()
         // Ada link gagal yang isi terakhirnya tidak tersimpan: akunnya tidak dikenali, jadi jangan hapus apa pun.
@@ -102,6 +106,9 @@ object RawUpdater : GroupUpdater() {
             }
             if (failed.size == links.size) {
                 error(app.getString(R.string.amier_sub_links_all_failed, failed.joinToString()))
+            }
+            SubLinks.prefixes(parsedLinks).zip(fetched).forEach { (prefix, link) ->
+                if (prefix.isNotEmpty()) link?.proxies?.forEach { prefixOf[it] = prefix }
             }
             proxies = fetched.filterNotNull().flatMap { it.proxies }
             subscription.subscriptionUserinfo = SubLinks.nearest(fetched.mapNotNull { it?.userinfo })
@@ -154,24 +161,18 @@ object RawUpdater : GroupUpdater() {
 
         Logs.d("New profiles: ${proxies.size}")
 
+        for (proxy in proxies) prefixOf[proxy]?.let { proxy.name = "$it ${proxy.displayName()}" }
+
         val nameMap = SubLinks.keys(proxies.map { it.displayName() }).zip(proxies).toMap()
 
         Logs.d("Unique profiles: ${nameMap.size}")
 
-        val toDelete = ArrayList<ProxyEntity>()
-        val existKeys = SubLinks.keys(exists.map { it.displayName() })
-        val toReplace = exists.zip(existKeys).mapNotNull { (entity, name) ->
-            if (nameMap.contains(name)) {
-                name to entity
-            } else if (incomplete) {
-                null
-            } else {
-                let {
-                    toDelete.add(entity)
-                    null
-                }
-            }
-        }.toMap()
+        val matched = SubLinks.match(exists.map { it.displayName() }, proxies.map { it.displayName() }) { old, new ->
+            sameServer(exists[old].requireBean(), proxies[new])
+        }
+        val toReplace = nameMap.keys.withIndex().mapNotNull { (i, name) -> matched[i]?.let { name to exists[it] } }.toMap()
+        val kept = matched.values.toSet()
+        val toDelete = if (incomplete) emptyList() else exists.filterIndexed { i, _ -> i !in kept }
 
         Logs.d("toDelete profiles: ${toDelete.size}")
         Logs.d("toReplace profiles: ${toReplace.size}")
@@ -191,11 +192,12 @@ object RawUpdater : GroupUpdater() {
                 bean.customOutboundJson = existsBean.customOutboundJson
                 bean.customConfigJson = existsBean.customConfigJson
                 when {
-                    existsBean != bean -> {
+                    existsBean != bean || existsBean.displayName() != bean.displayName() -> {
                         changed++
+                        val oldName = existsBean.displayName()
                         entity.putBean(bean)
                         toUpdate.add(entity)
-                        updated[entity.displayName()] = bean.displayName()
+                        updated[oldName] = bean.displayName()
 
                         Logs.d("Updated profile: $name")
                     }
@@ -323,6 +325,18 @@ object RawUpdater : GroupUpdater() {
             return FetchedLink(content, proxies, userinfo, title)
         } finally {
             client.close()
+        }
+    }
+
+    /** Isi akun sama (nama tidak dihitung); setelan khusus buatan pengguna di akun lama diabaikan. */
+    private fun sameServer(old: AbstractBean, new: AbstractBean): Boolean {
+        val outbound = new.customOutboundJson
+        val config = new.customConfigJson
+        new.customOutboundJson = old.customOutboundJson
+        new.customConfigJson = old.customConfigJson
+        return (old == new).also {
+            new.customOutboundJson = outbound
+            new.customConfigJson = config
         }
     }
 

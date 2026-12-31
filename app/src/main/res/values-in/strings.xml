@@ -1855,4 +1855,7 @@
     <string name="stun_technical_summary">Ringkasan teknis</string>
     <string name="amier_sub_links_all_failed">Semua link gagal: %1$s</string>
     <string name="amier_sub_links_some_failed">Link ini gagal diperbarui:\n%1$s\n\nAkun lama dari link itu tetap disimpan.</string>
+    <string name="amier_sub_prefix">Awalan nama akun</string>
+    <string name="amier_sub_prefix_original">Nama asli</string>
+    <string name="amier_sub_prefix_help">Untuk membedakan akun dari tiap link. Kosongkan bila ingin nama asli. Berlaku saat langganan diperbarui.</string>
 </resources>
