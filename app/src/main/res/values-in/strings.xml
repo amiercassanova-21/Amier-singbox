@@ -1596,6 +1596,7 @@
     <string name="amier_quota_daily_bar">Harian</string>
     <string name="amier_quota_monthly_bar">Bulanan</string>
     <string name="amier_save">Simpan</string>
+    <string name="amier_added_to">%1$d akun masuk ke %2$s</string>
     <string name="amier_settings_title">Pengaturan</string>
     <string name="amier_settings_intro">Setelan yang sering dipakai. Sisanya ada di Lanjutan.</string>
     <string name="amier_section_general">Umum</string>

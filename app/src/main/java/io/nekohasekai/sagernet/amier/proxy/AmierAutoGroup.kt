@@ -1,5 +1,6 @@
 package io.nekohasekai.sagernet.amier.proxy
 
+import io.nekohasekai.sagernet.GroupType
 import io.nekohasekai.sagernet.SagerNet
 import io.nekohasekai.sagernet.database.DataStore
 import io.nekohasekai.sagernet.database.GroupManager
@@ -28,6 +29,17 @@ object AmierAutoGroup {
 
     /** Id grup tempat ProxySet internal disimpan (disembunyikan di layar Proxy). */
     fun groupId(): Long? = entity()?.groupId
+
+    /** Tentukan grup tujuan akun baru (lihat [importTarget]) dan jadikan tujuan pemindai QR & isian manual. */
+    suspend fun useImportGroup(): ProxyGroup {
+        // Dibaca lebih dulu: membuat grup bawaan bila belum ada satu pun.
+        val last = DataStore.selectedGroup
+        val basic = SagerDatabase.groupDao.allGroups().filter { it.type == GroupType.BASIC }
+        val id = importTarget(DataStore.amierProfileFilter, last, basic.map { it.id }, groupId())
+        val group = basic.firstOrNull { it.id == id } ?: GroupManager.createGroup(ProxyGroup(ungrouped = true))
+        DataStore.selectedGroup = group.id
+        return group
+    }
 
     /**
      * Terapkan mode: mode otomatis → ProxySet internal dibuat/diperbarui lalu dipilih;

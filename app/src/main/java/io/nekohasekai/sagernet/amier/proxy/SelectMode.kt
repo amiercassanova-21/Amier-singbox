@@ -32,5 +32,22 @@ fun autoFallback(memberIds: List<Long>): Long = memberIds.firstOrNull() ?: 0L
 
 /** Mode yang berlaku sesuai akun yang benar-benar terpilih. */
 fun reconcileMode(mode: SelectMode, selectedId: Long, autoId: Long?): SelectMode {
-    return if (mode != SelectMode.MANUAL && autoId != null && selectedId != autoId) SelectMode.MANUAL else mode
+    // 0 = tidak ada akun terpilih (grup dikosongkan/dihapus), bukan pilihan manual.
+    return if (mode != SelectMode.MANUAL && autoId != null && selectedId != 0L && selectedId != autoId) SelectMode.MANUAL else mode
+}
+
+/** Mode yang harus disimpan bila belum pernah ada: Ping Stabil untuk pemasangan baru, Manual bila sudah punya akun. */
+fun firstMode(stored: Int?, hasAccounts: Boolean): SelectMode? = when {
+    stored != null -> null
+    hasAccounts -> SelectMode.MANUAL
+    else -> SelectMode.STABLE_PING
+}
+
+/**
+ * Grup tujuan akun baru: profil yang sedang dibuka di layar Proxy, lalu grup terakhir, lalu grup biasa pertama.
+ * [basicIds] tanpa langganan (isinya ditimpa saat diperbarui). `null` = belum ada grup yang cocok.
+ */
+fun importTarget(filterGroupId: Long, lastGroupId: Long, basicIds: List<Long>, autoGroupId: Long?): Long? {
+    val allowed = basicIds.filter { it != autoGroupId }
+    return listOf(filterGroupId, lastGroupId).firstOrNull { it in allowed } ?: allowed.firstOrNull()
 }

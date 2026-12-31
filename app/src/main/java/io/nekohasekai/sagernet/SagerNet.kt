@@ -24,6 +24,7 @@ import io.nekohasekai.sagernet.bg.SagerConnection
 import io.nekohasekai.sagernet.bg.ServiceNotification
 import io.nekohasekai.sagernet.bg.VpnService
 import io.nekohasekai.sagernet.database.DataStore
+import io.nekohasekai.sagernet.database.SagerDatabase
 import io.nekohasekai.sagernet.ktx.Logs
 import io.nekohasekai.sagernet.ktx.isOss
 import io.nekohasekai.sagernet.ktx.isPreview
@@ -89,6 +90,12 @@ class SagerNet :
 
         if (isMainProcess) {
             clearStaleServiceIfNeeded()
+            // Amier: harus sebelum migrateStablePing, yang membaca mode.
+            runCatching {
+                val stored = DataStore.configurationStore.getInt(Key.AMIER_SELECT_MODE)
+                val hasAccounts = stored == null && SagerDatabase.groupDao.allGroups().any { SagerDatabase.proxyDao.countByGroup(it.id) > 0 }
+                io.nekohasekai.sagernet.amier.proxy.firstMode(stored, hasAccounts)?.let { DataStore.amierSelectMode = it.ordinal }
+            }
             // Amier: pengingat masa aktif subscription.
             runOnDefaultDispatcher { io.nekohasekai.sagernet.amier.usage.ExpiryReminder.check() }
             runOnDefaultDispatcher { io.nekohasekai.sagernet.amier.proxy.AmierAutoGroup.migrateStablePing() }

@@ -48,6 +48,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -71,12 +72,14 @@ import io.nekohasekai.sagernet.R
 import io.nekohasekai.sagernet.SagerNet
 import io.nekohasekai.sagernet.aidl.ISagerNetService
 import io.nekohasekai.sagernet.aidl.SpeedDisplayData
+import io.nekohasekai.sagernet.aidl.TrafficData
 import io.nekohasekai.sagernet.aidl.TrafficDataBatch
 import io.nekohasekai.sagernet.bg.BaseService
 import io.nekohasekai.sagernet.bg.SagerConnection
 import io.nekohasekai.sagernet.database.DataStore
 import io.nekohasekai.sagernet.database.GroupManager
 import io.nekohasekai.sagernet.database.ProfileManager
+import io.nekohasekai.sagernet.database.ProxyEntity
 import io.nekohasekai.sagernet.database.ProxyGroup
 import io.nekohasekai.sagernet.database.SubscriptionBean
 import io.nekohasekai.sagernet.database.preference.OnPreferenceDataStoreChangeListener
@@ -107,6 +110,7 @@ import androidx.compose.material.icons.rounded.WifiTethering
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import io.nekohasekai.sagernet.amier.ui.proxy.ProxyScreen
+import io.nekohasekai.sagernet.amier.proxy.AmierAutoGroup
 import io.nekohasekai.sagernet.amier.proxy.SelectMode
 import io.nekohasekai.sagernet.amier.ui.home.HomeUiState
 import io.nekohasekai.sagernet.ui.apps.AppManagerActivity
@@ -359,7 +363,29 @@ class MainActivity :
         var connectedSince by remember { mutableStateOf<Long?>(null) }
         var elapsedText by remember { mutableStateOf<String?>(null) }
 
-        LaunchedEffect(selectedId, refreshTick, prefTick) {
+        // Nama akun/profil di Beranda ikut berubah segera setelah diedit.
+        var nameTick by remember { mutableIntStateOf(0) }
+        DisposableEffect(Unit) {
+            val profileListener = object : ProfileManager.Listener {
+                override suspend fun onAdd(profile: ProxyEntity) = Unit
+                override suspend fun onUpdated(data: List<TrafficData>) = Unit
+                override suspend fun onUpdated(profile: ProxyEntity, noTraffic: Boolean) = onMainDispatcher { nameTick += 1 }
+                override suspend fun onRemoved(groupId: Long, profileId: Long) = Unit
+            }
+            val groupListener = object : GroupManager.Listener {
+                override suspend fun groupAdd(group: ProxyGroup) = Unit
+                override suspend fun groupUpdated(group: ProxyGroup) = onMainDispatcher { nameTick += 1 }
+                override suspend fun groupRemoved(groupId: Long) = Unit
+                override suspend fun groupUpdated(groupId: Long) = onMainDispatcher { nameTick += 1 }
+            }
+            ProfileManager.addListener(profileListener)
+            GroupManager.addListener(groupListener)
+            onDispose {
+                ProfileManager.removeListener(profileListener)
+                GroupManager.removeListener(groupListener)
+            }
+        }
+        LaunchedEffect(selectedId, refreshTick, prefTick, nameTick) {
             val names = withContext(Dispatchers.IO) {
                 runCatching {
                     val entity = SagerDatabase.proxyDao.getById(selectedId)
@@ -990,12 +1016,12 @@ class MainActivity :
     }
 
     private suspend fun finishImportProfile(profile: AbstractBean) {
-        val targetId = DataStore.selectedGroupForImport()
-        ProfileManager.createProfile(targetId, profile)
+        val target = AmierAutoGroup.useImportGroup()
+        ProfileManager.createProfile(target.id, profile)
         onMainDispatcher {
             currentDestination.value = MainDestination.PROXY
             profileRefreshSignal.value++
-            showComposeSnackbar(resources.getQuantityString(R.plurals.added, 1, 1))
+            showComposeSnackbar(getString(R.string.amier_added_to, 1, target.displayName()))
         }
     }
 

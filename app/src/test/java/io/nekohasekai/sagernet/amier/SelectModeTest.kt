@@ -4,6 +4,8 @@ import io.nekohasekai.sagernet.amier.proxy.AutoSetSpec
 import io.nekohasekai.sagernet.amier.proxy.SelectMode
 import io.nekohasekai.sagernet.amier.proxy.autoFallback
 import io.nekohasekai.sagernet.amier.proxy.autoSetSpec
+import io.nekohasekai.sagernet.amier.proxy.firstMode
+import io.nekohasekai.sagernet.amier.proxy.importTarget
 import io.nekohasekai.sagernet.amier.proxy.reconcileMode
 import io.nekohasekai.sagernet.fmt.internal.ProxySetBean
 import org.junit.Assert.assertEquals
@@ -53,4 +55,26 @@ class SelectModeTest {
 
     @Test fun grupOtomatisBelumAdaModeTetap() =
         assertEquals(SelectMode.LOAD_BALANCE, reconcileMode(SelectMode.LOAD_BALANCE, selectedId = 5L, autoId = null))
+
+    // Menghapus/mengosongkan grup membuat akun terpilih 0: pilihan mode terakhir tetap dipakai.
+    @Test fun akunTerpilihKosongModeTetap() =
+        assertEquals(SelectMode.LOAD_BALANCE, reconcileMode(SelectMode.LOAD_BALANCE, selectedId = 0L, autoId = 9L))
+
+    @Test fun penggunaLamaTanpaPilihanModeTetapManual() = assertEquals(SelectMode.MANUAL, firstMode(null, hasAccounts = true))
+
+    @Test fun pasangBaruMenyimpanPingStabil() = assertEquals(SelectMode.STABLE_PING, firstMode(null, hasAccounts = false))
+
+    @Test fun modeYangSudahDipilihTidakDiubah() = assertNull(firstMode(SelectMode.LOAD_BALANCE.ordinal, hasAccounts = true))
+
+    @Test fun imporMasukKeProfilYangSedangDibuka() = assertEquals(3L, importTarget(3L, 1L, listOf(1L, 3L), 7L))
+
+    @Test fun imporSemuaProfilMemakaiGrupTerakhir() = assertEquals(1L, importTarget(-1L, 1L, listOf(2L, 1L), 7L))
+
+    // Langganan ditimpa saat diperbarui, jadi akun tempelan tidak boleh masuk ke sana.
+    @Test fun imporSaatProfilLangganan() = assertEquals(1L, importTarget(4L, 1L, listOf(1L, 2L), 7L))
+
+    @Test fun imporTidakPernahMasukGrupOtomatis() {
+        assertEquals(2L, importTarget(-1L, 7L, listOf(7L, 2L), 7L))
+        assertNull(importTarget(7L, 7L, listOf(7L), 7L))
+    }
 }
