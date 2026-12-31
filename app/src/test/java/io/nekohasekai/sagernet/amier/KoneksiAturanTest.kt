@@ -52,4 +52,10 @@ class KoneksiAturanTest {
         assertTrue(SiteRules.covers(sites, "x.a.com"))
         assertFalse(SiteRules.covers(sites, "xa.com"))
     }
+
+    // Isi yang ditulis pengguna di Aturan khusus tidak boleh ditulis ulang layar Aturan.
+    @Test fun daftarSitusYangDiubahPenggunaDikenali() {
+        assertTrue(SiteRules.isPlain("domain:a.com\ndomain:b.co.id"))
+        listOf("", "geosite:id", "domain:a.com\nfull:x.com", "domain:a.com,geosite:id").forEach { assertFalse(it, SiteRules.isPlain(it)) }
+    }
 }

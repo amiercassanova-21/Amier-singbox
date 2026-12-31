@@ -78,7 +78,7 @@ class BaseService {
             when (intent.action) {
                 Intent.ACTION_SHUTDOWN -> service.persistStats()
 
-                Action.RELOAD -> service.reload()
+                Action.RELOAD -> service.reload(intent.getBooleanExtra(Action.EXTRA_FULL_RELOAD, false))
 
                 // Action.SWITCH_WAKE_LOCK -> runOnDefaultDispatcher { service.switchWakeLock() }
                 PowerManager.ACTION_DEVICE_IDLE_MODE_CHANGED -> {
@@ -456,11 +456,12 @@ class BaseService {
 
         fun onBind(intent: Intent): IBinder? = if (intent.action == Action.SERVICE) data.binder else null
 
-        fun reload() {
+        /** [full]: konfigurasi berubah, jadi pindah akun di grup selector saja tidak cukup. */
+        fun reload(full: Boolean = false) {
             if (DataStore.selectedProxy == 0L) {
                 stopRunner(false, (this as Context).getString(R.string.profile_empty))
             }
-            if (canReloadSelector()) {
+            if (!full && canReloadSelector()) {
                 val ent = SagerDatabase.proxyDao.getById(DataStore.selectedProxy)
                 val tag = data.proxy!!.config.profileTagMap[ent?.id] ?: ""
                 if (tag.isNotBlank() && ent != null) {

@@ -8,6 +8,8 @@ import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.QrCodeScanner
 import androidx.compose.material.icons.rounded.UploadFile
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import io.nekohasekai.sagernet.ui.components.dialogs.AppModalBottomSheet
 import io.nekohasekai.sagernet.amier.proxy.PingRow
 import io.nekohasekai.sagernet.amier.proxy.PingLabel
@@ -724,6 +726,7 @@ private fun ModeSheet(current: SelectMode, onDismiss: () -> Unit, onSelect: (Sel
                     Modifier
                         .fillMaxWidth()
                         .raisedClick(outline = palette.accent.takeIf { m == current }, role = Role.RadioButton) { onSelect(m) }
+                        .semantics { selected = m == current }
                         .padding(14.dp),
                 ) {
                     Text(modeLabel(m), color = palette.text, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)

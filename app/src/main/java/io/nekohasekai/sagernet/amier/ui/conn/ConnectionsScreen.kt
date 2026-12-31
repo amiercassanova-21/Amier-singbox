@@ -152,6 +152,7 @@ fun ConnectionsScreen(
     fun cut(ids: List<String>) {
         close(ids)
         openSite = null
+        openApp = null
         onShowMessage(context.getString(R.string.amier_conn_closed))
         refresh++
     }
@@ -161,7 +162,7 @@ fun ConnectionsScreen(
         openApp = null
         runOnDefaultDispatcher {
             val added = AmierRules.addSite(site)
-            if (added && !DataStore.globalMode && DataStore.serviceState.canStop) SagerNet.reloadService()
+            if (added && !DataStore.globalMode && DataStore.serviceState.canStop) SagerNet.reloadService(full = true)
             onMainDispatcher { onShowMessage(context.getString(if (added) R.string.amier_site_added else R.string.amier_site_exists, site)) }
         }
     }
@@ -272,15 +273,8 @@ fun ConnectionsScreen(
     }
 
     openApp?.let { packageName ->
-        // Tetap memakai data terbaru; bila semua koneksinya sudah tertutup, lembar ini menutup sendiri.
-        val app = remember(list) { groupByApp(list.items, ConnFilter.ALL, "") { "" }.firstOrNull { it.packageName == packageName } }
-        if (app == null) {
-            LaunchedEffect(Unit) {
-                openApp = null
-                openSite = null
-            }
-            return@let
-        }
+        // Isi saat dibuka: situs yang keburu tertutup atau berpindah urutan tidak mengganggu yang sedang dibaca.
+        val app = remember(packageName) { groupByApp(list.items, ConnFilter.ALL, "") { "" }.firstOrNull { it.packageName == packageName } } ?: return@let
         val site = app.sites.firstOrNull { it.host == openSite }
         AppModalBottomSheet(onDismissRequest = {
             openApp = null
@@ -291,10 +285,7 @@ fun ConnectionsScreen(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 if (site == null) {
-                    AppSheet(app, label(packageName), history, onSite = { openSite = it }, onClose = {
-                        openApp = null
-                        cut(app.conns.map { it.id })
-                    })
+                    AppSheet(app, label(packageName), history, onSite = { openSite = it }, onClose = { cut(app.conns.map { it.id }) })
                 } else {
                     SiteSheet(site, label(packageName), history, onBack = { openSite = null }, onClose = { cut(site.conns.map { it.id }) }, onSkipVpn = ::skipVpn)
                 }

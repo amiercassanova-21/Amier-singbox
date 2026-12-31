@@ -50,6 +50,8 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -100,15 +102,15 @@ fun RulesScreen(onShowMessage: (String) -> Unit, onOpenApps: () -> Unit, onOpenC
     }
 
     /** Simpan, lalu terapkan ke VPN yang sedang berjalan. */
-    fun change(message: String? = null, save: suspend () -> Unit) {
+    fun change(save: suspend () -> Unit) {
         runOnDefaultDispatcher {
             save()
             val next = AmierRules.load()
             val running = DataStore.serviceState.canStop
-            if (running) SagerNet.reloadService()
+            if (running) SagerNet.reloadService(full = true)
             onMainDispatcher {
                 state = next
-                (message ?: context.getString(R.string.amier_applied_reload).takeIf { running })?.let(onShowMessage)
+                if (running) onShowMessage(context.getString(R.string.amier_applied_reload))
             }
         }
     }
@@ -187,7 +189,7 @@ fun RulesScreen(onShowMessage: (String) -> Unit, onOpenApps: () -> Unit, onOpenC
         SitesSheet(
             sites,
             onDismiss = { showSites = false },
-            onAdd = { site -> change(context.getString(R.string.amier_site_added, site)) { AmierRules.addSite(site) } },
+            onAdd = { site -> change { AmierRules.addSite(site) } },
             onRemove = { site -> change { AmierRules.removeSite(site) } },
         )
     }
@@ -259,7 +261,7 @@ private fun SitesSheet(sites: List<String>, onDismiss: () -> Unit, onAdd: (Strin
 private fun PathCard(title: String, desc: String, selected: Boolean, onClick: () -> Unit) {
     val palette = LocalAmierPalette.current
     Row(
-        Modifier.fillMaxWidth().raisedClick(outline = palette.accent.takeIf { selected }, role = Role.RadioButton, onClick = onClick).padding(14.dp),
+        Modifier.fillMaxWidth().raisedClick(outline = palette.accent.takeIf { selected }, role = Role.RadioButton, onClick = onClick).semantics { this.selected = selected }.padding(14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {

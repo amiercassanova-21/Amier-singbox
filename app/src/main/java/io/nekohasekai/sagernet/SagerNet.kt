@@ -240,7 +240,10 @@ class SagerNet :
             Intent(application, SagerConnection.serviceClass),
         )
 
-        fun reloadService() = application.sendBroadcast(Intent(Action.RELOAD).setPackage(application.packageName))
+        /** [full]: aturan berubah, jadi VPN dimulai ulang walau akunnya di grup selector. */
+        fun reloadService(full: Boolean = false) = application.sendBroadcast(
+            Intent(Action.RELOAD).setPackage(application.packageName).putExtra(Action.EXTRA_FULL_RELOAD, full),
+        )
 
         fun stopService() = application.sendBroadcast(Intent(Action.CLOSE).setPackage(application.packageName))
 

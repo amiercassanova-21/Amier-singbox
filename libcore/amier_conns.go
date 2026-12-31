@@ -104,9 +104,17 @@ func newConnectionInfo(item *trafficcontrol.TrackerMetadata, closed bool) connec
 		}
 	}
 	if item.Rule != nil {
-		info.Rule = item.Rule.String() + " => " + item.Rule.Action().String()
+		// A rule for many apps lists every user id.
+		info.Rule = shorten(item.Rule.String(), 200) + " => " + item.Rule.Action().String()
 	}
 	return info
+}
+
+func shorten(text string, limit int) string {
+	if runes := []rune(text); len(runes) > limit {
+		return string(runes[:limit]) + "…"
+	}
+	return text
 }
 
 // CloseConnections closes the given connections (comma-separated ids), or all of them when ids is empty.

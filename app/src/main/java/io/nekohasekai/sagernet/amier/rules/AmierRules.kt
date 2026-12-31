@@ -14,13 +14,16 @@ object AmierRules {
 
     data class State(val blockAds: Boolean, val blockQuic: Boolean, val sites: List<String>)
 
-    private fun RuleEntity.isAds() = outbound == BLOCK && domains.trim() == SiteRules.ADS && ip.isBlank() && port.isBlank()
+    /** Aturan yang hanya berisi [plain]; syarat lain apa pun berarti itu aturan khusus milik pengguna. */
+    private fun RuleEntity.isOnly(plain: RuleEntity) = this == plain.copy(id = id, name = name, userOrder = userOrder, enabled = enabled)
 
-    private fun RuleEntity.isQuic() = outbound == BLOCK && port.trim() == "443" && network == "udp" && domains.isBlank() && ip.isBlank() && packages.isEmpty()
+    private fun RuleEntity.isAds() = isOnly(RuleEntity(domains = SiteRules.ADS, outbound = BLOCK))
 
-    /** Aturan "situs tanpa VPN": dikenali dari nomornya, dan masih berupa daftar situs yang langsung. */
+    private fun RuleEntity.isQuic() = isOnly(RuleEntity(port = "443", network = "udp", outbound = BLOCK))
+
+    /** Aturan "situs tanpa VPN"; bila isinya sudah diubah di Aturan khusus, aturan itu dibiarkan dan dibuat yang baru. */
     private fun sitesRule(): RuleEntity? = SagerDatabase.rulesDao.getById(DataStore.amierSitesRule)
-        ?.takeIf { it.outbound == DIRECT && it.domains.isNotBlank() && it.ip.isBlank() && it.port.isBlank() && it.packages.isEmpty() }
+        ?.takeIf { it.isOnly(RuleEntity(domains = it.domains, outbound = DIRECT)) && SiteRules.isPlain(it.domains) }
 
     suspend fun load(): State {
         val rules = ProfileManager.getRules()
@@ -49,16 +52,18 @@ object AmierRules {
         }
     }
 
-    /** false bila situs itu sudah tercakup. */
+    /** false bila situs itu sudah tercakup. Daftar di aturan yang dimatikan ikut dipakai lagi, tidak dihapus. */
     suspend fun addSite(site: String): Boolean {
-        val sites = load().sites
-        if (SiteRules.covers(sites, site)) return false
+        val rule = sitesRule()
+        val sites = SiteRules.parse(rule?.domains.orEmpty())
+        val covered = SiteRules.covers(sites, site)
+        if (covered && rule?.enabled == true) return false
         // Situs di bawah yang baru tidak perlu disebut sendiri lagi.
-        saveSites(sites.filterNot { it.endsWith(".$site") } + site)
+        saveSites(if (covered) sites else sites.filterNot { it.endsWith(".$site") } + site)
         return true
     }
 
-    suspend fun removeSite(site: String) = saveSites(load().sites - site)
+    suspend fun removeSite(site: String) = saveSites(SiteRules.parse(sitesRule()?.domains.orEmpty()) - site)
 
     private suspend fun saveSites(sites: List<String>) {
         val rule = sitesRule()

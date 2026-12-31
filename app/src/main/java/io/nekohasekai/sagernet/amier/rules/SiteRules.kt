@@ -14,6 +14,9 @@ object SiteRules {
         return ascii.takeIf { NAME.matches(it) }
     }
 
+    /** Daftar buatan layar Aturan: tiap baris satu `domain:situs`. */
+    fun isPlain(domains: String): Boolean = domains.isNotBlank() && domains.lines().all { it.startsWith(PREFIX) && normalize(it.removePrefix(PREFIX)) != null }
+
     fun parse(domains: String): List<String> = domains.lines().map { it.trim().removePrefix(PREFIX) }.filter { it.isNotEmpty() }
 
     fun join(sites: List<String>): String = sites.joinToString("\n") { PREFIX + it }
