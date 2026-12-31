@@ -71,6 +71,9 @@ data class RaisedLook(val top: Color, val bottom: Color, val light: Color, val b
     companion object {
         val Card = RaisedLook(Color(0xFF20284C), Color(0xFF161C36), Color(0xFF35406B), Color(0xFF080B16))
         val Dock = RaisedLook(Color(0xFF28315C), Color(0xFF1A2142), Color(0xFF3D4A7C), Color(0xFF080B16))
+
+        /** Tombol di atas [Dock]: sedikit lebih terang supaya tetap terlihat timbul. */
+        val DockButton = RaisedLook(Color(0xFF313C6E), Color(0xFF212A52), Color(0xFF55639C), Color(0xFF080B16))
         val Primary = RaisedLook(Color(0xFF8FD6FF), Color(0xFF5BA9E6), Color(0xFFC4EAFF), Color(0xFF1E4B72))
     }
 }
