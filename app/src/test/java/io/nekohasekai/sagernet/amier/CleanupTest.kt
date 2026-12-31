@@ -48,4 +48,12 @@ class CleanupTest {
         }.map { it.path }.toList()
         assertEquals(emptyList<String>(), sisa)
     }
+
+    // Tanpa ini sing-box memakai outbound pertama, yaitu akun pertama, dan mode otomatis tidak pernah dipakai.
+    @Test fun jalurBawaanSelaluAkunAtauGrupYangDipilih() {
+        val source = File("src/main/java/io/nekohasekai/sagernet/fmt/ConfigBuilder.kt").readText()
+        val rules = source.substringAfter("DataStore.globalMode) {")
+        assertTrue(rules.substringBefore("} else {").contains("route.final_ = mainProxyTag"))
+        assertTrue(rules.substringAfter("} else {").substringBefore("for (rule in extraRules)").contains("route.final_ = mainProxyTag"))
+    }
 }

@@ -823,6 +823,10 @@ fun buildConfig(
 
             route.final_ = mainProxyTag
         } else {
+            // Amier: yang tidak kena aturan ikut akun atau grup terpilih. Tanpa ini sing-box memakai outbound
+            // pertama, dan pada grup itu adalah akun pertamanya, bukan pilihan Best Ping, Ping Stabil, Load Balance.
+            route.final_ = mainProxyTag
+
             // 应用用户规则
             for (rule in extraRules) {
                 if (rule.packages.isNotEmpty()) {
