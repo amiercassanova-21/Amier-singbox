@@ -55,6 +55,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.referentialEqualityPolicy
 import androidx.compose.runtime.remember
@@ -85,6 +86,7 @@ import io.nekohasekai.sagernet.amier.proxy.ProfileTestMode
 import io.nekohasekai.sagernet.amier.proxy.SelectMode
 import io.nekohasekai.sagernet.amier.proxy.pingGrade
 import io.nekohasekai.sagernet.amier.proxy.recentPings
+import io.nekohasekai.sagernet.amier.proxy.shownPing
 import io.nekohasekai.sagernet.amier.proxy.reconcileMode
 import io.nekohasekai.sagernet.amier.proxy.testProfiles
 import io.nekohasekai.sagernet.amier.ui.theme.AmierPalette
@@ -244,7 +246,10 @@ fun ProxyScreen(
         val locked = lockedIds
         runOnDefaultDispatcher {
             testProfiles(context, snapshot, testMode, onEach = { updated ->
-                onMainDispatcher { profiles = profiles.map { if (it.id == updated.id) updated else it } }
+                onMainDispatcher {
+                    historyAtTest[updated.id] = pingRows[updated.id]?.history.orEmpty()
+                    profiles = profiles.map { if (it.id == updated.id) updated else it }
+                }
             }, lockedIds = locked)
             onMainDispatcher {
                 testing = false
@@ -394,7 +399,11 @@ fun ProxyScreen(
                                 showMore = false
                                 val cleared = profiles.map { it.copy(status = 0, ping = 0, error = null) }
                                 profiles = cleared
-                                runOnDefaultDispatcher { SagerDatabase.proxyDao.updateProxy(cleared) }
+                                pingRows = pingRows - cleared.map { it.id }.toSet()
+                                runOnDefaultDispatcher {
+                                    SagerDatabase.proxyDao.updateProxy(cleared)
+                                    cleared.forEach { SagerDatabase.pingRowDao.delete(it.id) }
+                                }
                             }
                             MenuItem(stringResource(R.string.connection_test_delete_unavailable)) {
                                 showMore = false
@@ -582,6 +591,7 @@ fun ProxyScreen(
                 entity = entity,
                 selected = entity.id == selectedId || entity.id in activeIds,
                 label = PingLabel.from(pingRows[entity.id]?.label),
+                ping = shownPing(entity.status, entity.ping, pingRows[entity.id]?.history.orEmpty(), historyAtTest[entity.id]),
                 pings = recentPings(AutoPick.startHistory(pingRows[entity.id]?.history, if (entity.status == 1) entity.ping else null), PING_BARS),
                 locked = entity.id in lockedIds,
                 subtitle = if (blurAddress) groupNames[entity.groupId].orEmpty() else entity.displayAddress(),
@@ -742,6 +752,7 @@ private fun AccountCard(
     entity: ProxyEntity,
     selected: Boolean,
     label: PingLabel,
+    ping: Int?,
     pings: List<Int>,
     locked: Boolean,
     subtitle: String,
@@ -805,9 +816,12 @@ private fun AccountCard(
                     maxLines = 1,
                     modifier = Modifier.weight(1f),
                 )
-                val last = pings.lastOrNull()
                 Text(
-                    if (last != null && last > 0) "$last ms" else "—",
+                    when {
+                        ping == null -> "—"
+                        ping > 0 -> "$ping ms"
+                        else -> "×"
+                    },
                     color = palette.text,
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.SemiBold,
@@ -834,6 +848,9 @@ private fun AccountCard(
 }
 
 private const val PING_BARS = 12
+
+/** Riwayat ping tiap akun saat tes manual terakhir (lihat [shownPing]). */
+private val historyAtTest = mutableStateMapOf<Long, String>()
 
 /** Riwayat ping sebagai batang selebar kartu, terbaru di kanan; ping gagal = batang penuh yang pudar. */
 @Composable

@@ -1930,4 +1930,6 @@
     <string name="amier_ip_local_time">Local time</string>
     <string name="amier_ip_copy">Copy IP</string>
     <string name="amier_ip_recheck">Check again</string>
+    <string name="amier_ip_direct">Direct, without the VPN</string>
+    <string name="amier_ip_direct_desc">Pause on WiFi is on</string>
 </resources>

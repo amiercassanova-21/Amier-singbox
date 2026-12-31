@@ -98,9 +98,11 @@ fun AmierDock(
         ) {
             Box(
                 modifier = Modifier
-                    .size(width = 46.dp, height = 40.dp)
+                    .height(40.dp)
+                    .widthIn(min = 46.dp)
                     .clip(RoundedCornerShape(12.dp))
-                    .background(palette.background),
+                    .background(palette.background)
+                    .padding(horizontal = 4.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(

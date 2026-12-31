@@ -35,14 +35,14 @@ import io.nekohasekai.sagernet.R
 import io.nekohasekai.sagernet.amier.ui.theme.LocalAmierPalette
 import io.nekohasekai.sagernet.ui.components.dialogs.AppModalBottomSheet
 
-/** Info IP keluar: IP besar, jalur HP → akun → internet, lalu lokasi dan jam setempat. */
+/** Info IP keluar: IP besar, jalur HP → [account] → internet, lalu lokasi. [account] null = langsung (Jeda di WiFi). */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun IpInfoSheet(
     info: IpInfo?,
     detecting: Boolean,
     viaWifi: Boolean,
-    account: String,
+    account: String?,
     pingMs: Int?,
     onCopy: (String) -> Unit,
     onRecheck: () -> Unit,
@@ -93,8 +93,12 @@ fun IpInfoSheet(
                 )
                 PathStep(
                     palette.accent,
-                    account,
-                    listOfNotNull(stringResource(R.string.amier_ip_via_vpn), pingMs?.let { "$it ms" }).joinToString(" · "),
+                    account ?: stringResource(R.string.amier_ip_direct),
+                    if (account == null) {
+                        stringResource(R.string.amier_ip_direct_desc)
+                    } else {
+                        listOfNotNull(stringResource(R.string.amier_ip_via_vpn), pingMs?.let { "$it ms" }).joinToString(" · ")
+                    },
                 )
                 val seenAt = info?.city?.ifEmpty { country }.orEmpty()
                 PathStep(

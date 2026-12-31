@@ -227,10 +227,11 @@ class MainActivity :
     private val ipDetectingFlow = MutableStateFlow(false)
 
     /** Deteksi IP keluar (thread utama). Hasil sesi lama dibuang; nilai lama tetap tampil sampai ada hasil baru. */
-    private fun startIpDetect() {
+    private fun startIpDetect(delayMs: Long = 0L) {
         val token = ipGate.start() ?: return
         ipDetectingFlow.value = true
         runOnDefaultDispatcher {
+            delay(delayMs)
             val ip = detectOutboundIp()
             onMainDispatcher {
                 if (ipGate.finish(token)) {
@@ -407,8 +408,10 @@ class MainActivity :
         LaunchedEffect(selectedId, refreshTick, prefTick, nameTick, isConnected) {
             // Akun yang dipakai mode otomatis ditulis proses VPN, jadi dibaca berkala.
             while (true) {
-                val mode = SelectMode.entries.getOrNull(DataStore.amierSelectMode)
-                    .takeIf { selectedId != 0L && selectedId == DataStore.amierAutoProxy }
+                val mode = withContext(Dispatchers.IO) {
+                    SelectMode.entries.getOrNull(DataStore.amierSelectMode)
+                        .takeIf { selectedId != 0L && selectedId == DataStore.amierAutoProxy }
+                }
                 withContext(Dispatchers.IO) {
                     runCatching {
                         val ids = when {
@@ -422,9 +425,18 @@ class MainActivity :
                         Triple(accounts, ping, if (filter == -1L) null else SagerDatabase.groupDao.getById(filter)?.displayName())
                     }.getOrNull()
                 }?.let { (accounts, ping, group) ->
+                    val before = dockAccounts.singleOrNull()?.id
+                    val now = accounts.singleOrNull()?.id
+                    if (isConnected && before != null && now != null && before != now) {
+                        // Pindah akun tanpa memutus VPN: ping & IP akun lama tidak berlaku lagi.
+                        dockPingMs = null
+                        ipGate.reset()
+                        detectedIpFlow.value = null
+                        startIpDetect(delayMs = 1_000)
+                    }
                     autoMode = mode
                     dockAccounts = accounts
-                    activePingMs = ping?.takeIf { it > 0 }
+                    activePingMs = ping?.takeIf { it > 0 && mode != null }
                     groupName = group
                 }
                 if (mode == null || !isConnected) break
@@ -450,11 +462,12 @@ class MainActivity :
         }
         val dockProtocol = if (autoMode == null && dockAccounts.isEmpty()) "—" else protocolBadge(dockAccounts.map { it.displayType() })
         if (showIpInfo && isConnected) {
+            val onWifi = remember { WifiPause.wifiState(null) == true }
             IpInfoSheet(
                 info = detectedIp,
                 detecting = ipDetecting,
-                viaWifi = WifiPause.wifiState(null) == true,
-                account = "$dockName · $dockProtocol",
+                viaWifi = onWifi,
+                account = "$dockName · $dockProtocol".takeUnless { onWifi && DataStore.amierWifiPause },
                 pingMs = dockPingMs ?: activePingMs,
                 onCopy = {
                     // Toast, bukan snackbar: snackbar tertutup lembar ini.

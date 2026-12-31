@@ -1,6 +1,7 @@
 package io.nekohasekai.sagernet.amier
 
 import io.nekohasekai.sagernet.amier.proxy.recentPings
+import io.nekohasekai.sagernet.amier.proxy.shownPing
 import io.nekohasekai.sagernet.amier.ui.home.IpInfo
 import io.nekohasekai.sagernet.amier.ui.shell.protocolBadge
 import java.util.Locale
@@ -44,5 +45,19 @@ class DockInfoTest {
     @Test fun riwayatPingTerbaru() {
         assertEquals(listOf(3, -1, 5), recentPings("1,2,3,-1,5", 3))
         assertEquals(emptyList<Int>(), recentPings("", 12))
+    }
+
+    @Test fun angkaKartuDariHasilTerbaru() {
+        // Ping otomatis mengisi riwayat: hasil lama di akun tidak dipakai.
+        assertEquals(250, shownPing(1, 900, "900,250", null))
+        assertEquals(-1, shownPing(1, 900, "900,-1", null))
+        // Tes manual tanpa riwayat baru (TCP, atau semua gagal): hasil tes itu yang tampil.
+        assertEquals(40, shownPing(1, 40, "900,250", "900,250"))
+        assertEquals(-1, shownPing(3, 0, "900,250", "900,250"))
+        // Riwayat bertambah sesudah tes manual.
+        assertEquals(300, shownPing(3, 0, "900,250,300", "900,250"))
+        // Belum punya riwayat.
+        assertEquals(-1, shownPing(2, 0, "", null))
+        assertNull(shownPing(0, 0, "", null))
     }
 }

@@ -1778,4 +1778,6 @@
     <string name="amier_ip_local_time">Waktu setempat</string>
     <string name="amier_ip_copy">Salin IP</string>
     <string name="amier_ip_recheck">Cek ulang</string>
+    <string name="amier_ip_direct">Langsung, tanpa VPN</string>
+    <string name="amier_ip_direct_desc">Jeda di WiFi sedang aktif</string>
 </resources>
