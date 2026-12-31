@@ -1082,7 +1082,7 @@
     <string name="pref_help_profile_name">Nama tampilan buat menandai profil ini di daftar profil.</string>
     <string name="pref_help_group_name">Nama tampilan untuk grup profil atau tab langganan ini.</string>
     <string name="pref_help_group_outbound_dns">Server DNS kustom khusus untuk me-resolve domain server outbound di grup ini.</string>
-    <string name="pref_help_subscription_link">URL langganan buat mengambil profil. Mendukung tautan standar dan Clash/sing-box.</string>
+    <string name="pref_help_subscription_link">URL langganan buat mengambil profil. Untuk beberapa link, tulis satu link per baris. Mendukung tautan standar dan Clash/sing-box.</string>
     <string name="pref_help_subscription_server_dns">Server DNS untuk me-resolve host langganan dan pre-resolve domain server profil.</string>
     <string name="pref_help_subscription_filter_regex">Ekspresi reguler (regex) buat menyertakan atau mengecualikan profil berdasarkan nama saat update langganan.</string>
     <string name="pref_help_subscription_auto_update_delay">Jeda dalam menit antar pembaruan langganan otomatis di latar belakang.</string>
@@ -1853,4 +1853,6 @@
     <string name="stun_server_preset">Pilihan server</string>
     <string name="stun_server_results">Hasil tiap server</string>
     <string name="stun_technical_summary">Ringkasan teknis</string>
+    <string name="amier_sub_links_all_failed">Semua link gagal: %1$s</string>
+    <string name="amier_sub_links_some_failed">Link ini gagal diperbarui:\n%1$s\n\nAkun lama dari link itu tetap disimpan.</string>
 </resources>

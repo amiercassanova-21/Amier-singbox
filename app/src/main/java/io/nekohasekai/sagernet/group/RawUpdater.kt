@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import androidx.core.net.toUri
 import io.nekohasekai.sagernet.R
 import io.nekohasekai.sagernet.SubscriptionFilterMode
+import io.nekohasekai.sagernet.amier.sub.SubLinks
 import io.nekohasekai.sagernet.database.*
 import io.nekohasekai.sagernet.fmt.AbstractBean
 import io.nekohasekai.sagernet.fmt.http.HttpBean
@@ -29,7 +30,10 @@ import io.nekohasekai.sagernet.fmt.wireguard.parseAmneziaWGJsonContainer
 import io.nekohasekai.sagernet.fmt.wireguard.parseAmneziaWGToggle
 import io.nekohasekai.sagernet.group.device.buildSubscriptionRequestFingerprint
 import io.nekohasekai.sagernet.ktx.*
+import java.io.File
 import java.io.StringReader
+import java.security.MessageDigest
+import kotlinx.coroutines.CancellationException
 import libcore.Libcore
 import moe.matsuri.nb4a.Protocols
 import moe.matsuri.nb4a.proxy.anytls.AnyTLSBean
@@ -68,75 +72,40 @@ internal fun mergeCurrentSubscriptionSettings(
 @Suppress("EXPERIMENTAL_API_USAGE")
 object RawUpdater : GroupUpdater() {
 
-    @SuppressLint("Recycle")
     override suspend fun doUpdate(
         proxyGroup: ProxyGroup,
         subscription: SubscriptionBean,
         userInterface: GroupManager.Interface?,
         byUser: Boolean,
     ) {
-        val link = subscription.link
+        val links = SubLinks.split(subscription.link)
         var proxies: List<AbstractBean>
-        if (link.startsWith("content://")) {
-            val contentText = app.contentResolver.openInputStream(link.toUri())
-                ?.bufferedReader()
-                ?.readText()
-
-            proxies = contentText?.let { parseRaw(contentText) }
-                ?: error(app.getString(R.string.no_proxies_found_in_subscription))
+        val failed = ArrayList<String>()
+        // Ada link gagal yang isi terakhirnya tidak tersimpan: akunnya tidak dikenali, jadi jangan hapus apa pun.
+        var incomplete = false
+        if (links.size <= 1) {
+            val fetched = fetchLink(subscription, links.firstOrNull() ?: subscription.link)
+            proxies = fetched.proxies
+            fetched.userinfo?.let { subscription.subscriptionUserinfo = it }
+            applyRemoteName(proxyGroup, fetched.title)
         } else {
-            val client = Libcore.newHttpClient().apply {
-                trySocks5(DataStore.mixedPort)
-                tryH3Direct()
-                keepAlive()
-                when (DataStore.appTLSVersion) {
-                    "1.3" -> restrictedTLS()
-                    "1.2" -> modernTLS()
+            val fetched = links.map { link ->
+                try {
+                    fetchLink(subscription, link).also { saveLastContent(link, it) }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    failed.add(SubLinks.label(link))
+                    Logs.w("Subscription link ${SubLinks.label(link)}: ${e.javaClass.simpleName}")
+                    readLastContent(link).also { if (it == null) incomplete = true }
                 }
             }
-            try {
-                val response = client.newRequest().apply {
-                    if (DataStore.allowInsecureOnRequest) {
-                        allowInsecure()
-                    }
-                    setURL(subscription.link)
-                    val fingerprint = buildSubscriptionRequestFingerprint(subscription, USER_AGENT)
-                    setUserAgent(fingerprint.userAgent)
-                    for ((name, value) in fingerprint.headers) {
-                        setHeader(name, value)
-                    }
-                }.execute()
-                if (Util.getStringBox(response.getHeader("x-hwid-not-supported")).equals("true", ignoreCase = true)) {
-                    error(app.getString(R.string.hwid_not_supported))
-                }
-                if (Util.getStringBox(response.getHeader("x-hwid-max-devices-reached")).equals("true", ignoreCase = true) ||
-                    Util.getStringBox(response.getHeader("x-hwid-limit")).equals("true", ignoreCase = true)
-                ) {
-                    error(app.getString(R.string.hwid_max_devices_reached))
-                }
-                val content = Util.getStringBox(response.contentString)
-                proxies = parseRaw(content)
-                    ?: error(app.getString(R.string.no_proxies_found))
-
-                var userinfo = Util.getStringBox(response.getHeader("Subscription-Userinfo"))
-                if (userinfo.isBlank()) {
-                    findBodyHeader(content, "subscription-userinfo")?.let { userinfo = it }
-                }
-                subscription.subscriptionUserinfo = userinfo
-
-                // 修改默认名字
-                if (proxyGroup.name?.startsWith("Subscription #") == true) {
-                    var remoteName = parseBodyProfileTitle(content)
-                    if (remoteName.isBlank()) {
-                        remoteName = Util.decodeFilename(Util.getStringBox(response.getHeader("content-disposition")))
-                    }
-                    if (remoteName.isNotBlank()) {
-                        proxyGroup.name = remoteName
-                    }
-                }
-            } finally {
-                client.close()
+            if (failed.size == links.size) {
+                error(app.getString(R.string.amier_sub_links_all_failed, failed.joinToString()))
             }
+            proxies = fetched.filterNotNull().flatMap { it.proxies }
+            subscription.subscriptionUserinfo = SubLinks.nearest(fetched.mapNotNull { it?.userinfo })
+            applyRemoteName(proxyGroup, fetched.firstNotNullOfOrNull { it?.title?.takeIf(String::isNotBlank) }.orEmpty())
         }
 
         val proxiesMap = LinkedHashMap<String, AbstractBean>()
@@ -211,6 +180,8 @@ object RawUpdater : GroupUpdater() {
             val name = entity.displayName()
             if (nameMap.contains(name)) {
                 name to entity
+            } else if (incomplete) {
+                null
             } else {
                 let {
                     toDelete.add(entity)
@@ -293,6 +264,7 @@ object RawUpdater : GroupUpdater() {
             mergeCurrentSubscriptionSettings(currentSub, subscription)
         }
         SagerDatabase.groupDao.updateGroup(proxyGroup)
+        pruneLastContent()
         io.nekohasekai.sagernet.amier.usage.ExpiryReminder.check()
         finishUpdate(proxyGroup)
 
@@ -305,6 +277,115 @@ object RawUpdater : GroupUpdater() {
             duplicate,
             byUser,
         )
+        if (byUser && failed.isNotEmpty()) {
+            userInterface?.alert(app.getString(R.string.amier_sub_links_some_failed, failed.joinToString("\n")))
+        }
+    }
+
+    private class FetchedLink(val content: String, val proxies: List<AbstractBean>, val userinfo: String?, val title: String)
+
+    /** Ambil dan baca satu link langganan. */
+    @SuppressLint("Recycle")
+    private suspend fun fetchLink(subscription: SubscriptionBean, link: String): FetchedLink {
+        if (link.startsWith("content://")) {
+            val contentText = app.contentResolver.openInputStream(link.toUri())
+                ?.bufferedReader()
+                ?.readText()
+
+            val proxies = contentText?.let { parseRaw(contentText) }
+                ?: error(app.getString(R.string.no_proxies_found_in_subscription))
+            return FetchedLink(contentText, proxies, null, "")
+        }
+        val client = Libcore.newHttpClient().apply {
+            trySocks5(DataStore.mixedPort)
+            tryH3Direct()
+            keepAlive()
+            when (DataStore.appTLSVersion) {
+                "1.3" -> restrictedTLS()
+                "1.2" -> modernTLS()
+            }
+        }
+        try {
+            val response = client.newRequest().apply {
+                if (DataStore.allowInsecureOnRequest) {
+                    allowInsecure()
+                }
+                setURL(link)
+                val fingerprint = buildSubscriptionRequestFingerprint(subscription, USER_AGENT)
+                setUserAgent(fingerprint.userAgent)
+                for ((name, value) in fingerprint.headers) {
+                    setHeader(name, value)
+                }
+            }.execute()
+            if (Util.getStringBox(response.getHeader("x-hwid-not-supported")).equals("true", ignoreCase = true)) {
+                error(app.getString(R.string.hwid_not_supported))
+            }
+            if (Util.getStringBox(response.getHeader("x-hwid-max-devices-reached")).equals("true", ignoreCase = true) ||
+                Util.getStringBox(response.getHeader("x-hwid-limit")).equals("true", ignoreCase = true)
+            ) {
+                error(app.getString(R.string.hwid_max_devices_reached))
+            }
+            val content = Util.getStringBox(response.contentString)
+            val proxies = parseRaw(content)
+                ?: error(app.getString(R.string.no_proxies_found))
+
+            var userinfo = Util.getStringBox(response.getHeader("Subscription-Userinfo"))
+            if (userinfo.isBlank()) {
+                findBodyHeader(content, "subscription-userinfo")?.let { userinfo = it }
+            }
+            var title = parseBodyProfileTitle(content)
+            if (title.isBlank()) {
+                title = runCatching { Util.decodeFilename(Util.getStringBox(response.getHeader("content-disposition"))) }.getOrDefault("")
+            }
+            return FetchedLink(content, proxies, userinfo, title)
+        } finally {
+            client.close()
+        }
+    }
+
+    // 修改默认名字
+    private fun applyRemoteName(proxyGroup: ProxyGroup, remoteName: String) {
+        if (proxyGroup.name?.startsWith("Subscription #") == true && remoteName.isNotBlank()) {
+            proxyGroup.name = remoteName
+        }
+    }
+
+    // Isi terakhir tiap link, supaya akun dari link yang sedang gagal tetap ada dengan nama yang sama.
+    private val lastContentDir get() = File(app.cacheDir, "langganan")
+
+    private fun lastContentFile(link: String) = File(
+        lastContentDir,
+        MessageDigest.getInstance("SHA-256").digest(link.toByteArray()).joinToString("") { "%02x".format(it) },
+    )
+
+    private fun saveLastContent(link: String, fetched: FetchedLink) {
+        runCatching {
+            lastContentDir.mkdirs()
+            lastContentFile(link).writeText(SubLinks.pack(fetched.userinfo.orEmpty(), fetched.content))
+        }.onFailure { Logs.w(it) }
+    }
+
+    private suspend fun readLastContent(link: String): FetchedLink? {
+        val file = lastContentFile(link)
+        if (!file.isFile) return null
+        return try {
+            val (userinfo, content) = SubLinks.unpack(file.readText())
+            parseRaw(content)?.let { FetchedLink(content, it, userinfo, "") }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Logs.w(e)
+            null
+        }
+    }
+
+    /** Buang isi tersimpan milik link yang sudah tidak dipakai grup mana pun. */
+    private suspend fun pruneLastContent() {
+        val files = lastContentDir.listFiles()?.takeIf { it.isNotEmpty() } ?: return
+        val used = SagerDatabase.groupDao.subscriptions()
+            .flatMap { SubLinks.split(it.subscription?.link) }
+            .mapTo(HashSet()) { lastContentFile(it).name }
+        files.filter { it.name !in used }.forEach { it.delete() }
     }
 
     fun findBodyHeader(content: String, name: String): String? = Regex("(?m)^\\s*#$name:\\s*(.+)$", RegexOption.IGNORE_CASE).find(content)?.groupValues?.get(1)?.trim()
