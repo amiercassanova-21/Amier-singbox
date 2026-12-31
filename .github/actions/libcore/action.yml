@@ -50,7 +50,7 @@ runs:
     - name: Test core start
       if: steps.cache.outputs.cache-hit != 'true'
       shell: bash
-      run: bash buildScript/lib/core.sh test -run 'TestNetworkIsAwakeAfterStart|TestIPInfo'
+      run: bash buildScript/lib/core.sh test -run 'TestNetworkIsAwakeAfterStart|TestIPInfo|TestConnections'
     - name: Upload LibCore Artifact
       uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
       with:

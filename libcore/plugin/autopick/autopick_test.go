@@ -59,11 +59,12 @@ func (m fakeManager) Outbound(tag string) (adapter.Outbound, bool) {
 
 type fakeHost struct {
 	sync.Mutex
-	active []string
-	pings  map[string]string
+	screenOff atomic.Bool
+	active    []string
+	pings     map[string]string
 }
 
-func (h *fakeHost) ScreenOn() bool { return true }
+func (h *fakeHost) ScreenOn() bool { return !h.screenOff.Load() }
 
 func (h *fakeHost) OnPing(id string, history string, _ int32, _ string) {
 	h.Lock()
@@ -282,6 +283,43 @@ func TestNothingRunsAfterStop(t *testing.T) {
 	if after := servers[0].dials.Load(); after != before {
 		t.Fatalf("still measuring after stop: %d -> %d", before, after)
 	}
+}
+
+func TestPickerNotesThatItsOnlyServerFails(t *testing.T) {
+	_, servers, _, _ := start(t, amiercore.ModeStable, "10,10,10")
+	servers[0].down.Store(true)
+	eventually(t, 8*time.Second, "failure recorded", func() bool { return strings.HasSuffix(amiercore.History("1"), ",-1") })
+}
+
+func TestManualResultJoinsTheRunningHistory(t *testing.T) {
+	_, _, host, stop := start(t, amiercore.ModeStable, "10,10,10", "")
+	RecordPing("2", 77)
+	RecordPing("99", 5) // not in this group
+	if got := amiercore.History("2"); got != "77" {
+		t.Fatalf("history %q", got)
+	}
+	host.Lock()
+	saved := host.pings["2"]
+	host.Unlock()
+	if saved != "77" || amiercore.History("99") != "" {
+		t.Fatalf("saved %q, foreign %q", saved, amiercore.History("99"))
+	}
+	stop()
+	RecordPing("2", 88)
+	if got := amiercore.History("2"); got != "77" {
+		t.Fatalf("recorded after stop: %q", got)
+	}
+}
+
+// A phone call opens no new connection, so the screen being off must not stop the tests.
+func TestBalanceKeepsTestingWithScreenOff(t *testing.T) {
+	_, servers, host, _ := start(t, ModeBalance, "10,10,10", "10,10,10")
+	host.screenOff.Store(true)
+	eventually(t, 6*time.Second, "first round", func() bool { return servers[0].dials.Load() > 0 })
+	time.Sleep(healthShortestGap + 500*time.Millisecond)
+	before := servers[0].dials.Load()
+	TestNow()
+	eventually(t, 3*time.Second, "another round", func() bool { return servers[0].dials.Load() > before })
 }
 
 type closerFunc func() error

@@ -18,6 +18,12 @@ func (h pickHost) OnPing(id string, history string, score int32, label string) {
 
 func (h pickHost) OnActive(ids string, reason string) { h.Pick_OnActive(ids, reason) }
 
+// TestPingNow measures the servers of the automatic mode at once (the screen was turned on).
+func TestPingNow() { autopick.TestNow() }
+
+// RecordPing gives a manual result (ms, or negative when it failed) to the running automatic mode.
+func RecordPing(id string, ms int32) { autopick.RecordPing(id, int64(ms)) }
+
 // PingRecord is a stored ping history with its Ping Stabil summary.
 type PingRecord struct {
 	History string

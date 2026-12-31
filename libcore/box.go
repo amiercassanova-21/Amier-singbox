@@ -79,6 +79,7 @@ func ResetAllConnections(system bool) {
 type BoxInstance struct {
 	access sync.Mutex
 
+	ctx      context.Context
 	instance *box.Box
 	cancel   context.CancelFunc
 	state    int
@@ -134,6 +135,7 @@ func newSingBoxInstance(config string, localTransport LocalDNSTransport, overrid
 	}
 
 	b = &BoxInstance{
+		ctx:          ctx,
 		instance:     instance,
 		cancel:       cancel,
 		pauseManager: service.FromContext[pause.Manager](ctx),
