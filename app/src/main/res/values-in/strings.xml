@@ -1082,7 +1082,7 @@
     <string name="pref_help_profile_name">Nama tampilan buat menandai profil ini di daftar profil.</string>
     <string name="pref_help_group_name">Nama tampilan untuk grup profil atau tab langganan ini.</string>
     <string name="pref_help_group_outbound_dns">Server DNS kustom khusus untuk me-resolve domain server outbound di grup ini.</string>
-    <string name="pref_help_subscription_link">URL langganan buat mengambil profil. Mendukung tautan standar dan Clash/sing-box.</string>
+    <string name="pref_help_subscription_link">URL langganan buat mengambil profil. Untuk beberapa link, tulis satu link per baris. Mendukung tautan standar dan Clash/sing-box.</string>
     <string name="pref_help_subscription_server_dns">Server DNS untuk me-resolve host langganan dan pre-resolve domain server profil.</string>
     <string name="pref_help_subscription_filter_regex">Ekspresi reguler (regex) buat menyertakan atau mengecualikan profil berdasarkan nama saat update langganan.</string>
     <string name="pref_help_subscription_auto_update_delay">Jeda dalam menit antar pembaruan langganan otomatis di latar belakang.</string>
@@ -1853,4 +1853,21 @@
     <string name="stun_server_preset">Pilihan server</string>
     <string name="stun_server_results">Hasil tiap server</string>
     <string name="stun_technical_summary">Ringkasan teknis</string>
+    <string name="amier_sub_links_all_failed">Semua link gagal: %1$s</string>
+    <string name="amier_sub_links_some_failed">Link ini gagal diperbarui:\n%1$s\n\nAkun lama dari link itu tetap disimpan.</string>
+    <string name="amier_sub_prefix">Awalan nama akun</string>
+    <string name="amier_sub_prefix_original">Nama asli</string>
+    <string name="amier_sub_prefix_help">Untuk membedakan akun dari tiap link. Kosongkan bila ingin nama asli. Berlaku saat langganan diperbarui.</string>
+    <string name="amier_account_layout">Tampilan akun</string>
+    <string name="amier_layout_list">Daftar</string>
+    <string name="amier_layout_list_desc">Satu per baris, lengkap dengan alamat</string>
+    <string name="amier_layout_card">Kartu</string>
+    <string name="amier_layout_card_desc">2 ke samping, tampilan bawaan</string>
+    <string name="amier_layout_compact">Ringkas</string>
+    <string name="amier_layout_compact_desc">3 ke samping, tanpa alamat</string>
+    <string name="amier_layout_dense">Padat</string>
+    <string name="amier_layout_dense_desc">4 ke samping: nama, protokol, dan ping</string>
+    <string name="amier_layout_mini">Mini</string>
+    <string name="amier_layout_mini_desc">5 ke samping, tulisan paling kecil</string>
+    <string name="amier_needs_plugin">Butuh plugin</string>
 </resources>

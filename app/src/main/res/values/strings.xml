@@ -1225,7 +1225,7 @@
     <string name="pref_help_profile_name">Display name used to identify this profile in the profile list.</string>
     <string name="pref_help_group_name">Display name for this profile group or subscription tab.</string>
     <string name="pref_help_group_outbound_dns">Custom DNS server used specifically to resolve outbound server domains in this group.</string>
-    <string name="pref_help_subscription_link">Subscription URL(s) to fetch profiles from. Supports standard and Clash/sing-box links.</string>
+    <string name="pref_help_subscription_link">Subscription URL to fetch profiles from. For several links, put one per line. Supports standard and Clash/sing-box links.</string>
     <string name="pref_help_subscription_server_dns">DNS server used to resolve the subscription host and pre-resolve profile server domains.</string>
     <string name="pref_help_subscription_filter_regex">Regular expression used to include or exclude profiles by name during subscription updates.</string>
     <string name="pref_help_subscription_auto_update_delay">Interval in minutes between automatic background subscription updates.</string>
@@ -1999,4 +1999,21 @@
     <string name="amier_history_hint">Usage chart. Tap or drag to see one day.</string>
     <string name="amier_history_today_date">Today, %s</string>
     <string name="amier_history_none">No usage</string>
+    <string name="amier_sub_links_all_failed">All links failed: %1$s</string>
+    <string name="amier_sub_links_some_failed">These links could not be updated:\n%1$s\n\nTheir existing accounts are kept.</string>
+    <string name="amier_sub_prefix">Account name prefix</string>
+    <string name="amier_sub_prefix_original">Original name</string>
+    <string name="amier_sub_prefix_help">Tells accounts from each link apart. Leave empty to keep the original name. Applied on the next subscription update.</string>
+    <string name="amier_account_layout">Account layout</string>
+    <string name="amier_layout_list">List</string>
+    <string name="amier_layout_list_desc">One per row, with the address</string>
+    <string name="amier_layout_card">Cards</string>
+    <string name="amier_layout_card_desc">2 across, the default</string>
+    <string name="amier_layout_compact">Compact</string>
+    <string name="amier_layout_compact_desc">3 across, without the address</string>
+    <string name="amier_layout_dense">Dense</string>
+    <string name="amier_layout_dense_desc">4 across: name, protocol and ping</string>
+    <string name="amier_layout_mini">Mini</string>
+    <string name="amier_layout_mini_desc">5 across, the smallest text</string>
+    <string name="amier_needs_plugin">Needs plugin</string>
 </resources>

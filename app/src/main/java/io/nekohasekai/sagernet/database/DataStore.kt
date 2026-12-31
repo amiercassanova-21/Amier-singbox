@@ -44,6 +44,7 @@ object DataStore : OnPreferenceDataStoreChangeListener {
     // Amier: mode pemilihan (ordinal SelectMode, bawaan 2 = Ping Stabil), filter profil (-1 = semua),
     // id ProxySet internal "Amier Otomatis" (0 = belum dibuat).
     var amierSelectMode by configurationStore.int(Key.AMIER_SELECT_MODE) { 2 }
+    var amierAccountLayout by configurationStore.int(Key.AMIER_ACCOUNT_LAYOUT) { 1 }
     var amierProfileFilter by configurationStore.long(Key.AMIER_PROFILE_FILTER) { -1L }
     var amierAutoProxy by configurationStore.long(Key.AMIER_AUTO_PROXY)
 

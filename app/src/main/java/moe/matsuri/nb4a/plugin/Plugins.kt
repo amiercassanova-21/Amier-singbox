@@ -23,7 +23,7 @@ enum class PluginPublisher(
     MEOWBOX(
         "moe.meowbox.plugin.",
         "MeowBox",
-        emptySet(),
+        setOf("8515bd56b897039c98329ef2d5747bb18b5167a2e66f206639b8b7479b842f67"),
     ),
     HUSI(
         "fr.husi.plugin.",
@@ -80,17 +80,18 @@ object Plugins {
         if (pkg.providers?.isEmpty() == true) return false
         val provider = pkg.providers?.get(0) ?: return false
         val auth = provider.authority ?: return false
+        return isTrusted(auth, pkg.packageName)
+    }
 
+    /** Hanya plugin bertanda tangan penerbitnya (atau berawalan yang diizinkan pengguna) yang boleh dijalankan. */
+    private fun isTrusted(auth: String, packageName: String): Boolean {
         val publisher = PluginPublisher.ofAuthority(auth)
             ?: return customPrefixes().any { auth.startsWith(it) }
 
-        val trusted = when (publisher) {
-            PluginPublisher.HUSI -> publisher.trustedCertificates + ownCertificates
-            else -> publisher.trustedCertificates + ownCertificates
-        }
-        val certs = SagerNet.application.packageManager.signingCertificates(pkg.packageName)
-        if (certs.isNotEmpty() && certs.none { it in trusted }) {
-            Logs.w("plugin ${pkg.packageName} was not signed by ${publisher.displayName}: $certs")
+        val trusted = publisher.trustedCertificates + ownCertificates
+        val certs = SagerNet.application.packageManager.signingCertificates(packageName)
+        if (certs.none { it in trusted }) {
+            Logs.w("plugin $packageName was not signed by ${publisher.displayName}: $certs")
             return false
         }
         return true
@@ -181,7 +182,7 @@ object Plugins {
         )
         return (listMeowBox + listHusi + list1 + list2).mapNotNull {
             it.providerInfo
-        }.distinctBy { it.packageName }.filter { it.exported }
+        }.distinctBy { it.packageName }.filter { it.exported && isTrusted(it.authority.orEmpty(), it.packageName) }
     }
 }
 

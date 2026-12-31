@@ -68,6 +68,7 @@ import androidx.compose.ui.unit.dp
 import io.nekohasekai.sagernet.GroupType
 import io.nekohasekai.sagernet.Key
 import io.nekohasekai.sagernet.R
+import io.nekohasekai.sagernet.amier.ui.sub.SubPrefixPref
 import io.nekohasekai.sagernet.SpoofApp
 import io.nekohasekai.sagernet.database.DataStore
 import io.nekohasekai.sagernet.database.GroupManager
@@ -455,6 +456,7 @@ class GroupSettingsActivity : ThemedActivity() {
                                         multiline = true,
                                         position = ExpressiveGroupPosition.TOP,
                                     )
+                                    SubPrefixPref(store)
                                     StoreEditTextPref(
                                         store = store,
                                         key = Key.SUBSCRIPTION_SERVER_DNS,

@@ -2,8 +2,6 @@ package io.nekohasekai.sagernet.amier.ui.shell
 
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -172,29 +170,15 @@ fun AmierDock(
 @Composable
 private fun DockButton(action: DockAction, onClick: () -> Unit) {
     val palette = LocalAmierPalette.current
-    val shape = RoundedCornerShape(14.dp)
-    // Sambung = isi biru (ajakan); Batal/Putus = garis (hati-hati); sedang memutus = tak bisa diketuk.
-    val (fg, filled) = when (action) {
-        DockAction.CONNECT -> palette.onAccent to true
-        DockAction.DISCONNECT -> palette.danger to false
-        DockAction.CANCEL, DockAction.BUSY -> palette.text to false
-    }
-    val border = when (action) {
-        DockAction.DISCONNECT -> palette.danger
-        else -> palette.muted
+    // Sambung = biru (ajakan); Batal/Putus = gelap; sedang memutus = tak bisa diketuk.
+    val (fg, look) = when (action) {
+        DockAction.CONNECT -> palette.onAccent to RaisedLook.Primary
+        DockAction.DISCONNECT -> palette.danger to RaisedLook.DockButton
+        DockAction.CANCEL, DockAction.BUSY -> palette.text to RaisedLook.DockButton
     }
     Row(
         modifier = Modifier
-            .then(
-                if (filled) {
-                    Modifier.raisedClick(RaisedLook.Primary, corner = 14.dp, onClick = onClick)
-                } else {
-                    Modifier
-                        .clip(shape)
-                        .border(1.5.dp, border, shape)
-                        .clickable(enabled = action != DockAction.BUSY, role = Role.Button, onClick = onClick)
-                },
-            )
+            .raisedClick(look, corner = 14.dp, enabled = action != DockAction.BUSY, onClick = onClick)
             // Lebar minimum tetap agar teks di kiri tidak bergeser saat label berganti.
             .widthIn(min = 96.dp)
             .padding(horizontal = 14.dp, vertical = 12.dp),
