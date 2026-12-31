@@ -133,7 +133,10 @@ class ServiceNotification(
     private val showDirectSpeed = DataStore.showDirectSpeed
 
     private val builder = NotificationCompat.Builder(service as Context, channel)
-        .setWhen(0)
+        // Amier: diperbarui tiap detik. Waktu tetap dan tanpa "colorized" supaya posisinya tidak naik turun:
+        // Android mengurutkan menurut waktu, dan yang berwarna satu bagian dengan notifikasi kecepatan aplikasi lain.
+        .setWhen(System.currentTimeMillis())
+        .setShowWhen(false)
         .setTicker(service.getString(R.string.forward_success))
         .setContentTitle(title)
         .setOnlyAlertOnce(true)
@@ -159,7 +162,6 @@ class ServiceNotification(
             ?: runCatching { resolveNotificationColors(context, Appearance.settings.value).first }.getOrNull()
             ?: context.getColorAttr(R.attr.colorPrimary)
         builder.setColor(themeBgColor)
-        builder.setColorized(true)
 
         ContextCompat.registerReceiver(
             context,
@@ -231,7 +233,6 @@ class ServiceNotification(
                 runOnMainDispatcher {
                     useBuilder {
                         it.setColor(newColor)
-                        it.setColorized(true)
                     }
                     update()
                 }

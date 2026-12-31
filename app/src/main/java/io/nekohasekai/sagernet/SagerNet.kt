@@ -89,6 +89,11 @@ class SagerNet :
 
         if (isMainProcess) {
             clearStaleServiceIfNeeded()
+            // Amier: harus sebelum migrateStablePing, yang membaca mode.
+            runCatching {
+                io.nekohasekai.sagernet.amier.proxy.modeToKeep(DataStore.configurationStore.getInt(Key.AMIER_SELECT_MODE), DataStore.selectedProxy)
+                    ?.let { DataStore.amierSelectMode = it.ordinal }
+            }
             // Amier: pengingat masa aktif subscription.
             runOnDefaultDispatcher { io.nekohasekai.sagernet.amier.usage.ExpiryReminder.check() }
             runOnDefaultDispatcher { io.nekohasekai.sagernet.amier.proxy.AmierAutoGroup.migrateStablePing() }

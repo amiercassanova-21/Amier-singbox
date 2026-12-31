@@ -1748,6 +1748,7 @@
     <string name="amier_quota_daily_bar">Daily</string>
     <string name="amier_quota_monthly_bar">Monthly</string>
     <string name="amier_save">Save</string>
+    <string name="amier_added_to">%1$d added to %2$s</string>
     <string name="amier_settings_title">Settings</string>
     <string name="amier_settings_intro">Settings you use most. Everything else is under Advanced.</string>
     <string name="amier_section_general">General</string>

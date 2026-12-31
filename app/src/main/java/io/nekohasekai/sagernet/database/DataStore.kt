@@ -40,9 +40,9 @@ object DataStore : OnPreferenceDataStoreChangeListener {
     var selectedProxy by configurationStore.long(Key.PROFILE_ID)
     var selectedGroup by configurationStore.long(Key.PROFILE_GROUP) { currentGroupId() } // "ungrouped" group id = 1
 
-    // Amier: mode pemilihan (ordinal SelectMode, 0 = Manual), filter profil (-1 = semua),
+    // Amier: mode pemilihan (ordinal SelectMode, bawaan 2 = Ping Stabil), filter profil (-1 = semua),
     // id ProxySet internal "Amier Otomatis" (0 = belum dibuat).
-    var amierSelectMode by configurationStore.int(Key.AMIER_SELECT_MODE) { 0 }
+    var amierSelectMode by configurationStore.int(Key.AMIER_SELECT_MODE) { 2 }
     var amierProfileFilter by configurationStore.long(Key.AMIER_PROFILE_FILTER) { -1L }
     var amierAutoProxy by configurationStore.long(Key.AMIER_AUTO_PROXY)
 

@@ -56,6 +56,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.referentialEqualityPolicy
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -133,7 +134,8 @@ fun ProxyScreen(
     var mode by remember { mutableStateOf(SelectMode.entries.getOrElse(DataStore.amierSelectMode) { SelectMode.MANUAL }) }
     var filter by remember { mutableLongStateOf(DataStore.amierProfileFilter) }
     var groups by remember { mutableStateOf<List<ProxyGroup>>(emptyList()) }
-    var profiles by remember { mutableStateOf<List<ProxyEntity>>(emptyList()) }
+    // Kesamaan akun mengabaikan nama, jadi hasil ganti nama harus selalu dianggap baru.
+    var profiles by remember { mutableStateOf<List<ProxyEntity>>(emptyList(), referentialEqualityPolicy()) }
     var selectedId by remember { mutableLongStateOf(DataStore.selectedProxy) }
     var testing by remember { mutableStateOf(false) }
     var searchActive by remember { mutableStateOf(false) }
@@ -248,6 +250,13 @@ fun ProxyScreen(
         }
     }
 
+    fun addAccount(intent: Intent) {
+        runOnDefaultDispatcher {
+            AmierAutoGroup.useImportGroup()
+            onMainDispatcher { context.startActivity(intent) }
+        }
+    }
+
     fun importText(text: String) {
         if (text.isBlank()) {
             onShowMessage(context.getString(R.string.action_import_err))
@@ -259,15 +268,15 @@ fun ProxyScreen(
                 if (text.lines().any { LockedLink.isLocked(it) } && !AmierLock.isAvailable) {
                     onMainDispatcher { onShowMessage(context.getString(R.string.amier_locked_unavailable)) }
                 }
-                val target = DataStore.selectedGroupForImport()
                 val parsed = parseProxies(text)
-                parsed.forEach { ProfileManager.createProfile(target, it) }
+                val target = if (parsed.isEmpty()) null else AmierAutoGroup.useImportGroup()
+                parsed.forEach { ProfileManager.createProfile(target!!.id, it) }
                 val total = parsed.size
                 onMainDispatcher {
                     if (total == 0) {
                         onShowMessage(context.getString(R.string.no_proxies_found))
                     } else {
-                        onShowMessage(context.resources.getQuantityString(R.plurals.added, total, total))
+                        onShowMessage(context.getString(R.string.amier_added_to, total, target!!.displayName()))
                     }
                 }
             } catch (e: Exception) {
@@ -300,7 +309,11 @@ fun ProxyScreen(
         val profileListener = object : ProfileManager.Listener {
             override suspend fun onAdd(profile: ProxyEntity) = onMainDispatcher { reload() }
             override suspend fun onUpdated(data: List<TrafficData>) = Unit
-            override suspend fun onUpdated(profile: ProxyEntity, noTraffic: Boolean) = onMainDispatcher { reload() }
+            override suspend fun onUpdated(profile: ProxyEntity, noTraffic: Boolean) = onMainDispatcher {
+                // Langsung tampil; reload() menyusul untuk urutan dan grup otomatis.
+                profiles = profiles.map { if (it.id == profile.id) profile else it }
+                reload()
+            }
             override suspend fun onRemoved(groupId: Long, profileId: Long) = onMainDispatcher { reload() }
         }
         val groupListener = object : GroupManager.Listener {
@@ -437,7 +450,7 @@ fun ProxyScreen(
                         DropdownMenu(expanded = showAdd, onDismissRequest = { showAdd = false }) {
                             MenuItem(stringResource(R.string.add_profile_methods_scan_qr_code)) {
                                 showAdd = false
-                                context.startActivity(Intent(context, ScannerActivity::class.java))
+                                addAccount(Intent(context, ScannerActivity::class.java))
                             }
                             MenuItem(stringResource(R.string.action_import)) {
                                 showAdd = false
@@ -603,7 +616,7 @@ fun ProxyScreen(
                                 .fillMaxWidth()
                                 .clickable {
                                     showManual = false
-                                    context.startActivity(p.intent(context))
+                                    addAccount(p.intent(context))
                                 }
                                 .padding(vertical = 12.dp),
                         )

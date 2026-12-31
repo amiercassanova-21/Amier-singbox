@@ -46,6 +46,7 @@ import com.google.zxing.common.HybridBinarizer
 import io.nekohasekai.sagernet.R
 import io.nekohasekai.sagernet.database.DataStore
 import io.nekohasekai.sagernet.database.ProfileManager
+import io.nekohasekai.sagernet.database.SagerDatabase
 import io.nekohasekai.sagernet.ktx.onMainDispatcher
 import io.nekohasekai.sagernet.ktx.parseProxies
 import io.nekohasekai.sagernet.ktx.readableMessage
@@ -222,10 +223,11 @@ class ScannerActivity : ThemedActivity() {
             }
             val groupId = DataStore.selectedGroupForImport()
             profiles.forEach { ProfileManager.createProfile(groupId, it) }
+            val groupName = SagerDatabase.groupDao.getById(groupId)?.displayName().orEmpty()
             onMainDispatcher {
                 Toast.makeText(
                     this@ScannerActivity,
-                    resources.getQuantityString(R.plurals.added, profiles.size, profiles.size),
+                    getString(R.string.amier_added_to, profiles.size, groupName),
                     Toast.LENGTH_SHORT,
                 ).show()
                 finish()
