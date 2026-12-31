@@ -2015,4 +2015,5 @@
     <string name="amier_layout_dense_desc">4 across: name, protocol and ping</string>
     <string name="amier_layout_mini">Mini</string>
     <string name="amier_layout_mini_desc">5 across, the smallest text</string>
+    <string name="amier_needs_plugin">Needs plugin</string>
 </resources>

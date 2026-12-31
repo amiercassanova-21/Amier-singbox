@@ -1869,4 +1869,5 @@
     <string name="amier_layout_dense_desc">4 ke samping: nama, protokol, dan ping</string>
     <string name="amier_layout_mini">Mini</string>
     <string name="amier_layout_mini_desc">5 ke samping, tulisan paling kecil</string>
+    <string name="amier_needs_plugin">Butuh plugin</string>
 </resources>

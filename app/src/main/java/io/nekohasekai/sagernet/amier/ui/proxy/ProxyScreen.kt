@@ -78,6 +78,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -96,6 +97,7 @@ import io.nekohasekai.sagernet.amier.lock.LockedLink
 import io.nekohasekai.sagernet.amier.proxy.AccountLayout
 import io.nekohasekai.sagernet.amier.proxy.AmierAutoGroup
 import io.nekohasekai.sagernet.amier.proxy.PingGrade
+import io.nekohasekai.sagernet.amier.proxy.PluginNeed
 import io.nekohasekai.sagernet.amier.proxy.ProfileTestMode
 import io.nekohasekai.sagernet.amier.proxy.SelectMode
 import io.nekohasekai.sagernet.amier.proxy.pingBarTop
@@ -133,6 +135,12 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+
+/** Akun yang butuh plugin yang belum terpasang; mode otomatis melewatinya. */
+private fun missingPlugins(list: List<ProxyEntity>): Set<Long> {
+    val plugins = PluginNeed.Checker()
+    return list.filterNot(plugins::ready).mapTo(HashSet()) { it.id }
+}
 
 private fun sortByOrder(list: List<ProxyEntity>, order: Int, histories: Map<Long, String>): List<ProxyEntity> = when (order) {
     GroupOrder.BY_NAME -> list.sortedBy { it.displayName().lowercase() }
@@ -176,6 +184,7 @@ fun ProxyScreen(
     var qrData by remember { mutableStateOf<Pair<String, String>?>(null) }
     var deleteTarget by remember { mutableStateOf<ProxyEntity?>(null) }
     var lockedIds by remember { mutableStateOf<Set<Long>>(emptySet()) }
+    var pluginMissing by remember { mutableStateOf<Set<Long>>(emptySet()) }
     var pingRows by remember { mutableStateOf<Map<Long, PingRow>>(emptyMap()) }
     var activeIds by remember { mutableStateOf<Set<Long>>(emptySet()) }
 
@@ -215,7 +224,7 @@ fun ProxyScreen(
                 if (m != SelectMode.MANUAL) {
                     withContext(NonCancellable) { AmierAutoGroup.apply(m, f, items.map { it.id }) }
                 }
-                listOf(all, items, f, m, AmierLock.lockedIds())
+                listOf(all, items, f, m, AmierLock.lockedIds(), missingPlugins(items))
             }
             @Suppress("UNCHECKED_CAST")
             groups = result[0] as List<ProxyGroup>
@@ -225,6 +234,8 @@ fun ProxyScreen(
             mode = result[3] as SelectMode
             @Suppress("UNCHECKED_CAST")
             lockedIds = result[4] as Set<Long>
+            @Suppress("UNCHECKED_CAST")
+            pluginMissing = result[5] as Set<Long>
             if (fixedFilter != filter) {
                 filter = fixedFilter
                 DataStore.amierProfileFilter = fixedFilter
@@ -334,6 +345,9 @@ fun ProxyScreen(
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(mode, testing) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            // Plugin bisa baru dipasang di luar aplikasi.
+            val current = profiles
+            pluginMissing = withContext(Dispatchers.IO) { missingPlugins(current) }
             while (true) {
                 pingRows = withContext(Dispatchers.IO) { SagerDatabase.pingRowDao.all().associateBy { it.profileId } }
                 activeIds = if (mode != SelectMode.MANUAL && DataStore.serviceState.connected) AutoPick.activeIds(DataStore.amierAutoActive) else emptySet()
@@ -594,6 +608,7 @@ fun ProxyScreen(
                 ping = shownPing(entity.status, entity.ping, pingRows[entity.id]?.history.orEmpty(), historyAtTest[entity.id]),
                 pings = recentPings(AutoPick.startHistory(pingRows[entity.id]?.history, if (entity.status == 1) entity.ping else null), PING_BARS),
                 locked = entity.id in lockedIds,
+                needsPlugin = entity.id in pluginMissing,
                 subtitle = if (blurAddress) groupNames[entity.groupId].orEmpty() else entity.displayAddress(),
                 onSelect = { select(entity) },
                 onEdit = { context.startActivity(entity.settingIntent(context, false)) },
@@ -863,6 +878,7 @@ private fun AccountCard(
     ping: Int?,
     pings: List<Int>,
     locked: Boolean,
+    needsPlugin: Boolean,
     subtitle: String,
     onSelect: () -> Unit,
     onEdit: () -> Unit,
@@ -879,10 +895,10 @@ private fun AccountCard(
             .fillMaxWidth()
             .raisedClick(outline = palette.accent.takeIf { selected }, onLongClick = { menu = true }, onClick = onSelect)
         when (layout) {
-            AccountLayout.LIST -> ListBody(card, entity, selected, ping, pings, locked, subtitle)
-            AccountLayout.CARD -> CardBody(card, entity, selected, label, ping, pings, locked, subtitle)
-            AccountLayout.COMPACT -> CompactBody(card, entity, ping, pings, locked)
-            AccountLayout.DENSE, AccountLayout.MINI -> SmallBody(card, entity, ping, locked, nameLines, mini = layout == AccountLayout.MINI)
+            AccountLayout.LIST -> ListBody(card, entity, selected, ping, pings, locked, needsPlugin, subtitle)
+            AccountLayout.CARD -> CardBody(card, entity, selected, label, ping, pings, locked, needsPlugin, subtitle)
+            AccountLayout.COMPACT -> CompactBody(card, entity, ping, pings, locked, needsPlugin)
+            AccountLayout.DENSE, AccountLayout.MINI -> SmallBody(card, entity, ping, locked, needsPlugin, nameLines, mini = layout == AccountLayout.MINI)
         }
         DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
             MenuItem(stringResource(R.string.select_profile)) { menu = false; onSelect() }
@@ -904,6 +920,25 @@ private fun AccountCard(
 @Composable
 private fun LockIcon() {
     Icon(Icons.Rounded.Lock, stringResource(R.string.amier_locked), tint = LocalAmierPalette.current.warning, modifier = Modifier.size(14.dp))
+}
+
+/** Baris jenis akun; diganti peringatan bila pluginnya belum ada. */
+@Composable
+private fun TypeText(entity: ProxyEntity, needsPlugin: Boolean, detail: String?, style: TextStyle, modifier: Modifier = Modifier) {
+    val palette = LocalAmierPalette.current
+    val type = entity.displayType()
+    Text(
+        when {
+            !needsPlugin -> if (detail == null) type else "$type · $detail"
+            detail == null -> stringResource(R.string.amier_needs_plugin)
+            else -> "$type · ${stringResource(R.string.amier_needs_plugin)}"
+        },
+        color = if (needsPlugin) palette.warning else palette.muted,
+        style = style,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        modifier = modifier,
+    )
 }
 
 @Composable
@@ -949,7 +984,7 @@ private fun PingText(ping: Int?, unit: Boolean, modifier: Modifier = Modifier) {
 
 /** Daftar: satu akun per baris, alamat paling lengkap. */
 @Composable
-private fun ListBody(modifier: Modifier, entity: ProxyEntity, selected: Boolean, ping: Int?, pings: List<Int>, locked: Boolean, subtitle: String) {
+private fun ListBody(modifier: Modifier, entity: ProxyEntity, selected: Boolean, ping: Int?, pings: List<Int>, locked: Boolean, needsPlugin: Boolean, subtitle: String) {
     val palette = LocalAmierPalette.current
     Row(modifier.padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
@@ -964,13 +999,7 @@ private fun ListBody(modifier: Modifier, entity: ProxyEntity, selected: Boolean,
                     Box(Modifier.size(7.dp).clip(CircleShape).background(palette.accent))
                 }
             }
-            Text(
-                "${entity.displayType()} · $subtitle",
-                color = palette.muted,
-                style = MaterialTheme.typography.labelMedium,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+            TypeText(entity, needsPlugin, subtitle, MaterialTheme.typography.labelMedium)
         }
         Spacer(Modifier.width(10.dp))
         PingBars(pings, modifier = Modifier.width(72.dp))
@@ -980,7 +1009,7 @@ private fun ListBody(modifier: Modifier, entity: ProxyEntity, selected: Boolean,
 
 /** Kartu: dua ke samping. */
 @Composable
-private fun CardBody(modifier: Modifier, entity: ProxyEntity, selected: Boolean, label: PingLabel, ping: Int?, pings: List<Int>, locked: Boolean, subtitle: String) {
+private fun CardBody(modifier: Modifier, entity: ProxyEntity, selected: Boolean, label: PingLabel, ping: Int?, pings: List<Int>, locked: Boolean, needsPlugin: Boolean, subtitle: String) {
     val palette = LocalAmierPalette.current
     Column(modifier.padding(12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1000,13 +1029,7 @@ private fun CardBody(modifier: Modifier, entity: ProxyEntity, selected: Boolean,
             if (selected) Box(Modifier.size(7.dp).clip(CircleShape).background(palette.accent))
         }
         Spacer(Modifier.height(2.dp))
-        Text(
-            "${entity.displayType()} · $subtitle",
-            color = palette.muted,
-            style = MaterialTheme.typography.labelMedium,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
+        TypeText(entity, needsPlugin, subtitle, MaterialTheme.typography.labelMedium)
         Spacer(Modifier.height(6.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             val labelText = when (label) {
@@ -1040,18 +1063,11 @@ private fun CardBody(modifier: Modifier, entity: ProxyEntity, selected: Boolean,
 
 /** Ringkas: tiga ke samping, tanpa alamat. */
 @Composable
-private fun CompactBody(modifier: Modifier, entity: ProxyEntity, ping: Int?, pings: List<Int>, locked: Boolean) {
+private fun CompactBody(modifier: Modifier, entity: ProxyEntity, ping: Int?, pings: List<Int>, locked: Boolean, needsPlugin: Boolean) {
     Column(modifier.padding(9.dp)) {
         AccountName(entity)
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                entity.displayType(),
-                color = LocalAmierPalette.current.muted,
-                style = MaterialTheme.typography.labelSmall,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f),
-            )
+            TypeText(entity, needsPlugin, null, MaterialTheme.typography.labelSmall, Modifier.weight(1f))
             if (locked) LockIcon()
             Spacer(Modifier.width(4.dp))
             PingText(ping, unit = false)
@@ -1063,7 +1079,7 @@ private fun CompactBody(modifier: Modifier, entity: ProxyEntity, ping: Int?, pin
 
 /** Padat (empat) dan Mini (lima ke samping): nama, protokol, dan ping saja. */
 @Composable
-private fun SmallBody(modifier: Modifier, entity: ProxyEntity, ping: Int?, locked: Boolean, nameLines: Int, mini: Boolean) {
+private fun SmallBody(modifier: Modifier, entity: ProxyEntity, ping: Int?, locked: Boolean, needsPlugin: Boolean, nameLines: Int, mini: Boolean) {
     val palette = LocalAmierPalette.current
     val align = if (mini) TextAlign.Center else TextAlign.Start
     Column(
@@ -1080,13 +1096,7 @@ private fun SmallBody(modifier: Modifier, entity: ProxyEntity, ping: Int?, locke
             overflow = TextOverflow.Ellipsis,
             textAlign = align,
         )
-        Text(
-            entity.displayType(),
-            color = palette.muted,
-            style = MaterialTheme.typography.labelSmall,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
+        TypeText(entity, needsPlugin, null, MaterialTheme.typography.labelSmall)
         Row(verticalAlignment = Alignment.CenterVertically) {
             PingText(ping, unit = !mini)
             if (locked) {
