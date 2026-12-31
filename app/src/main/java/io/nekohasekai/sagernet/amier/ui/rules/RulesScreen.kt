@@ -87,6 +87,7 @@ fun RulesScreen(onShowMessage: (String) -> Unit, onOpenApps: () -> Unit, onOpenC
     var state by remember { mutableStateOf<AmierRules.State?>(null) }
     var directApps by remember { mutableIntStateOf(0) }
     var showSites by remember { mutableStateOf(false) }
+    val sites = state?.sites.orEmpty()
 
     LaunchedEffect(Unit) {
         // Dimuat lagi sepulang dari Aplikasi VPN atau Aturan khusus.
@@ -161,7 +162,6 @@ fun RulesScreen(onShowMessage: (String) -> Unit, onOpenApps: () -> Unit, onOpenC
             Text(stringResource(R.string.amier_rules_quota_note), color = palette.text, style = MaterialTheme.typography.bodySmall)
         }
         Spacer(Modifier.height(12.dp))
-        val sites = state?.sites.orEmpty()
         RaisedGroup {
             NavRow(Icons.Rounded.Apps, stringResource(R.string.amier_rules_apps), stringResource(R.string.amier_rules_apps_desc), directApps, onClick = onOpenApps)
             HorizontalDivider(color = palette.border)

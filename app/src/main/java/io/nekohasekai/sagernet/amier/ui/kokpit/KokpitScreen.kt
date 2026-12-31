@@ -295,9 +295,9 @@ private fun TowerView(tower: Tower, selected: Boolean, modifier: Modifier, onCli
 private fun DrawScope.prism(x: Float, base: Float, w: Float, k: Float, h: Float, color: Color) {
     val top = base - h
     val dark = Color(0xFF0D1120)
-    fun face(vararg p: Offset) = Path().apply {
-        moveTo(p[0].x, p[0].y)
-        p.drop(1).forEach { lineTo(it.x, it.y) }
+    fun face(a: Offset, b: Offset, c: Offset, d: Offset) = Path().apply {
+        moveTo(a.x, a.y)
+        listOf(b, c, d).forEach { lineTo(it.x, it.y) }
         close()
     }
     fun shade(a: Color, b: Color) = Brush.verticalGradient(listOf(a, b), top, base + k)
