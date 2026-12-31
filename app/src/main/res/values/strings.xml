@@ -19,7 +19,6 @@
     <string name="quick_toggle">Connect/Disconnect</string>
     <string name="tile_title">Switcher</string>
     <string name="menu_traffic">Traffic</string>
-    <string name="menu_dashboard">sing-box Dashboard</string>
     <!-- externel -->
     <string name="action_copy">Copy</string>
     <string name="action_open">Open</string>
@@ -565,10 +564,7 @@
     <string name="custom_config_json">Custom config JSON</string>
     <string name="is_outbound_only">The JSON set is outbound</string>
     <string name="save">Save</string>
-    <string name="set_panel_url">Set panel URL</string>
-    <string name="enable_clash_api">Enable Clash API</string>
     <string name="log_level">Log Level</string>
-    <string name="enable_clash_api_summary">Provide clash api and yacd dashboard at 127.0.0.1:9090</string>
     <string name="xtls_flow">Flow (VLESS Sub-protocol)</string>
     <string name="ads">Ads</string>
     <string name="bypass_lan_in_core">Bypass LAN in Core</string>
@@ -884,12 +880,6 @@
     <string name="core_tls_fragment_packet">Packet fragmentation</string>
     <string name="advanced_core_cache">Cache rule-sets and FakeIP</string>
     <string name="advanced_core_cache_help">Persist remote rule-sets and FakeIP cache across restarts</string>
-    <string name="dashboard_not_connected">VPN is not connected</string>
-    <string name="dashboard_not_connected_sum">Connect your VPN with Clash API enabled to open the MetaCubeXD dashboard.</string>
-    <string name="dashboard_load_failed">Could not load dashboard</string>
-    <string name="dashboard_retry">Retry</string>
-    <string name="webview_cleanup">Clear WebView data</string>
-    <string name="webview_cleanup_confirmation">Clear cached dashboard data, cookies, and storage?</string>
 
     <!-- Protocols & Settings ported from husi-dev -->
     <string name="action_direct" translatable="false">Direct</string>
@@ -1256,7 +1246,7 @@
     <string name="pref_help_route_ruleset">Match sing-box rule-set tags (e.g. geosite-cn, geoip-cn).</string>
     <string name="pref_help_route_ssid">Match when connected to specific Wi-Fi network names (SSIDs).</string>
     <string name="pref_help_route_bssid">Match when connected to specific Wi-Fi access point MAC addresses (BSSIDs).</string>
-    <string name="pref_help_route_clash_mode">Match only when Clash API is set to this mode (e.g. rule, global, direct).</string>
+    <string name="pref_help_route_clash_mode">Match only when the Clash mode is this value (e.g. rule, global, direct).</string>
     <string name="pref_help_route_client_type">Match specific client types detected by traffic sniffing.</string>
     <string name="pref_help_route_network_type">Match active network interface type (e.g. wifi, cellular, ethernet).</string>
     <string name="pref_help_route_network_interface_address">Match local network interface IP/CIDR addresses.</string>
@@ -1391,7 +1381,6 @@
 
     <string name="pref_help_assets_download_url">Download a custom GeoIP, GeoSite, or sing-box rule-set (.srs) file from a remote URL.</string>
     <string name="pref_help_subscription_device_header">Custom device HTTP header value sent to the provider when updating this subscription.</string>
-    <string name="pref_help_panel_url">Dashboard URL for the Clash API web panel (default http://127.0.0.1:9090/ui).</string>
     <string name="pref_sum_endpoint_on_demand">Start this endpoint lazily only when matching traffic arrives.</string>
     <string name="pref_help_hysteria_realm">Configure Hysteria2 Realm coordination server, token, realm ID, and STUN servers (comma or line separated) for NAT traversal.</string>
     <string name="pref_help_ssh_algorithms">Optional comma- or newline-separated SSH cipher, MAC, or key-exchange (KEX) algorithms to override defaults.</string>
@@ -1709,8 +1698,6 @@
     <string name="amier_mode_manual">Manual</string>
     <string name="amier_apps_vpn">VPN apps</string>
     <string name="amier_apps_vpn_desc">Pick apps that use VPN</string>
-    <string name="amier_metacubexd">MetaCubeXD</string>
-    <string name="amier_metacubexd_desc">Monitor connections &amp; traffic</string>
     <string name="amier_cellular_desc">Signal info &amp; network type</string>
     <string name="amier_quota_channel">Data quota</string>
     <string name="amier_quota_kind_daily">daily</string>
@@ -1814,8 +1801,6 @@
     <string name="amier_dns_info_custom">Enter your own DNS address, for experienced users.</string>
     <string name="amier_dns_custom_hint">https://…/dns-query</string>
     <string name="amier_apps_vpn_settings_desc">Choose which apps use the VPN</string>
-    <string name="amier_clash_api">MetaCubeXD dashboard</string>
-    <string name="amier_clash_api_desc">Turns on Clash API so the dashboard works</string>
     <string name="amier_auto_update">Check for updates automatically</string>
     <string name="amier_auto_update_desc">Show a dialog when a new release is out</string>
     <string name="amier_about_update">About &amp; updates</string>
@@ -1853,7 +1838,6 @@
     <string name="amier_locked">Locked</string>
     <string name="amier_locked_copy">Copy locked link</string>
     <string name="amier_locked_unavailable">This build does not support locked configs</string>
-    <string name="amier_open_dashboard">Open dashboard</string>
     <string name="amier_locked_no_edit">Locked configs cannot be edited</string>
     <string name="amier_back">Back</string>
     <string name="amier_stable_settings">Best Ping &amp; Stable Ping</string>
@@ -1883,7 +1867,6 @@
     <string name="amier_host_to_ip_desc">Turn host names into IP addresses</string>
     <string name="amier_quota_reset">Quota &amp; reset</string>
     <string name="amier_quota_reset_desc">Set daily &amp; monthly reset</string>
-    <string name="amier_dashboard_desc">Monitor connections (MetaCubeXD)</string>
     <string name="amier_section_network">Network</string>
     <string name="amier_section_backup">Backup</string>
     <string name="amier_backup_groups_desc">Accounts &amp; groups to a file</string>
@@ -1907,9 +1890,7 @@
     <string name="amier_log_desc">Read the core log</string>
     <string name="amier_about_desc">Version, licenses &amp; updates</string>
     <string name="amier_coming_soon">Coming in the next update</string>
-    <string name="amier_dashboard_needs_api">Turn on Clash API in Settings first</string>
     <string name="amier_webdav_http_refused">This server uses http://, so your password and servers would be sent unencrypted. Use https:// instead.</string>
-    <string name="amier_clash_secret">Secret for other panels: %1$s</string>
     <string name="amier_ping_stable">Stable</string>
     <string name="amier_ping_fair">Fair</string>
     <string name="amier_ping_shaky">Shaky</string>

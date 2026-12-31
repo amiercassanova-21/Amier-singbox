@@ -243,18 +243,7 @@ fun buildConfig(
                     cache_file = CacheFile().apply {
                         enabled = true
                         path = "../cache/cache.db"
-                        // if (DataStore.enableClashAPI) {
                         store_fakeip = true
-                        // }
-                    }
-                }
-
-                if (DataStore.enableClashAPI) {
-                    clash_api = ClashAPIOptions().apply {
-                        external_controller = "127.0.0.1:9090"
-                        if (!forExport) secret = DataStore.clashSecret
-                        external_ui = "../files/metacubexd"
-                        external_ui_download_url = "https://github.com/MetaCubeX/metacubexd/archive/refs/heads/gh-pages.zip"
                     }
                 }
             }

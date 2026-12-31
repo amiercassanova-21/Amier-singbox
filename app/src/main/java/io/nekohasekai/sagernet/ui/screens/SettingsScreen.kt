@@ -32,8 +32,6 @@ import androidx.compose.material.icons.rounded.CallSplit
 import androidx.compose.material.icons.rounded.CleaningServices
 import androidx.compose.material.icons.rounded.Cloud
 import androidx.compose.material.icons.rounded.CloudQueue
-import androidx.compose.material.icons.rounded.Construction
-import androidx.compose.material.icons.rounded.Dashboard
 import androidx.compose.material.icons.rounded.DataUsage
 import androidx.compose.material.icons.rounded.Dns
 import androidx.compose.material.icons.rounded.DoNotDisturbOn
@@ -144,12 +142,9 @@ import androidx.compose.material.icons.rounded.Notifications
 
 @Composable
 fun SettingsScreen(
-    clashApiEnabled: Boolean,
     onOpenTools: () -> Unit,
     onOpenLogcat: () -> Unit,
-    onOpenDashboard: () -> Unit,
     onOpenAbout: () -> Unit,
-    onClashApiChanged: (Boolean) -> Unit,
     onHideFromRecentAppsChanged: (Boolean) -> Unit,
     onShowMessage: (String, String?, (() -> Unit)?) -> Unit,
 ) {
@@ -221,11 +216,6 @@ fun SettingsScreen(
                     }
                     IconButton(onClick = hapticClick(block = onOpenLogcat), shapes = IconButtonDefaults.shapes()) {
                         Icon(Icons.Rounded.Terminal, contentDescription = stringResource(R.string.menu_log))
-                    }
-                    if (clashApiEnabled) {
-                        IconButton(onClick = hapticClick(block = onOpenDashboard), shapes = IconButtonDefaults.shapes()) {
-                            Icon(Icons.Rounded.Dashboard, contentDescription = stringResource(R.string.menu_dashboard))
-                        }
                     }
                     IconButton(onClick = hapticClick(block = onOpenAbout), shapes = IconButtonDefaults.shapes()) {
                         Icon(Icons.Rounded.Info, contentDescription = stringResource(R.string.menu_about))
@@ -1082,18 +1072,6 @@ fun SettingsScreen(
                                         putExtra("useConfigStore", true)
                                     },
                                 )
-                            },
-                        )
-                        StoreSwitchPref(
-                            store = store,
-                            key = Key.ENABLE_CLASH_API,
-                            titleRes = R.string.enable_clash_api,
-                            summaryRes = R.string.enable_clash_api_summary,
-                            icon = Icons.Rounded.Construction,
-                            onChanged = {
-                                onClashApiChanged(it)
-                                notifyNeedReload()
-                                true
                             },
                         )
                         StoreSwitchPref(

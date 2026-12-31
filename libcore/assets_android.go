@@ -26,7 +26,6 @@ func extractAssets() {
 
 	extract(geoipAsset)
 	extract(geositeAsset)
-	extract(metacubexdDstFolder)
 }
 
 func hasSrsWithPrefix(geoDir string, prefix string) bool {
@@ -55,7 +54,6 @@ func removeSrsWithPrefix(geoDir string, prefix string) {
 }
 
 func extractAssetName(name string, useOfficialAssets bool) error {
-	replaceable := true
 	isSrsPack := false
 
 	var version string
@@ -69,19 +67,10 @@ func extractAssetName(name string, useOfficialAssets bool) error {
 		version = geositeVersion
 		apkPrefix = apkAssetPrefixSingBox
 		isSrsPack = true
-	case metacubexdDstFolder:
-		version = metacubexdVersion
-		replaceable = false
 	}
 
-	var dir string
-	if !replaceable {
-		dir = internalAssetsPath
-	} else {
-		dir = externalAssetsPath
-	}
+	dir := externalAssetsPath
 	dstName := dir + name
-	tmpDstName := dstName + ".tmp"
 	geoDir := filepath.Join(externalAssetsPath, geoDirName)
 
 	var localVersion string
@@ -115,7 +104,7 @@ func extractAssetName(name string, useOfficialAssets bool) error {
 
 	if !exists {
 		doExtract = true
-	} else if useOfficialAssets || !replaceable {
+	} else if useOfficialAssets {
 		b, err := os.ReadFile(dir + version)
 		if err != nil {
 			doExtract = true
@@ -136,19 +125,6 @@ func extractAssetName(name string, useOfficialAssets bool) error {
 		return nil
 	}
 
-	extractTarGz := func(f asset.File, outDir string) error {
-		tmpTarGzName := tmpDstName + ".tgz"
-		err := extractAsset(f, tmpTarGzName)
-		if err == nil {
-			err = UntarGz(tmpTarGzName, outDir)
-			os.Remove(tmpTarGzName)
-		}
-		if err != nil {
-			return fmt.Errorf("extract tgz: %v", err)
-		}
-		return nil
-	}
-
 	if isSrsPack {
 		f, err := asset.Open(apkPrefix + name + ".tgz")
 		if err != nil {
@@ -166,20 +142,6 @@ func extractAssetName(name string, useOfficialAssets bool) error {
 		}
 		// Clean up obsolete .db file if present
 		_ = os.Remove(filepath.Join(externalAssetsPath, name+".db"))
-	} else if f, err := asset.Open("metacubexd.tgz"); err == nil {
-		_ = os.RemoveAll(tmpDstName)
-		if err := os.MkdirAll(tmpDstName, 0o755); err != nil {
-			return fmt.Errorf("mkdir metacubexd temp dir: %v", err)
-		}
-		if err := extractTarGz(f, tmpDstName); err != nil {
-			_ = os.RemoveAll(tmpDstName)
-			return err
-		}
-		_ = os.RemoveAll(dstName)
-		if err := os.Rename(tmpDstName, dstName); err != nil {
-			_ = os.RemoveAll(tmpDstName)
-			return fmt.Errorf("commit metacubexd: %v", err)
-		}
 	}
 
 	o, err := os.Create(dir + version)

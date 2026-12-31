@@ -17,7 +17,6 @@
     <string name="quick_toggle">Sambung/Putus</string>
     <string name="tile_title">Pengalih</string>
     <string name="menu_traffic">Trafik</string>
-    <string name="menu_dashboard">Dasbor sing-box</string>
     <string name="action_copy">Salin</string>
     <string name="action_open">Buka</string>
     <string name="group_name">Nama grup</string>
@@ -461,10 +460,7 @@
     <string name="custom_config_json">JSON konfigurasi kustom</string>
     <string name="is_outbound_only">JSON ini hanya outbound</string>
     <string name="save">Simpan</string>
-    <string name="set_panel_url">Atur URL panel</string>
-    <string name="enable_clash_api">Aktifkan Clash API</string>
     <string name="log_level">Level Log</string>
-    <string name="enable_clash_api_summary">Sediakan Clash API dan dasbor yacd di 127.0.0.1:9090</string>
     <string name="xtls_flow">Flow (Sub-protokol VLESS)</string>
     <string name="ads">Iklan</string>
     <string name="bypass_lan_in_core">Bypass LAN di Core</string>
@@ -764,12 +760,6 @@
     <string name="core_tls_fragment_packet">Fragmentasi paket</string>
     <string name="advanced_core_cache">Simpan cache Rule-set dan FakeIP</string>
     <string name="advanced_core_cache_help">Pertahankan cache Rule-set jarak jauh dan FakeIP meski aplikasi dimulai ulang</string>
-    <string name="dashboard_not_connected">VPN belum terhubung</string>
-    <string name="dashboard_not_connected_sum">Hubungkan VPN dengan Clash API aktif untuk membuka dashboard MetaCubeXD.</string>
-    <string name="dashboard_load_failed">Gagal memuat dashboard</string>
-    <string name="dashboard_retry">Coba lagi</string>
-    <string name="webview_cleanup">Hapus data WebView</string>
-    <string name="webview_cleanup_confirmation">Hapus cache dashboard, cookie, dan penyimpanan?</string>
     <string name="network_strategy">Strategi Jaringan</string>
     <string name="network_preferred_interfaces">Antarmuka Jaringan Prioritas</string>
     <string name="network_preferred_interfaces_help">Jenis antarmuka dipisah koma atau baris baru, mis. wifi, cellular, ethernet. Kosongkan untuk menonaktifkan.</string>
@@ -1113,7 +1103,7 @@
     <string name="pref_help_route_ruleset">Cocokkan tag Rule-set sing-box (mis. geosite-cn, geoip-cn).</string>
     <string name="pref_help_route_ssid">Cocokkan saat terhubung ke nama jaringan Wi-Fi (SSID) tertentu.</string>
     <string name="pref_help_route_bssid">Cocokkan saat terhubung ke alamat MAC access point Wi-Fi (BSSID) tertentu.</string>
-    <string name="pref_help_route_clash_mode">Cocokkan hanya saat mode Clash API disetel ke nilai ini (mis. rule, global, direct).</string>
+    <string name="pref_help_route_clash_mode">Cocokkan hanya saat mode Clash bernilai ini (mis. rule, global, direct).</string>
     <string name="pref_help_route_client_type">Cocokkan tipe klien tertentu yang terdeteksi dari sniffing trafik.</string>
     <string name="pref_help_route_network_type">Cocokkan tipe antarmuka jaringan aktif (mis. wifi, cellular, ethernet).</string>
     <string name="pref_help_route_network_interface_address">Cocokkan alamat IP/CIDR antarmuka jaringan lokal.</string>
@@ -1246,7 +1236,6 @@
     <string name="pref_help_log_buf_size">Ukuran ring buffer dalam kilobyte yang disediakan di memori untuk output log core.</string>
     <string name="pref_help_assets_download_url">Unduh file GeoIP, GeoSite, atau Rule-set sing-box (.srs) kustom dari URL.</string>
     <string name="pref_help_subscription_device_header">Nilai header HTTP perangkat kustom yang dikirim ke penyedia saat memperbarui langganan ini.</string>
-    <string name="pref_help_panel_url">URL dasbor untuk panel web Clash API (bawaan http://127.0.0.1:9090/ui).</string>
     <string name="pref_sum_endpoint_on_demand">Jalankan endpoint ini hanya saat ada trafik yang cocok.</string>
     <string name="pref_help_hysteria_realm">Atur server koordinasi Hysteria2 Realm, token, ID realm, dan server STUN (pisahkan koma/baris) untuk NAT traversal.</string>
     <string name="pref_help_ssh_algorithms">Algoritma cipher, MAC, atau key-exchange (KEX) SSH opsional (pisahkan koma/baris) untuk mengganti bawaan.</string>
@@ -1557,8 +1546,6 @@
     <string name="amier_mode_manual">Manual</string>
     <string name="amier_apps_vpn">Aplikasi VPN</string>
     <string name="amier_apps_vpn_desc">Pilih aplikasi lewat VPN</string>
-    <string name="amier_metacubexd">MetaCubeXD</string>
-    <string name="amier_metacubexd_desc">Pantau koneksi &amp; trafik</string>
     <string name="amier_cellular_desc">Info sinyal &amp; tipe jaringan</string>
     <string name="amier_quota_channel">Kuota data</string>
     <string name="amier_quota_kind_daily">harian</string>
@@ -1662,8 +1649,6 @@
     <string name="amier_dns_info_custom">Isi alamat DNS sendiri, untuk yang sudah paham.</string>
     <string name="amier_dns_custom_hint">https://…/dns-query</string>
     <string name="amier_apps_vpn_settings_desc">Pilih aplikasi yang lewat VPN</string>
-    <string name="amier_clash_api">Dasbor MetaCubeXD</string>
-    <string name="amier_clash_api_desc">Menyalakan Clash API agar dasbor bisa dibuka</string>
     <string name="amier_auto_update">Cek pembaruan otomatis</string>
     <string name="amier_auto_update_desc">Tampilkan dialog saat ada rilis baru</string>
     <string name="amier_about_update">Tentang &amp; pembaruan</string>
@@ -1701,7 +1686,6 @@
     <string name="amier_locked">Terkunci</string>
     <string name="amier_locked_copy">Salin link terkunci</string>
     <string name="amier_locked_unavailable">Build ini tidak mendukung config terkunci</string>
-    <string name="amier_open_dashboard">Buka dasbor</string>
     <string name="amier_locked_no_edit">Config terkunci tidak bisa diedit</string>
     <string name="amier_back">Kembali</string>
     <string name="amier_stable_settings">Best Ping &amp; Ping Stabil</string>
@@ -1731,7 +1715,6 @@
     <string name="amier_host_to_ip_desc">Ubah nama host jadi alamat IP</string>
     <string name="amier_quota_reset">Kuota &amp; reset</string>
     <string name="amier_quota_reset_desc">Atur reset harian &amp; bulanan</string>
-    <string name="amier_dashboard_desc">Pantau koneksi (MetaCubeXD)</string>
     <string name="amier_section_network">Jaringan</string>
     <string name="amier_section_backup">Cadangkan</string>
     <string name="amier_backup_groups_desc">Akun &amp; grup ke file</string>
@@ -1755,9 +1738,7 @@
     <string name="amier_log_desc">Baca log mesin</string>
     <string name="amier_about_desc">Versi, lisensi &amp; pembaruan</string>
     <string name="amier_coming_soon">Hadir di pembaruan berikutnya</string>
-    <string name="amier_dashboard_needs_api">Aktifkan Clash API di Pengaturan dulu</string>
     <string name="amier_webdav_http_refused">Server ini memakai http://, jadi kata sandi dan data server terkirim tanpa enkripsi. Pakai https://.</string>
-    <string name="amier_clash_secret">Kunci (secret) untuk panel lain: %1$s</string>
     <string name="amier_ping_stable">Stabil</string>
     <string name="amier_ping_fair">Cukup</string>
     <string name="amier_ping_shaky">Goyang</string>

@@ -22,7 +22,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
-import androidx.compose.material.icons.rounded.Dashboard
 import androidx.compose.material.icons.rounded.SignalCellularAlt
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -76,7 +75,6 @@ data class HomeUiState(
 @Composable
 fun HomeScreen(
     state: HomeUiState,
-    onDashboard: () -> Unit,
     onCellular: () -> Unit,
     onOpenQuota: () -> Unit = {},
     onModeClick: () -> Unit = {},
@@ -111,13 +109,6 @@ fun HomeScreen(
             InfoTile(stringResource(R.string.amier_profile), state.profileLabel, Modifier.weight(1f), onProfileClick)
         }
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Shortcut(
-                Icons.Rounded.Dashboard,
-                stringResource(R.string.amier_metacubexd),
-                stringResource(R.string.amier_metacubexd_desc),
-                Modifier.weight(1f),
-                onDashboard,
-            )
             Shortcut(
                 Icons.Rounded.SignalCellularAlt,
                 stringResource(R.string.cellular_network_title),

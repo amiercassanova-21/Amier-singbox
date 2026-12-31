@@ -36,7 +36,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AccountTree
 import androidx.compose.material.icons.rounded.Build
 import androidx.compose.material.icons.rounded.CloudDownload
-import androidx.compose.material.icons.rounded.Dashboard
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Extension
 import androidx.compose.material.icons.rounded.FolderCopy
@@ -161,7 +160,6 @@ import io.nekohasekai.sagernet.ui.screens.LogcatScreen
 import io.nekohasekai.sagernet.ui.screens.RouteScreen
 import io.nekohasekai.sagernet.ui.screens.SettingsScreen
 import io.nekohasekai.sagernet.ui.screens.ToolsScreen
-import io.nekohasekai.sagernet.ui.screens.WebviewScreen
 import io.nekohasekai.sagernet.utils.AppReleaseInfo
 import io.nekohasekai.sagernet.utils.AppUpdateManager
 import io.nekohasekai.sagernet.utils.UpdateCheckResult
@@ -186,7 +184,6 @@ enum class MainDestination(
     GROUP(R.string.menu_group, Icons.Rounded.FolderCopy),
     ROUTE(R.string.menu_route, Icons.Rounded.AccountTree),
     SETTINGS(R.string.settings, Icons.Rounded.Settings),
-    TRAFFIC(R.string.menu_dashboard, Icons.Rounded.Dashboard),
     TOOLS(R.string.menu_tools, Icons.Rounded.Build),
     LOGCAT(R.string.menu_log, Icons.Rounded.Terminal),
     ABOUT(R.string.menu_about, Icons.Rounded.Info),
@@ -241,7 +238,6 @@ class MainActivity :
             }
         }
     }
-    private val enableClashApiFlow = MutableStateFlow(DataStore.enableClashAPI)
     private val profileRefreshSignal = MutableStateFlow(0)
 
     private val pendingSubscriptionImport = MutableStateFlow<ProxyGroup?>(null)
@@ -330,7 +326,6 @@ class MainActivity :
         val serviceState by serviceStateFlow.collectAsState()
         val txRate by txRateFlow.collectAsState()
         val rxRate by rxRateFlow.collectAsState()
-        val clashApiEnabled by enableClashApiFlow.collectAsState()
         val refreshTick by profileRefreshSignal.collectAsState()
 
         val subImport by pendingSubscriptionImport.collectAsState()
@@ -609,13 +604,6 @@ class MainActivity :
                                     showIpInfo = true
                                     if (detectedIp == null) startIpDetect()
                                 },
-                                onDashboard = {
-                                    if (clashApiEnabled) {
-                                        openScreen(MainDestination.TRAFFIC)
-                                    } else {
-                                        showComposeSnackbar(getString(R.string.amier_dashboard_needs_api))
-                                    }
-                                },
                                 onCellular = { startActivity(Intent(this@MainActivity, CellularNetworkActivity::class.java)) },
                                 onOpenQuota = {
                                     openScreen(MainDestination.QUOTA)
@@ -636,11 +624,6 @@ class MainActivity :
                                     openScreen(dest)
                                 }
                                 when (entry.id) {
-                                    "menu_dashboard" -> if (clashApiEnabled) {
-                                        go(MainDestination.TRAFFIC)
-                                    } else {
-                                        showComposeSnackbar(getString(R.string.amier_dashboard_needs_api))
-                                    }
                                     "speed_test" -> startTool(SpeedTestActivity::class.java)
                                     "amier_apps_vpn" -> startTool(AppManagerActivity::class.java)
                                     "stun_test" -> startTool(StunActivity::class.java)
@@ -686,24 +669,17 @@ class MainActivity :
                             )
 
                             MainDestination.SETTINGS -> SettingsScreen(
-                                clashApiEnabled = clashApiEnabled,
                                 onOpenTools = {
                                     toolsTabFlow.value = 0
                                     openScreen(MainDestination.TOOLS)
                                 },
                                 onOpenLogcat = { openScreen(MainDestination.LOGCAT) },
-                                onOpenDashboard = { openScreen(MainDestination.TRAFFIC) },
                                 onOpenAbout = { openScreen(MainDestination.ABOUT) },
-                                onClashApiChanged = { enableClashApiFlow.value = it },
                                 onHideFromRecentAppsChanged = { applyHideFromRecentApps(it) },
                                 onShowMessage = { msg, actionLabel, onAction ->
                                     showComposeSnackbar(msg, actionLabel = actionLabel, onAction = onAction)
                                 },
                             )
-
-                            MainDestination.TRAFFIC -> CompositionLocalProvider(LocalBottomInset provides navBarInset) {
-                                WebviewScreen(onBack = backToOpener)
-                            }
 
                             MainDestination.TOOLS -> CompositionLocalProvider(LocalBottomInset provides navBarInset) {
                                 ToolsScreen(
@@ -739,9 +715,6 @@ class MainActivity :
                                     openScreen(MainDestination.SETTINGS)
                                 },
                                 onBack = { goBack() },
-                                onOpenDashboard = {
-                                    openScreen(MainDestination.TRAFFIC)
-                                },
                                 onOpenBackup = {
                                     toolsTabFlow.value = 1
                                     openScreen(MainDestination.TOOLS)
@@ -986,10 +959,6 @@ class MainActivity :
         }
     }
 
-    fun refreshNavMenu(clashApi: Boolean) {
-        enableClashApiFlow.value = clashApi
-    }
-
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         val uri = intent.data ?: return
@@ -1137,8 +1106,6 @@ class MainActivity :
     override fun onPreferenceDataStoreChanged(store: PreferenceDataStore, key: String) {
         when (key) {
             Key.SERVICE_MODE -> onBinderDied()
-
-            Key.ENABLE_CLASH_API -> enableClashApiFlow.value = DataStore.enableClashAPI
 
             Key.PROFILE_ID -> selectedProxyFlow.value = DataStore.selectedProxy
 

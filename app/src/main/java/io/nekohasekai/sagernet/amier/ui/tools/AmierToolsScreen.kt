@@ -25,7 +25,6 @@ import androidx.compose.material.icons.rounded.BarChart
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.CloudDownload
 import androidx.compose.material.icons.rounded.CloudUpload
-import androidx.compose.material.icons.rounded.Dashboard
 import androidx.compose.material.icons.rounded.FolderCopy
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Lan
@@ -68,7 +67,6 @@ private val entryUi: Map<String, EntryUi> = mapOf(
     "amier_hotspot" to EntryUi(R.string.amier_hotspot, R.string.amier_hotspot_desc, Icons.Rounded.WifiTethering),
     "amier_settings_title" to EntryUi(R.string.amier_settings_title, R.string.amier_settings_intro, Icons.Rounded.Settings),
     "amier_host_to_ip" to EntryUi(R.string.amier_host_to_ip, R.string.amier_host_to_ip_desc, Icons.Rounded.SwapHoriz),
-    "menu_dashboard" to EntryUi(R.string.menu_dashboard, R.string.amier_dashboard_desc, Icons.Rounded.Dashboard),
     "amier_quota_reset" to EntryUi(R.string.amier_quota_reset, R.string.amier_quota_reset_desc, Icons.Rounded.BarChart),
     "speed_test" to EntryUi(R.string.speed_test, R.string.speed_test_summary, Icons.Rounded.Speed),
     "amier_apps_vpn" to EntryUi(R.string.amier_apps_vpn, R.string.amier_apps_vpn_desc, Icons.Rounded.Apps),

@@ -41,7 +41,7 @@ import libcore.Libcore
 import moe.matsuri.nb4a.NativeInterface
 import moe.matsuri.nb4a.net.LocalResolverImpl
 import moe.matsuri.nb4a.utils.JavaUtil
-import moe.matsuri.nb4a.utils.cleanWebview
+import moe.matsuri.nb4a.utils.removeOldDashboard
 
 class SagerNet :
     Application(),
@@ -79,12 +79,9 @@ class SagerNet :
                 nativeInterface, nativeInterface, LocalResolverImpl,
             )
 
-            // fix multi process issue in Android 9+
-            JavaUtil.handleWebviewDir(this)
-
             runOnDefaultDispatcher {
                 PackageCache.register()
-                cleanWebview()
+                removeOldDashboard()
             }
         }
 

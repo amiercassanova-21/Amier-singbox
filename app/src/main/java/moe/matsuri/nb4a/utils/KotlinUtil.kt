@@ -5,6 +5,7 @@ import android.content.Context
 import android.graphics.drawable.Drawable
 import androidx.appcompat.content.res.AppCompatResources
 import io.nekohasekai.sagernet.SagerNet
+import io.nekohasekai.sagernet.database.DataStore
 import io.nekohasekai.sagernet.ktx.Logs
 import java.io.File
 
@@ -14,26 +15,17 @@ const val KB = 1024L
 const val MB = KB * 1024
 const val GB = MB * 1024
 
-fun SagerNet.cleanWebview() {
-    var pathToClean = "app_webview"
-    if (isBgProcess) pathToClean += "_$process"
+/** Berkas dasbor MetaCubeXD & WebView dari versi lama (sampai 0.9.14), sudah tidak dipakai. */
+fun SagerNet.removeOldDashboard() {
     try {
-        val dataDir = filesDir.parentFile!!
-        File(dataDir, "$pathToClean/BrowserMetrics").recreate(true)
-        File(dataDir, "$pathToClean/BrowserMetrics-spare.pma").recreate(false)
+        listOf("metacubexd", "metacubexd.version.txt").forEach { File(filesDir, it).deleteRecursively() }
+        filesDir.parentFile?.listFiles { f -> f.name.startsWith("app_webview") || f.name.startsWith("app_hws_webview") }
+            ?.forEach { it.deleteRecursively() }
+        val store = DataStore.configurationStore
+        listOf("enableClashAPI", "yacdURL", "amierClashSecret").filter { store.getString(it) != null || store.getBoolean(it) != null }
+            .forEach { store.remove(it) }
     } catch (e: Exception) {
         Logs.e(e)
-    }
-}
-
-fun File.recreate(dir: Boolean) {
-    if (parentFile?.isDirectory != true) return
-    if (dir && !isFile) {
-        if (exists()) deleteRecursively()
-        createNewFile()
-    } else if (!dir && !isDirectory) {
-        if (exists()) delete()
-        mkdir()
     }
 }
 

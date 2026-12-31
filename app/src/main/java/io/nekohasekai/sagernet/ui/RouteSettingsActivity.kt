@@ -409,12 +409,15 @@ class RouteSettingsActivity : ThemedActivity() {
                                     icon = Icons.Rounded.Wifi,
                                     titleRes = R.string.route_bssid,
                                 )
-                                StoreEditTextPref(
-                                    store = store,
-                                    key = Key.ROUTE_CLASH_MODE,
-                                    icon = Icons.Rounded.Tune,
-                                    titleRes = R.string.route_clash_mode,
-                                )
+                                // Mode Clash hanya bisa diganti lewat dasbor yang sudah dihapus: tampil untuk aturan lama yang memakainya.
+                                if (initialEntity.clashMode.isNotBlank()) {
+                                    StoreEditTextPref(
+                                        store = store,
+                                        key = Key.ROUTE_CLASH_MODE,
+                                        icon = Icons.Rounded.Tune,
+                                        titleRes = R.string.route_clash_mode,
+                                    )
+                                }
                                 StoreEditTextPref(
                                     store = store,
                                     key = Key.ROUTE_CLIENT_TYPE,

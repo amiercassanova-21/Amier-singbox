@@ -36,7 +36,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Apps
 import androidx.compose.material.icons.rounded.BarChart
 import androidx.compose.material.icons.rounded.ChevronRight
-import androidx.compose.material.icons.rounded.Dashboard
 import androidx.compose.material.icons.rounded.Dns
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Palette
@@ -199,14 +198,12 @@ fun AmierSettingsScreen(
     onOpenAbout: () -> Unit,
     onOpenAdvanced: () -> Unit,
     onBack: () -> Unit = {},
-    onOpenDashboard: () -> Unit = {},
     onOpenBackup: () -> Unit = {},
 ) {
     val palette = LocalAmierPalette.current
     val reloadMsg = stringResource(R.string.amier_applied_reload)
     var autoConnect by remember { mutableStateOf(DataStore.persistAcrossReboot) }
     var remoteDns by remember { mutableStateOf(DataStore.remoteDns) }
-    var clashApi by remember { mutableStateOf(DataStore.enableClashAPI) }
     var autoUpdate by remember { mutableStateOf(AppUpdateManager.autoCheckEnabled) }
     var showDns by remember { mutableStateOf(false) }
     var showStable by remember { mutableStateOf(false) }
@@ -302,20 +299,6 @@ fun AmierSettingsScreen(
                 balanceByScore = it
                 DataStore.amierBalanceByScore = it
                 if (DataStore.amierSelectMode == SelectMode.LOAD_BALANCE.ordinal) reloadIfRunning()
-            }
-            Divider()
-            SwitchRow(Icons.Rounded.Dashboard, stringResource(R.string.amier_clash_api), stringResource(R.string.amier_clash_api_desc), clashApi) {
-                clashApi = it
-                DataStore.enableClashAPI = it
-                reloadIfRunning()
-            }
-            if (clashApi) {
-                Divider()
-                NavRow(
-                    Icons.Rounded.Dashboard,
-                    stringResource(R.string.amier_open_dashboard),
-                    stringResource(R.string.amier_metacubexd_desc),
-                ) { onOpenDashboard() }
             }
             Divider()
             SwitchRow(Icons.Rounded.Wifi, stringResource(R.string.amier_wifi_pause), stringResource(R.string.amier_wifi_pause_desc), wifiPause) {
