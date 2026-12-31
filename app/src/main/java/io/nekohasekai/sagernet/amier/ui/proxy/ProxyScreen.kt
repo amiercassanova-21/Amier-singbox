@@ -352,7 +352,8 @@ fun ProxyScreen(
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
             // Plugin bisa baru dipasang di luar aplikasi.
             val current = profiles
-            pluginMissing = withContext(Dispatchers.IO) { missingPlugins(current) }
+            val missing = withContext(Dispatchers.IO) { missingPlugins(current) }
+            if (profiles === current) pluginMissing = missing
             while (true) {
                 pingRows = withContext(Dispatchers.IO) { SagerDatabase.pingRowDao.all().associateBy { it.profileId } }
                 activeIds = if (mode != SelectMode.MANUAL && DataStore.serviceState.connected) AutoPick.activeIds(DataStore.amierAutoActive) else emptySet()

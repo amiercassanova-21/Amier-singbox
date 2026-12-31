@@ -95,7 +95,11 @@ object RawUpdater : GroupUpdater() {
         } else {
             val fetched = links.map { link ->
                 try {
-                    fetchLink(subscription, link).also { saveLastContent(link, it) }
+                    fetchLink(subscription, link).also {
+                        // Server hidup tetapi tidak mengirim akun, misalnya langganan habis.
+                        if (it.proxies.isEmpty()) error(app.getString(R.string.no_proxies_found))
+                        saveLastContent(link, it)
+                    }
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
@@ -167,9 +171,11 @@ object RawUpdater : GroupUpdater() {
 
         Logs.d("Unique profiles: ${nameMap.size}")
 
-        val matched = SubLinks.match(exists.map { it.displayName() }, proxies.map { it.displayName() }) { old, new ->
-            sameServer(exists[old].requireBean(), proxies[new])
-        }
+        val matched = SubLinks.match(
+            exists.map { SubLinks.Account(it.displayName(), contentKey(it.requireBean())) },
+            proxies.map { SubLinks.Account(it.displayName(), contentKey(it)) },
+            byName = !incomplete,
+        )
         val toReplace = nameMap.keys.withIndex().mapNotNull { (i, name) -> matched[i]?.let { name to exists[it] } }.toMap()
         val kept = matched.values.toSet()
         val toDelete = if (incomplete) emptyList() else exists.filterIndexed { i, _ -> i !in kept }
@@ -328,15 +334,15 @@ object RawUpdater : GroupUpdater() {
         }
     }
 
-    /** Isi akun sama (nama tidak dihitung); setelan khusus buatan pengguna di akun lama diabaikan. */
-    private fun sameServer(old: AbstractBean, new: AbstractBean): Boolean {
-        val outbound = new.customOutboundJson
-        val config = new.customConfigJson
-        new.customOutboundJson = old.customOutboundJson
-        new.customConfigJson = old.customConfigJson
-        return (old == new).also {
-            new.customOutboundJson = outbound
-            new.customConfigJson = config
+    /** Penanda isi akun tanpa nama dan tanpa setelan khusus buatan pengguna. */
+    private fun contentKey(bean: AbstractBean): Any {
+        val outbound = bean.customOutboundJson
+        val config = bean.customConfigJson
+        bean.customOutboundJson = ""
+        bean.customConfigJson = ""
+        return listOf(bean.javaClass, bean.serverAddress, bean.serverPort, bean.hashCode()).also {
+            bean.customOutboundJson = outbound
+            bean.customConfigJson = config
         }
     }
 
@@ -348,7 +354,7 @@ object RawUpdater : GroupUpdater() {
     }
 
     // Isi terakhir tiap link, supaya akun dari link yang sedang gagal tetap ada dengan nama yang sama.
-    private val lastContentDir get() = File(app.cacheDir, "langganan")
+    private val lastContentDir get() = File(app.noBackupFilesDir, "langganan")
 
     private fun lastContentFile(link: String) = File(
         lastContentDir,
@@ -378,7 +384,7 @@ object RawUpdater : GroupUpdater() {
     }
 
     /** Buang isi tersimpan milik link yang sudah tidak dipakai grup mana pun. */
-    private suspend fun pruneLastContent() {
+    suspend fun pruneLastContent() {
         val files = lastContentDir.listFiles()?.takeIf { it.isNotEmpty() } ?: return
         val used = SagerDatabase.groupDao.subscriptions()
             .flatMap { SubLinks.split(it.subscription?.link) }

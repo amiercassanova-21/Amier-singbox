@@ -25,6 +25,11 @@ object PluginNeed {
         private val found = HashMap<String, Boolean>()
 
         fun ready(entity: ProxyEntity): Boolean {
+            entity.customPluginBean?.takeIf { entity.type == ProxyEntity.TYPE_CUSTOM_PLUGIN }?.let { bean ->
+                return found.getOrPut("custom:${bean.pluginId}") {
+                    runCatching { PluginManager.resolveCustomPluginExecutable(bean.pluginId) }.isSuccess
+                }
+            }
             val plugin = pluginOf(entity) ?: return true
             return found.getOrPut(plugin) { runCatching { PluginManager.init(plugin) != null }.getOrDefault(false) }
         }

@@ -70,22 +70,26 @@ object SubLinks {
         }
     }
 
+    /** [content] = isi akun tanpa nama. */
+    data class Account(val name: String, val content: Any)
+
     /**
-     * Pasangan akun baru → akun lama (indeks): dari nama dulu, sisanya dari isi yang sama ([same]), supaya akun yang
-     * hanya berganti nama tetap akun yang sama beserta riwayatnya.
+     * Pasangan akun baru → akun lama (indeks): nama dan isi sama dulu, lalu isi sama (hanya berganti nama), terakhir
+     * nama sama (isinya diperbarui server). [byName] = false bila akun lama bisa jadi milik link yang sedang gagal.
      */
-    fun match(oldNames: List<String>, newNames: List<String>, same: (old: Int, new: Int) -> Boolean): Map<Int, Int> {
-        val oldByKey = keys(oldNames).withIndex().associate { it.value to it.index }
+    fun match(old: List<Account>, new: List<Account>, byName: Boolean = true): Map<Int, Int> {
         val pairs = LinkedHashMap<Int, Int>()
-        keys(newNames).forEachIndexed { new, key -> oldByKey[key]?.let { pairs[new] = it } }
-        val left = oldNames.indices.filter { it !in pairs.values }.toMutableList()
-        for (new in newNames.indices) {
-            if (left.isEmpty()) break
-            if (new in pairs) continue
-            val old = left.firstOrNull { same(it, new) } ?: continue
-            pairs[new] = old
-            left.remove(old)
+        val used = HashSet<Int>()
+        fun pass(oldKeys: List<Any>, newKeys: List<Any>) {
+            val free = HashMap<Any, ArrayDeque<Int>>()
+            oldKeys.forEachIndexed { i, key -> if (i !in used) free.getOrPut(key) { ArrayDeque() }.add(i) }
+            newKeys.forEachIndexed { i, key ->
+                if (i !in pairs) free[key]?.removeFirstOrNull()?.let { pairs[i] = it; used.add(it) }
+            }
         }
+        pass(old, new)
+        pass(old.map { it.content }, new.map { it.content })
+        if (byName) pass(keys(old.map { it.name }), keys(new.map { it.name }))
         return pairs
     }
 

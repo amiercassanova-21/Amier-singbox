@@ -2,6 +2,7 @@ package io.nekohasekai.sagernet.fmt
 
 import io.nekohasekai.sagernet.amier.proxy.AutoPick
 import io.nekohasekai.sagernet.amier.proxy.PluginNeed
+import io.nekohasekai.sagernet.amier.proxy.dropMissingFinal
 import io.nekohasekai.sagernet.amier.proxy.usableMembers
 import io.nekohasekai.sagernet.amier.settings.WifiPause
 import android.widget.Toast
@@ -1452,6 +1453,7 @@ fun buildConfig(
     }.let {
         val configMap = it.asMap()
         Util.mergeJSON(configMap, proxy.requireBean().customConfigJson)
+        dropMissingFinal(configMap)
         var tunedJson = ConnectionOptions.apply(
             gson.toJson(configMap),
             DataStore.udpTimeout,
