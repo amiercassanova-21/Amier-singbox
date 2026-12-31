@@ -1849,10 +1849,10 @@
     <string name="amier_mode_best_ping">Best Ping</string>
     <string name="amier_mode_stable_ping">Stable Ping</string>
     <string name="amier_mode_load_balance">Load Balance</string>
-    <string name="amier_mode_manual_desc">Manual — you choose the account yourself. Tap a card below.</string>
-    <string name="amier_mode_best_ping_desc">Best Ping — uses the account with the lowest latest ping. Switches without restarting the VPN when another account is clearly faster three times in a row, or when the current one fails.</string>
-    <string name="amier_mode_stable_ping_desc">Stable Ping — scores the last 30 pings of each account (delay, jitter, spikes, failures) and uses the steadiest one. Switches without restarting the VPN when another account is clearly better or the current one fails.</string>
-    <string name="amier_mode_load_balance_desc">Load Balance — spreads connections over several accounts. The same site stays on the same account, and an account that is down gets no connections.</string>
+    <string name="amier_mode_manual_desc">You choose the account yourself. Tap an account card.</string>
+    <string name="amier_mode_best_ping_desc">Uses the account with the lowest latest ping. Switches without restarting the VPN when another account is clearly faster three times in a row, or when the current one fails.</string>
+    <string name="amier_mode_stable_ping_desc">Scores the last 30 pings of each account (delay, jitter, spikes, failures) and uses the steadiest one. Switches without restarting the VPN when another account is clearly better or the current one fails.</string>
+    <string name="amier_mode_load_balance_desc">Spreads connections over several accounts. The same site stays on the same account, and an account that is down gets no connections.</string>
     <string name="amier_soon">Soon</string>
     <string name="amier_all_profiles">All profiles</string>
     <string name="amier_no_accounts">No accounts yet. Add one from the ⋮ menu.</string>
@@ -1945,7 +1945,7 @@
     <string name="amier_conn_all">All</string>
     <string name="amier_conn_vpn">Through VPN</string>
     <string name="amier_conn_direct">Without VPN</string>
-    <string name="amier_conn_history">Closed</string>
+    <string name="amier_conn_history">History</string>
     <string name="amier_conn_sites">%1$d sites · %2$s</string>
     <string name="amier_conn_routes">%1$s +%2$d</string>
     <string name="amier_conn_disconnected">Connect the VPN to see connections.</string>

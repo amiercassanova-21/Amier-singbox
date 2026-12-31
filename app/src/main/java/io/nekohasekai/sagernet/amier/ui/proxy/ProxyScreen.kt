@@ -529,8 +529,8 @@ fun ProxyScreen(
                     Box(Modifier.weight(1f)) {
                         Picker(
                             palette,
-                            stringResource(R.string.amier_profile),
-                            stringResource(R.string.amier_profile_count, currentGroup?.displayName() ?: stringResource(R.string.amier_all_profiles), profiles.size),
+                            stringResource(R.string.amier_profile_count, stringResource(R.string.amier_profile), profiles.size),
+                            currentGroup?.displayName() ?: stringResource(R.string.amier_all_profiles),
                         ) { profileOpen = true }
                         DropdownMenu(expanded = profileOpen, onDismissRequest = { profileOpen = false }) {
                             MenuItem(stringResource(R.string.amier_all_profiles), checked = filter == -1L) {

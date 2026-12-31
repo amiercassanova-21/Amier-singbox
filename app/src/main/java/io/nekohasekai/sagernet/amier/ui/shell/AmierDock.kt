@@ -157,7 +157,7 @@ fun AmierDock(
                             transitioning -> palette.warning
                             else -> palette.muted
                         },
-                        style = MaterialTheme.typography.labelMedium,
+                        style = MaterialTheme.typography.labelSmall,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -196,7 +196,7 @@ private fun DockButton(action: DockAction, onClick: () -> Unit) {
                 },
             )
             // Lebar minimum tetap agar teks di kiri tidak bergeser saat label berganti.
-            .widthIn(min = 104.dp)
+            .widthIn(min = 96.dp)
             .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center,

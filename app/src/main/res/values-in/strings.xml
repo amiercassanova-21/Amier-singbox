@@ -1697,10 +1697,10 @@
     <string name="amier_mode_best_ping">Best Ping</string>
     <string name="amier_mode_stable_ping">Ping Stabil</string>
     <string name="amier_mode_load_balance">Load Balance</string>
-    <string name="amier_mode_manual_desc">Manual — Anda memilih sendiri akun yang dipakai. Ketuk salah satu kartu di bawah.</string>
-    <string name="amier_mode_best_ping_desc">Best Ping — memakai akun dengan ping terakhir paling kecil. Pindah tanpa memutus VPN bila akun lain jelas lebih cepat 3× berturut-turut, atau akun sekarang gagal.</string>
-    <string name="amier_mode_stable_ping_desc">Ping Stabil — menilai 30 ping terakhir tiap akun (jeda, goyangan, lonjakan, kegagalan) lalu memakai yang paling stabil. Pindah tanpa memutus VPN bila akun lain jelas lebih baik atau akun sekarang gagal.</string>
-    <string name="amier_mode_load_balance_desc">Load Balance — membagi koneksi ke beberapa akun. Situs yang sama tetap di akun yang sama, dan akun yang mati tidak mendapat koneksi.</string>
+    <string name="amier_mode_manual_desc">Anda memilih sendiri akun yang dipakai. Ketuk salah satu kartu akun.</string>
+    <string name="amier_mode_best_ping_desc">Memakai akun dengan ping terakhir paling kecil. Pindah tanpa memutus VPN bila akun lain jelas lebih cepat 3× berturut-turut, atau akun sekarang gagal.</string>
+    <string name="amier_mode_stable_ping_desc">Menilai 30 ping terakhir tiap akun (jeda, goyangan, lonjakan, kegagalan) lalu memakai yang paling stabil. Pindah tanpa memutus VPN bila akun lain jelas lebih baik atau akun sekarang gagal.</string>
+    <string name="amier_mode_load_balance_desc">Membagi koneksi ke beberapa akun. Situs yang sama tetap di akun yang sama, dan akun yang mati tidak mendapat koneksi.</string>
     <string name="amier_soon">Segera</string>
     <string name="amier_all_profiles">Semua profil</string>
     <string name="amier_no_accounts">Belum ada akun. Tambahkan dari menu ⋮.</string>
@@ -1793,7 +1793,7 @@
     <string name="amier_conn_all">Semua</string>
     <string name="amier_conn_vpn">Lewat VPN</string>
     <string name="amier_conn_direct">Tanpa VPN</string>
-    <string name="amier_conn_history">Sudah tertutup</string>
+    <string name="amier_conn_history">Riwayat</string>
     <string name="amier_conn_sites">%1$d situs · %2$s</string>
     <string name="amier_conn_routes">%1$s +%2$d</string>
     <string name="amier_conn_disconnected">Sambungkan VPN untuk melihat koneksi.</string>

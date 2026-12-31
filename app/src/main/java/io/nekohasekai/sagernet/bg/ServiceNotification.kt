@@ -66,31 +66,39 @@ class ServiceNotification(
 
     var listenPostSpeed = true
 
-    private var lastTexts: Pair<String, String?>? = null
+    private var lastTexts: List<String?>? = null
 
     suspend fun postNotificationSpeedUpdate(stats: SpeedDisplayData) {
         val context = service as Context
         fun rate(bytes: Long) = context.getString(R.string.speed, Formatter.formatFileSize(context, bytes))
-        val speed = when {
-            !DataStore.amierNotifySpeed -> context.getString(R.string.amier_state_connected)
-            showDirectSpeed -> context.getString(
+        val showSpeed = DataStore.amierNotifySpeed
+        val speed = if (showSpeed) {
+            context.getString(R.string.traffic, rate(stats.rxRateProxy), rate(stats.txRateProxy))
+        } else {
+            context.getString(R.string.amier_state_connected)
+        }
+        // Rincian proxy dan langsung hanya tampil saat notifikasinya dibentangkan.
+        val detail = if (showSpeed && showDirectSpeed) {
+            context.getString(
                 R.string.speed_detail,
                 rate(stats.rxRateProxy),
                 rate(stats.txRateProxy),
                 rate(stats.rxRateDirect),
                 rate(stats.txRateDirect),
             )
-            else -> context.getString(R.string.traffic, rate(stats.rxRateProxy), rate(stats.txRateProxy))
+        } else {
+            null
         }
         val usage = if (DataStore.amierNotifyUsage) {
             context.getString(R.string.traffic, Formatter.formatFileSize(context, stats.rxTotal), Formatter.formatFileSize(context, stats.txTotal))
         } else {
             null
         }
-        if (lastTexts == speed to usage) return
-        lastTexts = speed to usage
+        val texts = listOf(speed, detail, usage)
+        if (lastTexts == texts) return
+        lastTexts = texts
         useBuilder {
-            it.setStyle(if ('\n' in speed) NotificationCompat.BigTextStyle().bigText(speed) else null)
+            it.setStyle(detail?.let { text -> NotificationCompat.BigTextStyle().bigText(text) })
             it.setContentText(speed)
             it.setSubText(usage)
         }
