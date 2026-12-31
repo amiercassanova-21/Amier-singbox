@@ -3,6 +3,7 @@ package io.nekohasekai.sagernet.ui
 import io.nekohasekai.sagernet.amier.ui.home.IpDetectGate
 import io.nekohasekai.sagernet.amier.ui.settings.DnsPickerDialog
 import io.nekohasekai.sagernet.amier.ui.proxy.ProxyPicker
+import io.nekohasekai.sagernet.amier.settings.WifiPause
 import io.nekohasekai.sagernet.amier.settings.dnsHomeLabel
 import android.Manifest.permission.POST_NOTIFICATIONS
 import android.animation.AnimatorSet
@@ -17,6 +18,7 @@ import android.os.Bundle
 import android.os.RemoteException
 import android.view.View
 import android.view.animation.PathInterpolator
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -53,6 +55,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.referentialEqualityPolicy
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -111,7 +114,12 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import io.nekohasekai.sagernet.amier.ui.proxy.ProxyScreen
 import io.nekohasekai.sagernet.amier.proxy.AmierAutoGroup
+import io.nekohasekai.sagernet.amier.proxy.AutoPick
+import io.nekohasekai.sagernet.amier.proxy.PingHistory
 import io.nekohasekai.sagernet.amier.proxy.SelectMode
+import io.nekohasekai.sagernet.amier.ui.home.IpInfo
+import io.nekohasekai.sagernet.amier.ui.home.IpInfoSheet
+import io.nekohasekai.sagernet.amier.ui.shell.protocolBadge
 import io.nekohasekai.sagernet.amier.ui.home.HomeUiState
 import io.nekohasekai.sagernet.ui.apps.AppManagerActivity
 import io.nekohasekai.sagernet.amier.ui.shell.AmierDock
@@ -213,7 +221,7 @@ class MainActivity :
         backStack = backStack.dropLast(1)
     }
 
-    private val detectedIpFlow = MutableStateFlow<String?>(null)
+    private val detectedIpFlow = MutableStateFlow<IpInfo?>(null)
     private val proxyPickerRequest = MutableStateFlow<ProxyPicker?>(null)
     private val ipGate = IpDetectGate()
     private val ipDetectingFlow = MutableStateFlow(false)
@@ -352,8 +360,12 @@ class MainActivity :
                 }
             }
         }
+        var showIpInfo by remember { mutableStateOf(false) }
         val selectedId by selectedProxyFlow.collectAsState()
-        var serverName by remember { mutableStateOf<String?>(null) }
+        // referentialEqualityPolicy: kesamaan profil tidak menghitung nama, jadi ganti nama harus tetap terlihat.
+        var dockAccounts by remember { mutableStateOf<List<ProxyEntity>>(emptyList(), referentialEqualityPolicy()) }
+        var autoMode by remember { mutableStateOf<SelectMode?>(null) }
+        var activePingMs by remember { mutableStateOf<Int?>(null) }
         var groupName by remember { mutableStateOf<String?>(null) }
         val rateHistory by rateHistoryFlow.collectAsState()
         val prefTick by amierPrefTick.collectAsState()
@@ -392,19 +404,70 @@ class MainActivity :
                 GroupManager.removeListener(groupListener)
             }
         }
-        LaunchedEffect(selectedId, refreshTick, prefTick, nameTick) {
-            val names = withContext(Dispatchers.IO) {
-                runCatching {
-                    val entity = SagerDatabase.proxyDao.getById(selectedId)
-                    val filter = DataStore.amierProfileFilter
-                    entity?.displayName() to if (filter == -1L) null else SagerDatabase.groupDao.getById(filter)?.displayName()
-                }.getOrNull()
+        LaunchedEffect(selectedId, refreshTick, prefTick, nameTick, isConnected) {
+            // Akun yang dipakai mode otomatis ditulis proses VPN, jadi dibaca berkala.
+            while (true) {
+                val mode = SelectMode.entries.getOrNull(DataStore.amierSelectMode)
+                    .takeIf { selectedId != 0L && selectedId == DataStore.amierAutoProxy }
+                withContext(Dispatchers.IO) {
+                    runCatching {
+                        val ids = when {
+                            mode == null -> listOf(selectedId)
+                            isConnected -> AutoPick.activeIds(DataStore.amierAutoActive).toList()
+                            else -> emptyList()
+                        }
+                        val accounts = ids.mapNotNull { SagerDatabase.proxyDao.getById(it) }
+                        val ping = accounts.singleOrNull()?.let { SagerDatabase.pingRowDao.history(it.id) }?.let(PingHistory::last)
+                        val filter = DataStore.amierProfileFilter
+                        Triple(accounts, ping, if (filter == -1L) null else SagerDatabase.groupDao.getById(filter)?.displayName())
+                    }.getOrNull()
+                }?.let { (accounts, ping, group) ->
+                    autoMode = mode
+                    dockAccounts = accounts
+                    activePingMs = ping?.takeIf { it > 0 }
+                    groupName = group
+                }
+                if (mode == null || !isConnected) break
+                delay(3_000)
             }
-            serverName = names?.first
-            groupName = names?.second
+        }
+        val modeName = stringResource(
+            when (autoMode) {
+                SelectMode.BEST_PING -> R.string.amier_mode_best_ping
+                SelectMode.STABLE_PING -> R.string.amier_mode_stable_ping
+                SelectMode.LOAD_BALANCE -> R.string.amier_mode_load_balance
+                else -> R.string.amier_state_connected
+            },
+        )
+        val dockName = when {
+            autoMode == SelectMode.LOAD_BALANCE || (autoMode != null && dockAccounts.isEmpty()) -> modeName
+            else -> dockAccounts.firstOrNull()?.displayName() ?: stringResource(R.string.amier_no_server)
+        }
+        val dockDetail = if (autoMode == SelectMode.LOAD_BALANCE && dockAccounts.isNotEmpty()) {
+            stringResource(R.string.amier_dock_accounts, dockAccounts.size)
+        } else {
+            modeName
+        }
+        val dockProtocol = if (autoMode == null && dockAccounts.isEmpty()) "—" else protocolBadge(dockAccounts.map { it.displayType() })
+        if (showIpInfo && isConnected) {
+            IpInfoSheet(
+                info = detectedIp,
+                detecting = ipDetecting,
+                viaWifi = WifiPause.wifiState(null) == true,
+                account = "$dockName · $dockProtocol",
+                pingMs = dockPingMs ?: activePingMs,
+                onCopy = {
+                    // Toast, bukan snackbar: snackbar tertutup lembar ini.
+                    val copied = SagerNet.trySetPrimaryClip(it)
+                    Toast.makeText(this@MainActivity, if (copied) R.string.copy_success else R.string.copy_failed, Toast.LENGTH_SHORT).show()
+                },
+                onRecheck = { startIpDetect() },
+                onDismiss = { showIpInfo = false },
+            )
         }
         LaunchedEffect(isConnected) {
             if (!isConnected) {
+                showIpInfo = false
                 ipGate.reset()
                 ipDetectingFlow.value = false
                 detectedIpFlow.value = null
@@ -415,7 +478,7 @@ class MainActivity :
             } else {
                 if (connectedSince == null) connectedSince = System.currentTimeMillis()
                 // Beranda selalu menampilkan IP keluar + bendera (tidak bergantung setelan lama).
-                if (detectedIpFlow.value.isNullOrBlank()) {
+                if (detectedIpFlow.value == null) {
                     delay(400)
                     startIpDetect()
                 }
@@ -515,7 +578,7 @@ class MainActivity :
                                             else -> R.string.amier_mode_manual
                                         },
                                     ),
-                                    exitIp = detectedIp,
+                                    exitIp = detectedIp?.label,
                                     ipDetecting = ipDetecting,
                                     dnsLabel = dnsRev.let { dnsHomeLabel(DataStore.remoteDns) },
                                     profileLabel = groupName ?: stringResource(R.string.amier_all_profiles),
@@ -529,7 +592,10 @@ class MainActivity :
                                     openScreen(MainDestination.PROXY)
                                 },
                                 onDnsClick = { showHomeDns = true },
-                                onIpClick = { if (isConnected) startIpDetect() },
+                                onIpClick = {
+                                    showIpInfo = true
+                                    if (detectedIp == null) startIpDetect()
+                                },
                                 onDashboard = {
                                     if (clashApiEnabled) {
                                         openScreen(MainDestination.TRAFFIC)
@@ -732,11 +798,12 @@ class MainActivity :
                                 }
                         if (showDock) {
                             AmierDock(
-                                serverName = serverName ?: stringResource(R.string.amier_no_server),
-                                flag = dockFlagText(detectedIp, serverName),
+                                serverName = dockName,
+                                protocol = dockProtocol,
                                 state = serviceState,
                                 pingMs = dockPingMs,
                                 elapsed = elapsedText,
+                                detail = dockDetail,
                                 testing = dockTesting,
                                 onToggle = {
                                     if (DataStore.serviceState.canStop) {
@@ -886,15 +953,6 @@ class MainActivity :
         }
     }
 
-    /** Teks kotak bendera dock: kode negara dari IP keluar, atau 2 huruf awal nama server. */
-    private fun dockFlagText(detectedIp: String?, serverName: String?): String {
-        val cps = detectedIp?.codePoints()?.limit(2)?.toArray() ?: intArrayOf()
-        if (cps.size == 2 && cps.all { it in 0x1F1E6..0x1F1FF }) {
-            return cps.joinToString("") { ('A' + (it - 0x1F1E6)).toString() }
-        }
-        return serverName?.filter { it.isLetterOrDigit() }?.take(2)?.uppercase().orEmpty()
-    }
-
     override fun onResume() {
         super.onResume()
         MessageStore.setCurrentActivity(this)
@@ -938,32 +996,9 @@ class MainActivity :
         return connection.service!!.urlTest()
     }
 
-    private fun countryCodeToFlag(code: String?): String {
-        val cc = code?.trim()?.uppercase() ?: return ""
-        if (cc.length != 2 || cc.any { it !in 'A'..'Z' }) return ""
-        val first = Character.toChars(0x1F1E6 + (cc[0] - 'A'))
-        val second = Character.toChars(0x1F1E6 + (cc[1] - 'A'))
-        return String(first) + String(second)
-    }
-
-    private fun detectOutboundIp(): String? {
+    private fun detectOutboundIp(): IpInfo? {
         if (!DataStore.serviceState.connected) return null
-        val raw = runCatching { connection.service?.detectIP() }.getOrNull()?.trim().orEmpty()
-        if (raw.isEmpty()) return null
-        val parts = raw.split("|", limit = 2)
-        return if (parts.size == 2) {
-            val flag = countryCodeToFlag(parts[0])
-            val ip = parts[1].trim()
-            if (ip.isEmpty()) {
-                null
-            } else if (flag.isNotEmpty()) {
-                "$flag $ip"
-            } else {
-                ip
-            }
-        } else {
-            raw
-        }
+        return runCatching { connection.service?.detectIP() }.getOrNull()?.let(IpInfo::parse)
     }
 
     suspend fun importSubscription(uri: Uri) {

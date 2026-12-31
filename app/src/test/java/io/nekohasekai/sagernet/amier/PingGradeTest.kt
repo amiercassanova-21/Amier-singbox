@@ -7,10 +7,10 @@ import org.junit.Test
 
 class PingGradeTest {
     @Test fun ping() {
-        assertEquals(PingGrade.GOOD, pingGrade(59))
-        assertEquals(PingGrade.FAIR, pingGrade(60))
-        assertEquals(PingGrade.FAIR, pingGrade(99))
-        assertEquals(PingGrade.BAD, pingGrade(100))
+        assertEquals(PingGrade.GOOD, pingGrade(399))
+        assertEquals(PingGrade.FAIR, pingGrade(400))
+        assertEquals(PingGrade.FAIR, pingGrade(799))
+        assertEquals(PingGrade.BAD, pingGrade(800))
         assertEquals(PingGrade.FAILED, pingGrade(0))
         assertEquals(PingGrade.FAILED, pingGrade(-1))
     }

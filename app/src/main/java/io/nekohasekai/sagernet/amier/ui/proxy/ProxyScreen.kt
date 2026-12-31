@@ -2,11 +2,11 @@ package io.nekohasekai.sagernet.amier.ui.proxy
 
 import io.nekohasekai.sagernet.amier.proxy.PingRow
 import io.nekohasekai.sagernet.amier.proxy.PingLabel
-import io.nekohasekai.sagernet.amier.proxy.PingHistory
 import io.nekohasekai.sagernet.amier.proxy.AutoPick
 import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -63,6 +63,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -81,6 +84,7 @@ import io.nekohasekai.sagernet.amier.proxy.PingGrade
 import io.nekohasekai.sagernet.amier.proxy.ProfileTestMode
 import io.nekohasekai.sagernet.amier.proxy.SelectMode
 import io.nekohasekai.sagernet.amier.proxy.pingGrade
+import io.nekohasekai.sagernet.amier.proxy.recentPings
 import io.nekohasekai.sagernet.amier.proxy.reconcileMode
 import io.nekohasekai.sagernet.amier.proxy.testProfiles
 import io.nekohasekai.sagernet.amier.ui.theme.AmierPalette
@@ -578,7 +582,7 @@ fun ProxyScreen(
                 entity = entity,
                 selected = entity.id == selectedId || entity.id in activeIds,
                 label = PingLabel.from(pingRows[entity.id]?.label),
-                livePing = if (entity.id in activeIds) pingRows[entity.id]?.history?.let(PingHistory::last) else null,
+                pings = recentPings(AutoPick.startHistory(pingRows[entity.id]?.history, if (entity.status == 1) entity.ping else null), PING_BARS),
                 locked = entity.id in lockedIds,
                 subtitle = if (blurAddress) groupNames[entity.groupId].orEmpty() else entity.displayAddress(),
                 onSelect = { select(entity) },
@@ -738,7 +742,7 @@ private fun AccountCard(
     entity: ProxyEntity,
     selected: Boolean,
     label: PingLabel,
-    livePing: Int?,
+    pings: List<Int>,
     locked: Boolean,
     subtitle: String,
     onSelect: () -> Unit,
@@ -780,7 +784,7 @@ private fun AccountCard(
             }
             Spacer(Modifier.height(2.dp))
             Text(
-                subtitle,
+                "${entity.displayType()} · $subtitle",
                 color = palette.muted,
                 style = MaterialTheme.typography.labelMedium,
                 maxLines = 1,
@@ -788,36 +792,29 @@ private fun AccountCard(
             )
             Spacer(Modifier.height(6.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
+                val labelText = when (label) {
+                    PingLabel.STABLE -> stringResource(R.string.amier_ping_stable)
+                    PingLabel.FAIR -> stringResource(R.string.amier_ping_fair)
+                    PingLabel.SHAKY -> stringResource(R.string.amier_ping_shaky)
+                    PingLabel.UNKNOWN -> ""
+                }
                 Text(
-                    entity.displayType(),
+                    labelText,
                     color = palette.muted,
                     style = MaterialTheme.typography.labelSmall,
                     maxLines = 1,
                     modifier = Modifier.weight(1f),
                 )
-                val labelStyle = when (label) {
-                    PingLabel.STABLE -> R.string.amier_ping_stable to palette.success
-                    PingLabel.FAIR -> R.string.amier_ping_fair to palette.warning
-                    PingLabel.SHAKY -> R.string.amier_ping_shaky to palette.danger
-                    PingLabel.UNKNOWN -> null
-                }
-                labelStyle?.let { (text, color) ->
-                    Text(stringResource(text), color = color, style = MaterialTheme.typography.labelSmall, maxLines = 1)
-                    Spacer(Modifier.width(6.dp))
-                }
-                val status = livePing?.let { if (it >= 0) 1 else 2 } ?: entity.status
-                val ping = livePing ?: entity.ping
-                val (pingText, pingColor) = when (status) {
-                    1 -> "$ping ms" to when (pingGrade(ping)) {
-                        PingGrade.GOOD -> palette.success
-                        PingGrade.FAIR -> palette.warning
-                        PingGrade.BAD, PingGrade.FAILED -> palette.danger
-                    }
-                    2, 3 -> "×" to palette.danger
-                    else -> "—" to palette.muted
-                }
-                Text(pingText, color = pingColor, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
+                val last = pings.lastOrNull()
+                Text(
+                    if (last != null && last > 0) "$last ms" else "—",
+                    color = palette.text,
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.SemiBold,
+                )
             }
+            Spacer(Modifier.height(5.dp))
+            PingBars(pings)
         }
         DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
             MenuItem(stringResource(R.string.select_profile)) { menu = false; onSelect() }
@@ -832,6 +829,34 @@ private fun AccountCard(
                 }
             }
             MenuItem(stringResource(R.string.delete)) { menu = false; onDelete() }
+        }
+    }
+}
+
+private const val PING_BARS = 12
+
+/** Riwayat ping sebagai batang selebar kartu, terbaru di kanan; ping gagal = batang penuh yang pudar. */
+@Composable
+private fun PingBars(pings: List<Int>) {
+    val palette = LocalAmierPalette.current
+    Canvas(Modifier.fillMaxWidth().height(10.dp)) {
+        val gap = 2.dp.toPx()
+        val width = (size.width - gap * (PING_BARS - 1)) / PING_BARS
+        pings.forEachIndexed { i, ms ->
+            val grade = pingGrade(ms)
+            val color = when (grade) {
+                PingGrade.GOOD -> palette.pingGood
+                PingGrade.FAIR -> palette.pingFair
+                PingGrade.BAD -> palette.pingBad
+                PingGrade.FAILED -> palette.pingBad.copy(alpha = 0.35f)
+            }
+            val height = if (grade == PingGrade.FAILED) size.height else (ms / 1000f * size.height).coerceIn(2.dp.toPx(), size.height)
+            drawRoundRect(
+                color = color,
+                topLeft = Offset((PING_BARS - pings.size + i) * (width + gap), size.height - height),
+                size = Size(width, height),
+                cornerRadius = CornerRadius(1.dp.toPx()),
+            )
         }
     }
 }

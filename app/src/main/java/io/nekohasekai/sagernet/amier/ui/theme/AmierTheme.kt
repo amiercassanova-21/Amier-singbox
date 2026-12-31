@@ -29,6 +29,10 @@ data class AmierPalette(
     val danger: Color,
     val chartDown: Color,
     val chartUp: Color,
+    /** Batang riwayat ping (kartu akun): cepat, sedang, lambat/gagal. */
+    val pingGood: Color,
+    val pingFair: Color,
+    val pingBad: Color,
     val isDark: Boolean,
 )
 
@@ -48,6 +52,9 @@ object AmierColors {
         danger = Color(0xFFF6786A),
         chartDown = Color(0xFF6E93C7),
         chartUp = Color(0xFF6E9A86),
+        pingGood = Color(0xFF5CC8C0),
+        pingFair = Color(0xFFE8C468),
+        pingBad = Color(0xFFEE8A7A),
         isDark = true,
     )
 
@@ -66,6 +73,9 @@ object AmierColors {
         danger = Color(0xFFB3261E),
         chartDown = Color(0xFF1373B5),
         chartUp = Color(0xFF15803D),
+        pingGood = Color(0xFF17897F),
+        pingFair = Color(0xFFB07D12),
+        pingBad = Color(0xFFC4503F),
         isDark = false,
     )
 
