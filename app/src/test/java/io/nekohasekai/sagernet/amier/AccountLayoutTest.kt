@@ -19,6 +19,8 @@ class AccountLayoutTest {
     @Test fun namaDuaBarisHanyaBilaAdaYangPanjang() {
         assertEquals(1, AccountLayout.DENSE.nameLines(listOf("Admin 01", "Admin 02")))
         assertEquals(2, AccountLayout.DENSE.nameLines(listOf("Admin 01", "SGDO7 Admin 01")))
+        assertEquals(2, AccountLayout.COMPACT.nameLines(listOf("Link 2 Admin 05")))
+        assertEquals(1, AccountLayout.COMPACT.nameLines(listOf("XL Admin 01")))
         assertEquals(1, AccountLayout.CARD.nameLines(listOf("SGDO7 Admin 01 yang panjang")))
     }
 

@@ -903,7 +903,7 @@ private fun AccountCard(
         when (layout) {
             AccountLayout.LIST -> ListBody(card, entity, selected, ping, pings, locked, needsPlugin, subtitle)
             AccountLayout.CARD -> CardBody(card, entity, selected, label, ping, pings, locked, needsPlugin, subtitle)
-            AccountLayout.COMPACT -> CompactBody(card, entity, ping, pings, locked, needsPlugin)
+            AccountLayout.COMPACT -> CompactBody(card, entity, ping, pings, locked, needsPlugin, nameLines)
             AccountLayout.DENSE, AccountLayout.MINI -> SmallBody(card, entity, ping, locked, needsPlugin, nameLines, mini = layout == AccountLayout.MINI)
         }
         DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
@@ -938,10 +938,10 @@ private fun ProxyEntity.transport(short: Boolean): String? = when (val bean = re
 
 /** Baris jenis akun; diganti peringatan bila pluginnya belum ada. */
 @Composable
-private fun TypeText(entity: ProxyEntity, needsPlugin: Boolean, detail: String?, style: TextStyle, modifier: Modifier = Modifier) {
+private fun TypeText(entity: ProxyEntity, needsPlugin: Boolean, detail: String?, style: TextStyle, short: Boolean = true) {
     val palette = LocalAmierPalette.current
     val type = entity.displayType()
-    val full = listOfNotNull(type, entity.transport(short = detail == null)).joinToString(" · ")
+    val full = listOfNotNull(type, entity.transport(short)).joinToString(" · ")
     Text(
         when {
             !needsPlugin -> if (detail == null) full else "$full · $detail"
@@ -952,18 +952,18 @@ private fun TypeText(entity: ProxyEntity, needsPlugin: Boolean, detail: String?,
         style = style,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
-        modifier = modifier,
     )
 }
 
 @Composable
-private fun AccountName(entity: ProxyEntity, modifier: Modifier = Modifier) {
+private fun AccountName(entity: ProxyEntity, modifier: Modifier = Modifier, lines: Int = 1) {
     Text(
         entity.displayName(),
         color = LocalAmierPalette.current.text,
         style = MaterialTheme.typography.titleSmall,
         fontWeight = FontWeight.Bold,
-        maxLines = 1,
+        minLines = lines,
+        maxLines = lines,
         overflow = TextOverflow.Ellipsis,
         modifier = modifier,
     )
@@ -1014,7 +1014,7 @@ private fun ListBody(modifier: Modifier, entity: ProxyEntity, selected: Boolean,
                     Box(Modifier.size(7.dp).clip(CircleShape).background(palette.accent))
                 }
             }
-            TypeText(entity, needsPlugin, subtitle, MaterialTheme.typography.labelMedium)
+            TypeText(entity, needsPlugin, subtitle, MaterialTheme.typography.labelMedium, short = false)
         }
         Spacer(Modifier.width(10.dp))
         PingBars(pings, modifier = Modifier.width(72.dp))
@@ -1078,9 +1078,9 @@ private fun CardBody(modifier: Modifier, entity: ProxyEntity, selected: Boolean,
 
 /** Ringkas: tiga ke samping, tanpa alamat. */
 @Composable
-private fun CompactBody(modifier: Modifier, entity: ProxyEntity, ping: Int?, pings: List<Int>, locked: Boolean, needsPlugin: Boolean) {
+private fun CompactBody(modifier: Modifier, entity: ProxyEntity, ping: Int?, pings: List<Int>, locked: Boolean, needsPlugin: Boolean, nameLines: Int) {
     Column(modifier.padding(9.dp)) {
-        AccountName(entity)
+        AccountName(entity, lines = nameLines)
         TypeText(entity, needsPlugin, null, MaterialTheme.typography.labelSmall)
         Spacer(Modifier.height(3.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {

@@ -4,7 +4,7 @@ package io.nekohasekai.sagernet.amier.proxy
 enum class AccountLayout(val columns: Int, private val nameFit: Int = Int.MAX_VALUE) {
     LIST(1),
     CARD(2),
-    COMPACT(3),
+    COMPACT(3, 12),
     DENSE(4, 9),
     MINI(5, 8),
     ;
