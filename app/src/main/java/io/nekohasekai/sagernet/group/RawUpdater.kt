@@ -108,21 +108,6 @@ object RawUpdater : GroupUpdater() {
             applyRemoteName(proxyGroup, fetched.firstNotNullOfOrNull { it?.title?.takeIf(String::isNotBlank) }.orEmpty())
         }
 
-        val proxiesMap = LinkedHashMap<String, AbstractBean>()
-        for (proxy in proxies) {
-            var index = 0
-            var name = proxy.displayName()
-            while (proxiesMap.containsKey(name)) {
-                println("Exists name: $name")
-                index++
-                name = name.replace(" (${index - 1})", "")
-                name = "$name ($index)"
-                proxy.name = name
-            }
-            proxiesMap[proxy.displayName()] = proxy
-        }
-        proxies = proxiesMap.values.toList()
-
         if (subscription.forceResolve) forceResolve(proxies, proxyGroup.id)
 
         val filterMode = subscription.filterMode ?: SubscriptionFilterMode.DISABLED
@@ -169,15 +154,13 @@ object RawUpdater : GroupUpdater() {
 
         Logs.d("New profiles: ${proxies.size}")
 
-        val nameMap = proxies.associateBy { bean ->
-            bean.displayName()
-        }
+        val nameMap = SubLinks.keys(proxies.map { it.displayName() }).zip(proxies).toMap()
 
         Logs.d("Unique profiles: ${nameMap.size}")
 
         val toDelete = ArrayList<ProxyEntity>()
-        val toReplace = exists.mapNotNull { entity ->
-            val name = entity.displayName()
+        val existKeys = SubLinks.keys(exists.map { it.displayName() })
+        val toReplace = exists.zip(existKeys).mapNotNull { (entity, name) ->
             if (nameMap.contains(name)) {
                 name to entity
             } else if (incomplete) {
@@ -212,7 +195,7 @@ object RawUpdater : GroupUpdater() {
                         changed++
                         entity.putBean(bean)
                         toUpdate.add(entity)
-                        updated[entity.displayName()] = name
+                        updated[entity.displayName()] = bean.displayName()
 
                         Logs.d("Updated profile: $name")
                     }
@@ -239,7 +222,7 @@ object RawUpdater : GroupUpdater() {
                         putBean(bean)
                     },
                 )
-                added.add(name)
+                added.add(bean.displayName())
                 Logs.d("Inserted profile: $name")
             }
             userOrder++

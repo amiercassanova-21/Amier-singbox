@@ -16,6 +16,17 @@ object SubLinks {
         else -> link.substringAfter("://").takeWhile { it !in "/?#" }.substringAfterLast('@')
     }
 
+    /** Kunci unik tiap akun untuk mencocokkan yang lama dengan yang baru; nama yang tampil tetap nama asli. */
+    fun keys(names: List<String>): List<String> {
+        val used = HashSet<String>()
+        return names.map { name ->
+            var key = name
+            var index = 0
+            while (!used.add(key)) key = "$name (${++index})"
+            key
+        }
+    }
+
     /** Info kuota yang ditampilkan: milik link dengan masa aktif terdekat. */
     fun nearest(userinfos: List<String>): String =
         userinfos.filter { ExpiryReminder.parseExpire(it) != null }.minByOrNull { ExpiryReminder.parseExpire(it)!! }

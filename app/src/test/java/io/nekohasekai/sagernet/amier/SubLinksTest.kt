@@ -42,4 +42,11 @@ class SubLinksTest {
         assertEquals("u=1" to "a\nb\n", SubLinks.unpack(SubLinks.pack("u=1", "a\nb\n")))
         assertEquals("" to "x", SubLinks.unpack(SubLinks.pack("", "x")))
     }
+
+    @Test fun akunKembarDibedakanTanpaMengubahNama() {
+        assertEquals(listOf("Admin 01", "Admin 02", "Admin 01 (1)", "Admin 01 (2)"), SubLinks.keys(listOf("Admin 01", "Admin 02", "Admin 01", "Admin 01")))
+        // Akun yang dulu disimpan sebagai "(1)" tetap dikenali sebagai kembaran yang sama.
+        assertEquals(SubLinks.keys(listOf("Admin 01", "Admin 01")), SubLinks.keys(listOf("Admin 01", "Admin 01 (1)")))
+        assertEquals(listOf("A", "A (1)", "A (2)"), SubLinks.keys(listOf("A", "A (1)", "A")))
+    }
 }
