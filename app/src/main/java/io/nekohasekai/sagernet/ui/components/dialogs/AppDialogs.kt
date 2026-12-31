@@ -2,6 +2,7 @@
 
 package io.nekohasekai.sagernet.ui.components.dialogs
 
+import io.nekohasekai.sagernet.amier.ui.theme.PrimaryButton
 import android.os.Build
 import android.view.View
 import android.view.Window
@@ -151,6 +152,7 @@ fun AppModalBottomSheet(
         modifier = modifier,
         sheetState = sheetState,
         containerColor = MaterialTheme.colorScheme.background,
+        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
     ) {
         val scope = this
         UiScaled { scope.content() }
@@ -280,16 +282,8 @@ fun DialogConfirmButton(
     enabled: Boolean = true,
     onClick: () -> Unit,
 ) {
-    FilledTonalButton(
-        onClick = hapticClick(block = onClick),
-        enabled = enabled,
-        shapes = ButtonDefaults.shapes(),
-        colors = ButtonDefaults.filledTonalButtonColors(
-            containerColor = MaterialTheme.colorScheme.primaryContainer,
-            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-        ),
-    ) {
-        Text(label)
+    PrimaryButton(onClick = hapticClick(block = onClick), enabled = enabled) {
+        Text(label, maxLines = 1)
     }
 }
 
@@ -310,7 +304,7 @@ fun DialogDestructiveButton(
     }
 }
 
-private val SheetItemOuter = 19.dp
+private val SheetItemOuter = 16.dp
 private val SheetItemInner = 4.dp
 
 val SingleItemShape: Shape = RoundedCornerShape(SheetItemOuter)

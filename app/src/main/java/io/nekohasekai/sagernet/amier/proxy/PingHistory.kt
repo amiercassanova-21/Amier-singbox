@@ -55,13 +55,14 @@ object PingHistory {
      * Catat hasil satu putaran tes URL (id akun → ms, atau -1). Bila dua akun atau lebih gagal semua,
      * yang bermasalah kemungkinan sinyal HP, jadi tidak ada yang dicatat.
      */
-    fun record(results: Map<Long, Int>) {
-        if (!worthRecording(results.values)) return
+    fun record(results: Map<Long, Int>): Boolean {
+        if (!worthRecording(results.values)) return false
         val dao = SagerDatabase.pingRowDao
         results.forEach { (id, ms) ->
             val r = Libcore.appendPing(dao.history(id).orEmpty(), ms)
             dao.put(id, r.history, r.score, r.label)
         }
+        return true
     }
 
     fun worthRecording(results: Collection<Int>): Boolean = results.size == 1 || results.any { it >= 0 }

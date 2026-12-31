@@ -10,6 +10,8 @@ import io.nekohasekai.sagernet.Key
 import io.nekohasekai.sagernet.SagerNet
 import io.nekohasekai.sagernet.amier.WebDavFolder
 import io.nekohasekai.sagernet.amier.backup.AutoBackup
+import io.nekohasekai.sagernet.amier.usage.DailyUsage
+import io.nekohasekai.sagernet.amier.usage.mergeUsage
 import io.nekohasekai.sagernet.database.preference.KeyValuePair
 import io.nekohasekai.sagernet.database.preference.PublicDatabase
 import io.nekohasekai.sagernet.fmt.KryoConverters
@@ -43,6 +45,7 @@ object BackupManager {
         val rules: List<RuleEntity>?,
         val settings: List<KeyValuePair>?,
         val locked: List<LockedProfile>? = null,
+        val usage: List<DailyUsage>? = null,
     ) {
         val hasGroupsAndConfig: Boolean get() = groups != null || profiles != null || assets != null
         val hasRules: Boolean get() = rules != null
@@ -123,6 +126,13 @@ object BackupManager {
             }
             if (backupSettings) {
                 put("settings", exportSettingsJson(PublicDatabase.kvPairDao.all().filterNot(::isLocalSetting)))
+                // Amier: riwayat pemakaian ikut bersama setelan kuotanya.
+                put(
+                    "usage",
+                    JSONArray().apply {
+                        SagerDatabase.dailyUsageDao.all().forEach { put(JSONObject().put("day", it.day).put("rx", it.rx).put("tx", it.tx)) }
+                    },
+                )
             }
         }
         return root.toString(2)
@@ -193,6 +203,10 @@ object BackupManager {
             else -> null
         }
 
+        val usage = root.optJSONArray("usage")?.let { arr ->
+            List(arr.length()) { i -> arr.getJSONObject(i).let { DailyUsage(it.getString("day"), it.getLong("rx"), it.getLong("tx")) } }
+        }
+
         if (groups == null && profiles == null && assets == null && rules == null && settings == null) {
             error("Invalid backup file: no backup data found")
         }
@@ -205,6 +219,7 @@ object BackupManager {
             rules = rules,
             settings = settings,
             locked = locked,
+            usage = usage,
         )
     }
 
@@ -230,6 +245,10 @@ object BackupManager {
                 }
             }
             Appearance.reload(broadcast = true)
+        }
+
+        if (restoreSettings && payload.usage != null) {
+            SagerDatabase.dailyUsageDao.put(mergeUsage(SagerDatabase.dailyUsageDao.all(), payload.usage))
         }
 
         // Amier: satu transaksi, supaya kegagalan di tengah tidak menghapus server yang ada.

@@ -1,5 +1,6 @@
 package io.nekohasekai.sagernet.amier.ui.home
 
+import io.nekohasekai.sagernet.amier.ui.theme.PrimaryButton
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -13,9 +14,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -33,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.nekohasekai.sagernet.R
 import io.nekohasekai.sagernet.amier.ui.theme.LocalAmierPalette
+import io.nekohasekai.sagernet.amier.ui.theme.raised
 import io.nekohasekai.sagernet.ui.components.dialogs.AppModalBottomSheet
 
 /** Info IP keluar: IP besar, jalur HP → [account] → internet, lalu lokasi. [account] null = langsung (Jeda di WiFi). */
@@ -82,8 +82,7 @@ fun IpInfoSheet(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(palette.card)
+                    .raised()
                     .padding(16.dp),
             ) {
                 PathStep(
@@ -116,7 +115,7 @@ fun IpInfoSheet(
                 OutlinedButton(onClick = { info?.let { onCopy(it.ip) } }, enabled = info != null, modifier = Modifier.weight(1f)) {
                     Text(stringResource(R.string.amier_ip_copy), maxLines = 1)
                 }
-                Button(onClick = onRecheck, enabled = !detecting, modifier = Modifier.weight(1f)) {
+                PrimaryButton(onClick = onRecheck, enabled = !detecting, modifier = Modifier.weight(1f)) {
                     Text(stringResource(if (detecting) R.string.amier_ip_checking else R.string.amier_ip_recheck), maxLines = 1)
                 }
             }

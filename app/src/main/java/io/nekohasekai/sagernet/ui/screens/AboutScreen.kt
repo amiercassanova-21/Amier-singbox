@@ -619,7 +619,7 @@ private fun LicenseCard(
     Column(
         Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(28.dp))
+            .clip(RoundedCornerShape(16.dp))
             .background(cs.tertiaryContainer)
             .clickable(onClick = hapticClick(block = onToggle))
             .padding(20.dp),

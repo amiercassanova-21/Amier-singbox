@@ -84,8 +84,8 @@
     <string name="allow_insecure">Allow Insecure</string>
     <string name="allow_insecure_sum">Disable certificate checking. When enabled, this configuration
         is as secure as plaintext</string>
-    <string name="traffic" translatable="false">%1$s↑ %2$s↓</string>
-    <string name="speed_detail">Proxy： %1$s↑ %2$s↓\nDirect： %3$s↑ %4$s↓</string>
+    <string name="traffic" translatable="false">↓ %1$s  ↑ %2$s</string>
+    <string name="speed_detail">Proxy: ↓ %1$s  ↑ %2$s\nDirect: ↓ %3$s  ↑ %4$s</string>
     <string name="speed">%s/s</string>
     <string name="connection_test_testing">Testing…</string>
     <string name="connection_test_available">Success: HTTPS handshake took %dms</string>
@@ -149,7 +149,7 @@
     <string name="only">Only</string>
     <string name="metered">Metered Hint</string>
     <string name="metered_summary">Hint system to treat VPN as metered</string>
-    <string name="menu_route">Route</string>
+    <string name="menu_route">Custom rules</string>
     <string name="route_add">Create Route</string>
     <string name="delete_route_prompt">Are you sure you want to remove this route?</string>
     <string name="route_name">Route Name</string>
@@ -172,7 +172,7 @@
     <string name="route_asset_updated">Updated</string>
     <string name="route_not_asset">Not an asset file: expected .srs or .json, but got %s</string>
     <string name="route_opt_bypass_lan">Bypass LAN</string>
-    <string name="route_opt_block_ads">Block ADs</string>
+    <string name="route_opt_block_ads">Block ads</string>
     <string name="route_opt_block_analysis">Block analysis</string>
     <string name="route_opt_block_quic">Block QUIC</string>
     <string name="domain_strategy">Domain Resolution Strategy</string>
@@ -517,9 +517,9 @@
     <string name="mtu" translatable="false">MTU</string>
 
     <string name="backup">Backup</string>
-    <string name="backup_groups_and_configurations">Groups and configurations</string>
+    <string name="backup_groups_and_configurations">Accounts and groups</string>
     <string name="backup_rules">Routing rules</string>
-    <string name="backup_settings">Settings</string>
+    <string name="backup_settings">App settings</string>
     <string name="backup_summary">If the routing settings are not backed up with configurations,
         then custom outbounds will be lost.</string>
     <string name="backup_not_file">Not an backup file: excepted .json, but %s</string>
@@ -623,7 +623,7 @@
     <string name="webdav_server_error">Server error</string>
     <string name="webdav_connect_failed">Connection failed with code: %d</string>
     <string name="webdav_create_dir_failed">Failed to create or access backup directory</string>
-    <string name="global_mode">Global Mode</string>
+    <string name="global_mode">All through VPN</string>
     <string name="global_mode_summary">Bypass all routing rules and proxy all traffic through current node</string>
     <string name="mux_preference">Mulitplex</string>
     <string name="padding">Padding</string>
@@ -1691,7 +1691,6 @@
     <string name="amier_inactive">Inactive</string>
     <string name="amier_speed">Speed</string>
     <string name="amier_speed_idle">Connect to see live speed</string>
-    <string name="amier_mode_group">Group mode</string>
     <string name="amier_exit_ip">Exit IP</string>
     <string name="amier_dns">DNS</string>
     <string name="amier_profile">Profile</string>
@@ -1856,7 +1855,6 @@
     <string name="amier_mode_load_balance_desc">Load Balance — spreads connections over several accounts. The same site stays on the same account, and an account that is down gets no connections.</string>
     <string name="amier_soon">Soon</string>
     <string name="amier_all_profiles">All profiles</string>
-    <string name="amier_account_count">%d accounts</string>
     <string name="amier_no_accounts">No accounts yet. Add one from the ⋮ menu.</string>
     <string name="amier_test_all">Test all (URL test)</string>
     <string name="amier_add_account">Add account</string>
@@ -1871,7 +1869,7 @@
     <string name="amier_section_backup">Backup</string>
     <string name="amier_backup_groups_desc">Accounts &amp; groups to a file</string>
     <string name="amier_backup_rules_desc">Routing rules to a file</string>
-    <string name="amier_backup_settings_desc">App settings to a file</string>
+    <string name="amier_backup_settings_desc">Settings and usage history to a file</string>
     <string name="amier_backup_import_desc">Restore from a backup file</string>
     <string name="amier_webdav_settings_desc">Server for online backup</string>
     <string name="amier_backup_to_webdav_desc">Upload a backup to WebDAV</string>
@@ -1884,7 +1882,7 @@
     <string name="amier_auto_backup_ok">Last backup succeeded: %1$s</string>
     <string name="amier_auto_backup_failed">Last backup failed: %1$s (%2$s)</string>
     <string name="amier_restore_webdav_desc">Download &amp; restore from WebDAV</string>
-    <string name="amier_route_desc">Rules for where traffic goes</string>
+    <string name="amier_route_desc">All technical rules</string>
     <string name="amier_group_desc">Manage profiles &amp; subscriptions</string>
     <string name="amier_configuration_desc">Classic profile list</string>
     <string name="amier_log_desc">Read the core log</string>
@@ -1913,4 +1911,92 @@
     <string name="amier_ip_recheck">Check again</string>
     <string name="amier_ip_direct">Direct, without the VPN</string>
     <string name="amier_ip_direct_desc">Pause on WiFi is on</string>
+    <string name="amier_clear">Clear</string>
+    <string name="amier_close">Close</string>
+    <string name="amier_loading">Loading</string>
+    <string name="amier_move_up">Move up</string>
+    <string name="amier_move_down">Move down</string>
+    <string name="amier_more_options">More options</string>
+    <string name="amier_flashlight">Flashlight</string>
+    <string name="amier_from_gallery">Import from gallery</string>
+    <string name="amier_format_json">Tidy JSON</string>
+    <string name="amier_send_log">Send log</string>
+    <string name="amier_qr_too_large">This account is too long for a QR code. Copy the link instead.</string>
+    <string name="amier_connections_reset">Connections restarted</string>
+    <string name="amier_section_notification">Notification</string>
+    <string name="amier_notify_speed_desc">Current download and upload</string>
+    <string name="amier_notify_usage">Data usage</string>
+    <string name="amier_notify_usage_desc">Total since the VPN connected</string>
+    <string name="amier_kokpit">Cockpit</string>
+    <string name="amier_kokpit_desc">Speedometer and account stability</string>
+    <string name="amier_kokpit_towers">Account stability</string>
+    <string name="amier_kokpit_towers_desc">Score 0–100. Higher is more stable. A dash means not enough tests yet.</string>
+    <string name="amier_kokpit_all_connections">See all connections</string>
+    <string name="amier_download">Download</string>
+    <string name="amier_upload">Upload</string>
+    <string name="amier_ping">Ping</string>
+    <string name="amier_connections">Connections</string>
+    <string name="amier_connections_desc">Which app opens which site</string>
+    <string name="amier_conn_system">System or other device</string>
+    <string name="amier_conn_search">App or site</string>
+    <string name="amier_conn_open">Open now</string>
+    <string name="amier_conn_count">%d connections</string>
+    <string name="amier_conn_now">Right now</string>
+    <string name="amier_conn_all">All</string>
+    <string name="amier_conn_vpn">Through VPN</string>
+    <string name="amier_conn_direct">Without VPN</string>
+    <string name="amier_conn_history">Closed</string>
+    <string name="amier_conn_sites">%1$d sites · %2$s</string>
+    <string name="amier_conn_routes">%1$s +%2$d</string>
+    <string name="amier_conn_disconnected">Connect the VPN to see connections.</string>
+    <string name="amier_conn_not_found">Nothing matches that search.</string>
+    <string name="amier_conn_empty">No connections here yet.</string>
+    <string name="amier_conn_close_all">Close all connections</string>
+    <string name="amier_conn_close_note">Apps usually reconnect by themselves. Apps set to skip the VPN are not listed here.</string>
+    <string name="amier_conn_close_app">Close all %s connections</string>
+    <string name="amier_conn_closed">Connection closed</string>
+    <string name="amier_conn_close_one">Close this connection</string>
+    <string name="amier_conn_close_one_desc">The app usually reconnects by itself</string>
+    <string name="amier_conn_skip_vpn">Do not send through VPN</string>
+    <string name="amier_conn_skip_vpn_desc">Added to Rules. Uses your ordinary quota.</string>
+    <string name="amier_conn_app">App</string>
+    <string name="amier_conn_via">Through</string>
+    <string name="amier_conn_rule">Rule</string>
+    <string name="amier_conn_rule_default">None, default path</string>
+    <string name="amier_conn_rule_matched">Matches one of your rules</string>
+    <string name="amier_conn_duration">Duration</string>
+    <string name="amier_conn_data">Data</string>
+    <string name="amier_conn_protocol">Protocol</string>
+    <string name="amier_conn_address">Address</string>
+    <string name="amier_conn_chain">Path</string>
+    <string name="amier_duration_seconds">%d sec</string>
+    <string name="amier_duration_minutes">%d min</string>
+    <string name="amier_duration_hours">%1$d h %2$d min</string>
+    <string name="amier_rules">Rules</string>
+    <string name="amier_rules_desc">Block ads, sites and apps without VPN</string>
+    <string name="amier_rules_path">Internet path</string>
+    <string name="amier_rules_follow">Follow the rules</string>
+    <string name="amier_rules_follow_desc">Uses the rules below.</string>
+    <string name="amier_rules_all_desc">Block and site rules are ignored for now.</string>
+    <string name="amier_rules_block">Block</string>
+    <string name="amier_rules_ads_desc">Many ads disappear, but not all. YouTube ads stay.</string>
+    <string name="amier_rules_quic_desc">Try this if videos often stall</string>
+    <string name="amier_rules_quota_note">What skips the VPN uses your ordinary quota, not the VPN account.</string>
+    <string name="amier_rules_apps">Apps</string>
+    <string name="amier_rules_apps_desc">Opens the VPN apps menu</string>
+    <string name="amier_rules_sites">Sites</string>
+    <string name="amier_rules_sites_desc">No sites yet</string>
+    <string name="amier_sites_rule">Sites without VPN</string>
+    <string name="amier_site_field">Site address</string>
+    <string name="amier_site_hint">Example: contohbank.co.id</string>
+    <string name="amier_site_invalid">Write a site name, such as contohbank.co.id</string>
+    <string name="amier_site_covered">This site is already in the list</string>
+    <string name="amier_site_add">Add site</string>
+    <string name="amier_site_below">Includes every address under it</string>
+    <string name="amier_site_added">%s added to Rules, under Sites.</string>
+    <string name="amier_site_exists">%s is already in Rules.</string>
+    <string name="amier_profile_count">%1$s · %2$d accounts</string>
+    <string name="amier_history_hint">Usage chart. Tap or drag to see one day.</string>
+    <string name="amier_history_today_date">Today, %s</string>
+    <string name="amier_history_none">No usage</string>
 </resources>

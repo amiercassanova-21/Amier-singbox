@@ -1,5 +1,6 @@
 package io.nekohasekai.sagernet.ui.tools
 
+import io.nekohasekai.sagernet.amier.ui.theme.PrimaryButton
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,7 +23,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Rule
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material3.Button
 import io.nekohasekai.sagernet.ui.theme.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LoadingIndicator
@@ -51,7 +51,6 @@ import io.nekohasekai.sagernet.ui.components.navigation.FloatingTopBar
 import io.nekohasekai.sagernet.ui.components.navigation.blurBackdropSource
 import io.nekohasekai.sagernet.ui.components.navigation.floatingTopBarSpace
 import io.nekohasekai.sagernet.ui.components.navigation.rememberBlurBackdrop
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.IconButtonDefaults
 
 @Composable
@@ -100,18 +99,17 @@ internal fun RuleSetMatchScreen(
                             enabled = !state.isRunning,
                             label = { Text(stringResource(R.string.ruleset_match_hint)) },
                             lineLimits = TextFieldLineLimits.SingleLine,
-                            shape = RoundedCornerShape(18.dp),
+                            shape = RoundedCornerShape(16.dp),
                             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                             onKeyboardAction = { submit() },
                             modifier = Modifier.fillMaxWidth(),
                         )
-                        Button(
+                        PrimaryButton(
                             onClick = hapticClick { submit() },
                             enabled = !state.isRunning && keywordState.text.isNotBlank(),
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(52.dp),
-                            shapes = ButtonDefaults.shapes(),
                         ) {
                             if (state.isRunning) {
                                 LoadingIndicator(

@@ -232,7 +232,7 @@ class PluginManagerActivity : ThemedActivity() {
                     backdrop = backdrop,
                     trailingButton = {
                         FloatingGlassButton(
-                            contentDescription = "Refresh",
+                            contentDescription = stringResource(R.string.amier_refresh),
                             onClick = { refreshPluginsAsync(forceReload = true) },
                             backdrop = backdrop,
                             size = FloatingBarHeight,

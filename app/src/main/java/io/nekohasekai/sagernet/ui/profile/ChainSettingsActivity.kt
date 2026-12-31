@@ -1,5 +1,6 @@
 package io.nekohasekai.sagernet.ui.profile
 
+import io.nekohasekai.sagernet.amier.ui.theme.PrimaryButton
 import android.app.Activity
 import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -22,7 +23,6 @@ import androidx.compose.material.icons.rounded.ArrowDownward
 import androidx.compose.material.icons.rounded.ArrowUpward
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Title
-import androidx.compose.material3.Button
 import io.nekohasekai.sagernet.ui.theme.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -58,7 +58,6 @@ import io.nekohasekai.sagernet.ui.components.preferences.PrefCategory
 import io.nekohasekai.sagernet.ui.components.preferences.StoreEditTextPref
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.IconButtonDefaults
 
 class ChainSettingsActivity : ProfileSettingsActivity<ChainBean>() {
@@ -177,7 +176,7 @@ class ChainSettingsActivity : ProfileSettingsActivity<ChainBean>() {
                                 },
                                 shapes = IconButtonDefaults.shapes(),
                             ) {
-                                Icon(Icons.Rounded.ArrowUpward, contentDescription = "Move up")
+                                Icon(Icons.Rounded.ArrowUpward, contentDescription = stringResource(R.string.amier_move_up))
                             }
                         }
                         if (idx < proxyIds.lastIndex) {
@@ -191,7 +190,7 @@ class ChainSettingsActivity : ProfileSettingsActivity<ChainBean>() {
                                 },
                                 shapes = IconButtonDefaults.shapes(),
                             ) {
-                                Icon(Icons.Rounded.ArrowDownward, contentDescription = "Move down")
+                                Icon(Icons.Rounded.ArrowDownward, contentDescription = stringResource(R.string.amier_move_down))
                             }
                         }
                         IconButton(
@@ -211,14 +210,13 @@ class ChainSettingsActivity : ProfileSettingsActivity<ChainBean>() {
             }
 
             item {
-                Button(
+                PrimaryButton(
                     onClick = hapticClick {
                         selectLauncher.launch(Intent(context, ProfileSelectActivity::class.java))
                     },
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(16.dp),
-                    shapes = ButtonDefaults.shapes(),
                 ) {
                     Icon(Icons.Rounded.Add, contentDescription = null)
                     Text("  " + stringResource(R.string.add_profile))

@@ -36,6 +36,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.nekohasekai.sagernet.R
 import io.nekohasekai.sagernet.amier.ui.theme.LocalAmierPalette
+import io.nekohasekai.sagernet.amier.ui.theme.RaisedLook
+import io.nekohasekai.sagernet.amier.ui.theme.raised
+import io.nekohasekai.sagernet.amier.ui.theme.raisedClick
 import io.nekohasekai.sagernet.bg.BaseService
 
 /** Aksi tombol kanan dock menurut keadaan VPN. */
@@ -73,13 +76,10 @@ fun AmierDock(
     val connected = state == BaseService.State.Connected
     val transitioning = state == BaseService.State.Connecting || state == BaseService.State.Stopping
     val action = dockAction(state)
-    val shape = RoundedCornerShape(18.dp)
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .clip(shape)
-            .background(palette.dock)
-            .border(1.dp, palette.dockBorder, shape)
+            .raised(RaisedLook.Dock)
             .padding(10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -185,9 +185,16 @@ private fun DockButton(action: DockAction, onClick: () -> Unit) {
     }
     Row(
         modifier = Modifier
-            .clip(shape)
-            .then(if (filled) Modifier.background(palette.accent) else Modifier.border(1.5.dp, border, shape))
-            .clickable(enabled = action != DockAction.BUSY, role = Role.Button, onClick = onClick)
+            .then(
+                if (filled) {
+                    Modifier.raisedClick(RaisedLook.Primary, corner = 14.dp, onClick = onClick)
+                } else {
+                    Modifier
+                        .clip(shape)
+                        .border(1.5.dp, border, shape)
+                        .clickable(enabled = action != DockAction.BUSY, role = Role.Button, onClick = onClick)
+                },
+            )
             // Lebar minimum tetap agar teks di kiri tidak bergeser saat label berganti.
             .widthIn(min = 104.dp)
             .padding(horizontal = 14.dp, vertical = 12.dp),

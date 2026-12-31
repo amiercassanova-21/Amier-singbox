@@ -1,5 +1,7 @@
 package io.nekohasekai.sagernet.ui.tools
 
+import io.nekohasekai.sagernet.amier.ui.theme.raised
+import androidx.compose.ui.graphics.Color
 import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -103,9 +105,9 @@ internal fun NetworkInterfacesScreen(
 
                 item(key = "sharing_card") {
                     Surface(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(24.dp),
-                        color = MaterialTheme.colorScheme.surfaceContainer,
+                        modifier = Modifier.fillMaxWidth().raised(),
+                        color = Color.Transparent,
+                        contentColor = MaterialTheme.colorScheme.onSurface,
                     ) {
                         Column(
                             modifier = Modifier.padding(16.dp),
@@ -170,7 +172,7 @@ internal fun NetworkInterfacesScreen(
                     item(key = "partial_banner") {
                         Surface(
                             modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(18.dp),
+                            shape = RoundedCornerShape(16.dp),
                             color = MaterialTheme.colorScheme.secondaryContainer,
                         ) {
                             Text(

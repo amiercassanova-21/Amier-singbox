@@ -1,9 +1,9 @@
 package io.nekohasekai.sagernet.amier.ui.home
 
+import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -45,6 +45,8 @@ import io.nekohasekai.sagernet.R
 import io.nekohasekai.sagernet.amier.format.formatAmount
 import io.nekohasekai.sagernet.amier.format.formatRate
 import io.nekohasekai.sagernet.amier.ui.theme.LocalAmierPalette
+import io.nekohasekai.sagernet.amier.ui.theme.raised
+import io.nekohasekai.sagernet.amier.ui.theme.raisedClick
 import io.nekohasekai.sagernet.amier.usage.QuotaLevel
 import io.nekohasekai.sagernet.amier.usage.quotaLevel
 import io.nekohasekai.sagernet.amier.usage.quotaPercent
@@ -76,6 +78,7 @@ data class HomeUiState(
 fun HomeScreen(
     state: HomeUiState,
     onCellular: () -> Unit,
+    onOpenKokpit: () -> Unit,
     onOpenQuota: () -> Unit = {},
     onModeClick: () -> Unit = {},
     onIpClick: () -> Unit = {},
@@ -96,7 +99,7 @@ fun HomeScreen(
         UsageCard(state, onOpenQuota)
         SpeedCard(state)
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            InfoTile(stringResource(R.string.amier_mode_group), state.modeLabel, Modifier.weight(1f), onModeClick)
+            InfoTile(stringResource(R.string.amier_select_mode), state.modeLabel, Modifier.weight(1f), onModeClick)
             InfoTile(
                 stringResource(R.string.amier_exit_ip),
                 if (state.connected) state.exitIp ?: (if (state.ipDetecting) "…" else "—") else "—",
@@ -109,6 +112,13 @@ fun HomeScreen(
             InfoTile(stringResource(R.string.amier_profile), state.profileLabel, Modifier.weight(1f), onProfileClick)
         }
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Shortcut(
+                Icons.Rounded.Speed,
+                stringResource(R.string.amier_kokpit),
+                stringResource(R.string.amier_kokpit_desc),
+                Modifier.weight(1f),
+                onOpenKokpit,
+            )
             Shortcut(
                 Icons.Rounded.SignalCellularAlt,
                 stringResource(R.string.cellular_network_title),
@@ -141,14 +151,11 @@ private fun Header() {
 }
 
 @Composable
-private fun Card(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
-    val palette = LocalAmierPalette.current
+private fun Card(onClick: (() -> Unit)? = null, content: @Composable () -> Unit) {
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(20.dp))
-            .then(modifier)
-            .background(palette.card)
+            .then(if (onClick != null) Modifier.raisedClick(onClick = onClick) else Modifier.raised())
             .padding(16.dp),
     ) { content() }
 }
@@ -156,7 +163,7 @@ private fun Card(modifier: Modifier = Modifier, content: @Composable () -> Unit)
 @Composable
 private fun UsageCard(state: HomeUiState, onOpen: () -> Unit) {
     val palette = LocalAmierPalette.current
-    Card(Modifier.clickable(onClick = onOpen)) {
+    Card(onOpen) {
         Column {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
@@ -354,9 +361,7 @@ private fun InfoTile(label: String, value: String, modifier: Modifier = Modifier
     val palette = LocalAmierPalette.current
     Column(
         modifier = modifier
-            .clip(RoundedCornerShape(16.dp))
-            .background(palette.card)
-            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+            .then(if (onClick != null) Modifier.raisedClick(onClick = onClick) else Modifier.raised())
             .padding(horizontal = 14.dp, vertical = 12.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -394,9 +399,7 @@ private fun Shortcut(
     val palette = LocalAmierPalette.current
     Column(
         modifier = modifier
-            .clip(RoundedCornerShape(16.dp))
-            .background(palette.card)
-            .clickable(onClick = onClick)
+            .raisedClick(onClick = onClick)
             .padding(12.dp),
     ) {
         Icon(icon, contentDescription = null, tint = palette.accent, modifier = Modifier.size(22.dp))

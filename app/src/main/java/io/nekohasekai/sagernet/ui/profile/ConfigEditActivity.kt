@@ -96,7 +96,7 @@ class ConfigEditActivity : ThemedActivity() {
                                 fontSize = 13.sp,
                                 lineHeight = 19.sp,
                             ),
-                            shape = RoundedCornerShape(20.dp),
+                            shape = RoundedCornerShape(16.dp),
                             placeholder = { Text("{ }") },
                         )
                         LazyRow(
@@ -146,7 +146,7 @@ class ConfigEditActivity : ThemedActivity() {
                                 },
                                 shapes = IconButtonDefaults.shapes(),
                             ) {
-                                Icon(Icons.Rounded.AutoFixHigh, contentDescription = "Format JSON")
+                                Icon(Icons.Rounded.AutoFixHigh, contentDescription = stringResource(R.string.amier_format_json))
                             }
                             IconButton(
                                 onClick = hapticClick {

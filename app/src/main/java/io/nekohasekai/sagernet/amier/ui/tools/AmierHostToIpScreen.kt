@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
@@ -34,7 +33,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -43,6 +41,10 @@ import io.nekohasekai.sagernet.R
 import io.nekohasekai.sagernet.SagerNet
 import io.nekohasekai.sagernet.amier.tools.HostLookup
 import io.nekohasekai.sagernet.amier.ui.theme.LocalAmierPalette
+import io.nekohasekai.sagernet.amier.ui.theme.RaisedLook
+import io.nekohasekai.sagernet.amier.ui.theme.ScreenHeader
+import io.nekohasekai.sagernet.amier.ui.theme.raised
+import io.nekohasekai.sagernet.amier.ui.theme.raisedClick
 import io.nekohasekai.sagernet.database.DataStore
 import io.nekohasekai.sagernet.ui.components.navigation.LocalBottomInset
 import kotlinx.coroutines.Dispatchers
@@ -54,7 +56,7 @@ import kotlinx.coroutines.sync.withPermit
 
 /** Alat Host to IP: banyak host sekaligus, pilihan sumber DNS, salin IP, riwayat. */
 @Composable
-fun AmierHostToIpScreen(onShowMessage: (String) -> Unit) {
+fun AmierHostToIpScreen(onShowMessage: (String) -> Unit, onBack: () -> Unit) {
     val palette = LocalAmierPalette.current
     val scope = rememberCoroutineScope()
     var input by rememberSaveable { mutableStateOf("") }
@@ -110,12 +112,7 @@ fun AmierHostToIpScreen(onShowMessage: (String) -> Unit) {
             .verticalScroll(rememberScrollState())
             .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = LocalBottomInset.current + 16.dp),
     ) {
-        Text(
-            stringResource(R.string.amier_host_to_ip),
-            color = palette.text,
-            style = MaterialTheme.typography.headlineMedium,
-            fontWeight = FontWeight.Bold,
-        )
+        ScreenHeader(stringResource(R.string.amier_host_to_ip), onBack)
         Spacer(Modifier.height(6.dp))
         Text(stringResource(R.string.amier_host_intro), color = palette.muted, style = MaterialTheme.typography.bodySmall)
         Spacer(Modifier.height(12.dp))
@@ -151,9 +148,7 @@ fun AmierHostToIpScreen(onShowMessage: (String) -> Unit) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(14.dp))
-                .background(palette.accent)
-                .clickable(enabled = !running) { search(input) }
+                .raisedClick(RaisedLook.Primary, enabled = !running) { search(input) }
                 .padding(14.dp),
             horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically,
@@ -215,8 +210,7 @@ private fun ResultCard(r: HostLookup.Result, onCopy: (String) -> Unit) {
         Modifier
             .fillMaxWidth()
             .padding(bottom = 10.dp)
-            .clip(RoundedCornerShape(16.dp))
-            .background(palette.card)
+            .raised()
             .padding(14.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {

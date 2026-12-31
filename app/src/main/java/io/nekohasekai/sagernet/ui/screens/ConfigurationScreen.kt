@@ -783,7 +783,7 @@ fun ConfigurationScreen(
                         }
                         Box {
                             IconButton(onClick = hapticClick { showMoreMenu = true }, shapes = IconButtonDefaults.shapes()) {
-                                Icon(Icons.Rounded.MoreVert, contentDescription = "More")
+                                Icon(Icons.Rounded.MoreVert, contentDescription = stringResource(R.string.amier_more_options))
                             }
                             FloatingGlassMenu(expanded = showMoreMenu, onDismissRequest = { showMoreMenu = false }, backdrop = topBackdrop) {
                                 if (profiles.isNotEmpty() && !isTestingAll) {
@@ -1377,7 +1377,7 @@ private fun ProfileExpressiveCard(
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.MoreVert,
-                        contentDescription = "Options",
+                        contentDescription = stringResource(R.string.amier_more_options),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }

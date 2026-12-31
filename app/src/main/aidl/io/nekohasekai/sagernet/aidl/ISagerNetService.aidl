@@ -12,6 +12,16 @@ interface ISagerNetService {
   oneway void unregisterCallback(in ISagerNetServiceCallback cb);
   oneway void resetTraffic(in long[] profileIds);
 
+  // SystemClock.elapsedRealtime() saat tersambung, 0 bila belum.
+  long getConnectedSince();
+  // Hasil tes manual, supaya riwayat ping yang sedang berjalan tidak menimpanya.
+  oneway void recordPings(in long[] profileIds, in int[] pings);
+  int connectionCount();
+  // JSON; lihat BoxInstance.Connections di libcore.
+  String connections(boolean closed);
+  // Id dipisah koma; kosong = semua.
+  oneway void closeConnections(String ids);
+
   int urlTest();
   String detectIP();
 

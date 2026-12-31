@@ -313,7 +313,7 @@ abstract class ProfileSettingsActivity<T : AbstractBean> : ThemedActivity() {
                         }
                         Box {
                             IconButton(onClick = hapticClick { moreMenuOpen = true }, shapes = IconButtonDefaults.shapes()) {
-                                Icon(Icons.Rounded.MoreVert, contentDescription = "More")
+                                Icon(Icons.Rounded.MoreVert, contentDescription = stringResource(R.string.amier_more_options))
                             }
                             FloatingGlassMenu(expanded = moreMenuOpen, onDismissRequest = { moreMenuOpen = false }, backdrop = backdrop) {
                                 if (editingId != 0L && moveCandidateGroups.isNotEmpty()) {

@@ -2,6 +2,7 @@
 
 package io.nekohasekai.sagernet.ui.onboarding
 
+import io.nekohasekai.sagernet.amier.ui.theme.PrimaryButton
 import android.Manifest
 import android.annotation.SuppressLint
 import android.content.Context
@@ -48,7 +49,6 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.DataUsage
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Speed
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -258,7 +258,7 @@ fun OnboardingScreen(
                         }
                     }
 
-                    Button(
+                    PrimaryButton(
                         onClick = hapticClick {
                             when {
                                 current != null && !current.granted -> current.onGrant()
@@ -282,8 +282,6 @@ fun OnboardingScreen(
                             Modifier
                                 .weight(1f)
                                 .height(56.dp),
-                        shapes = ButtonDefaults.shapes(),
-                        contentPadding = ButtonDefaults.ContentPadding,
                     ) {
                         val motion = MaterialTheme.motionScheme
                         AnimatedContent(

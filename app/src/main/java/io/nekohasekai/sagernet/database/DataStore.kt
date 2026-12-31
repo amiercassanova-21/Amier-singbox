@@ -81,6 +81,13 @@ object DataStore : OnPreferenceDataStoreChangeListener {
     var amierBalanceMax by configurationStore.int(Key.AMIER_BALANCE_MAX) { 10 }
     var amierBalanceByScore by configurationStore.boolean(Key.AMIER_BALANCE_BY_SCORE)
     var amierExpert by configurationStore.boolean("amierExpertMode") { false }
+
+    // Isi notifikasi VPN.
+    var amierNotifySpeed by configurationStore.boolean("amierNotifySpeed") { true }
+    var amierNotifyUsage by configurationStore.boolean("amierNotifyUsage") { true }
+
+    // Nomor aturan "situs tanpa VPN" yang diatur layar Aturan.
+    var amierSitesRule by configurationStore.long("amierSitesRule")
     var amierWifiPause by configurationStore.boolean("amierWifiPause") { false }
     var amierAutoBackupDays by configurationStore.int("amierAutoBackupDays") { 0 }
     var amierAutoBackupLast by configurationStore.string("amierAutoBackupLast") { "" }
