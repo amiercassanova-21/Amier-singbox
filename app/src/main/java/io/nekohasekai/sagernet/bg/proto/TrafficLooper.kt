@@ -162,7 +162,7 @@ class TrafficLooper(
                 TrafficDataBatch(ArrayList(it))
             }
             data.binder.broadcast { callback ->
-                if (data.binder.callbackIdMap[callback] ==
+                if (data.binder.callbackIdMap[callback.asBinder()] ==
                     SagerConnection.CONNECTION_ID_MAIN_ACTIVITY_FOREGROUND
                 ) {
                     batches.forEach { callback.cbTrafficUpdate(it) }
@@ -291,7 +291,7 @@ class TrafficLooper(
                     )
                 ) {
                     data.binder.broadcast { callback ->
-                        if (data.binder.callbackIdMap[callback] ==
+                        if (data.binder.callbackIdMap[callback.asBinder()] ==
                             SagerConnection.CONNECTION_ID_MAIN_ACTIVITY_FOREGROUND
                         ) {
                             callback.cbSpeedUpdate(snapshot.speed)
