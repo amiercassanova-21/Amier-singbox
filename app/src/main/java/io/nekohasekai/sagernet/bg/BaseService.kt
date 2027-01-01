@@ -493,7 +493,8 @@ class BaseService {
             if ((data.proxy?.config?.selectorGroupId ?: -1L) < 0) return false
             val ent = SagerDatabase.proxyDao.getById(DataStore.selectedProxy) ?: return false
             val tmpBox = ProxyInstance(ent)
-            tmpBox.buildConfigTmp()
+            // Config yang tidak bisa disusun dilaporkan oleh mulai ulang biasa.
+            runCatching { tmpBox.buildConfigTmp() }.onFailure { return false }
             if (tmpBox.lastSelectorGroupId == data.proxy?.lastSelectorGroupId) {
                 return true
             }

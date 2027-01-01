@@ -1,5 +1,6 @@
 package io.nekohasekai.sagernet.fmt
 
+import io.nekohasekai.sagernet.amier.proxy.AmierAutoGroup
 import io.nekohasekai.sagernet.amier.proxy.AutoPick
 import io.nekohasekai.sagernet.amier.proxy.PluginNeed
 import io.nekohasekai.sagernet.amier.proxy.dropMissingFinal
@@ -443,8 +444,16 @@ fun buildConfig(
                     tagMap[chainId] = existingTag
                     return existingTag
                 }
-                val allMembers = psBean.resolveMembers(entity.id)
-                val members = if (!forTest && !forExport && entity.id == DataStore.amierAutoProxy) {
+                val isAuto = !forTest && !forExport && entity.id == DataStore.amierAutoProxy
+                // "Semua profil" selalu dibaca baru: daftar tersimpan bisa tertinggal dari pembaruan langganan.
+                val allMembers = if (isAuto && psBean.type == ProxySetBean.TYPE_LIST) {
+                    AmierAutoGroup.allAccounts().filter { it.type != ProxyEntity.TYPE_PROXY_SET }
+                } else {
+                    psBean.resolveMembers(entity.id)
+                }
+                // Tanpa akun, grup ini akan berisi jalur langsung: tampak terhubung padahal tidak lewat VPN.
+                if (isAuto && allMembers.isEmpty() && !wifiPaused) error(SagerNet.application.getString(R.string.amier_no_accounts))
+                val members = if (isAuto) {
                     val plugins = PluginNeed.Checker()
                     usableMembers(allMembers) { m -> m.resolveChain().all(plugins::ready) }
                 } else {
@@ -453,7 +462,7 @@ fun buildConfig(
                 val memberTags = members.map { m -> m to buildChain(m.id, m) }
                 val setTag = readableTag(psBean.displayName())
                 // Amier: grup otomatis memakai mesin sendiri; ekspor & tes tetap memakai jenis bawaan sing-box.
-                val setOutbound = if (memberTags.isNotEmpty() && !forTest && !forExport && entity.id == DataStore.amierAutoProxy) {
+                val setOutbound = if (memberTags.isNotEmpty() && isAuto) {
                     AutoPick.outbound(psBean, memberTags)
                 } else {
                     buildSingBoxOutboundProxySetBean(psBean, memberTags.map { it.second }.distinct())
