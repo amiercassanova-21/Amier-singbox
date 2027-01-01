@@ -12,6 +12,7 @@ import io.nekohasekai.sagernet.amier.WebDavFolder
 import io.nekohasekai.sagernet.amier.backup.AutoBackup
 import io.nekohasekai.sagernet.amier.usage.DailyUsage
 import io.nekohasekai.sagernet.amier.usage.mergeUsage
+import io.nekohasekai.sagernet.bg.SubscriptionUpdater
 import io.nekohasekai.sagernet.database.preference.KeyValuePair
 import io.nekohasekai.sagernet.database.preference.PublicDatabase
 import io.nekohasekai.sagernet.fmt.KryoConverters
@@ -292,6 +293,8 @@ object BackupManager {
         }
 
         if (restoreGroupsAndConfig && payload.hasGroupsAndConfig) {
+            // Amier: jadwal pembaruan otomatis mengikuti langganan yang baru dipulihkan.
+            SubscriptionUpdater.reconfigureUpdater()
             val allGroups = SagerDatabase.groupDao.allGroups()
             val currentGroup = allGroups.firstOrNull { it.id == DataStore.selectedGroup } ?: allGroups.firstOrNull()
             if (currentGroup != null) {
