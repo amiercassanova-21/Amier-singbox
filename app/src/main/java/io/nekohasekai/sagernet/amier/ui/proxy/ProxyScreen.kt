@@ -165,6 +165,7 @@ fun ProxyScreen(
     openPicker: ProxyPicker? = null,
     onPickerHandled: () -> Unit = {},
     onTested: (Map<Long, Int>) -> Unit = {},
+    wifiPaused: Boolean = false,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -348,7 +349,7 @@ fun ProxyScreen(
     LaunchedEffect(refreshSignal) { reload() }
     // Label kestabilan, dan akun yang sedang dipakai mode otomatis (ditulis proses VPN).
     val lifecycle = LocalLifecycleOwner.current.lifecycle
-    LaunchedEffect(mode, testing) {
+    LaunchedEffect(mode, testing, wifiPaused) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
             // Plugin bisa baru dipasang di luar aplikasi.
             val current = profiles
@@ -356,7 +357,7 @@ fun ProxyScreen(
             if (profiles === current) pluginMissing = missing
             while (true) {
                 pingRows = withContext(Dispatchers.IO) { SagerDatabase.pingRowDao.all().associateBy { it.profileId } }
-                activeIds = if (mode != SelectMode.MANUAL && DataStore.serviceState.connected) AutoPick.activeIds(DataStore.amierAutoActive) else emptySet()
+                activeIds = if (mode != SelectMode.MANUAL && DataStore.serviceState.connected && !wifiPaused) AutoPick.activeIds(DataStore.amierAutoActive) else emptySet()
                 delay(5_000)
             }
         }

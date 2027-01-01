@@ -389,7 +389,9 @@ class MainActivity :
         var dockTesting by remember { mutableStateOf(false) }
         // Hasil tes manual dari dock, dan riwayat ping akun aktif saat itu.
         var dockTest by remember { mutableStateOf<Pair<Int, String?>?>(null) }
-        val dockPingMs = dockPing(dockTest?.first, dockTest?.second, activeHistory)
+        // Jeda di WiFi sedang berlaku: internet langsung, tidak ada akun yang dipakai.
+        var wifiPaused by remember { mutableStateOf(false) }
+        val dockPingMs = dockPing(dockTest?.first, dockTest?.second, activeHistory).takeUnless { wifiPaused }
         var elapsedText by remember { mutableStateOf<String?>(null) }
 
         // Nama akun/profil di Beranda ikut berubah segera setelah diedit.
@@ -414,7 +416,7 @@ class MainActivity :
                 GroupManager.removeListener(groupListener)
             }
         }
-        LaunchedEffect(selectedId, refreshTick, prefTick, nameTick, isConnected) {
+        LaunchedEffect(selectedId, refreshTick, prefTick, nameTick, isConnected, wifiPaused) {
             // Akun yang dipakai mode otomatis ditulis proses VPN, jadi dibaca berkala selama aplikasi terbuka.
             lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 while (true) {
@@ -425,6 +427,7 @@ class MainActivity :
                     withContext(Dispatchers.IO) {
                         runCatching {
                             val ids = when {
+                                wifiPaused -> emptyList()
                                 mode == null -> listOf(selectedId)
                                 isConnected -> AutoPick.activeIds(DataStore.amierAutoActive).toList()
                                 else -> emptyList()
@@ -463,22 +466,25 @@ class MainActivity :
             },
         )
         val dockName = when {
+            wifiPaused -> stringResource(R.string.amier_wifi_paused)
             autoMode == SelectMode.LOAD_BALANCE || (autoMode != null && dockAccounts.isEmpty()) -> modeName
             else -> dockAccounts.firstOrNull()?.displayName() ?: stringResource(R.string.amier_no_server)
         }
-        val dockDetail = if (autoMode == SelectMode.LOAD_BALANCE && dockAccounts.isNotEmpty()) {
+        val dockDetail = if (wifiPaused) {
+            stringResource(R.string.amier_wifi_paused_detail)
+        } else if (autoMode == SelectMode.LOAD_BALANCE && dockAccounts.isNotEmpty()) {
             stringResource(R.string.amier_dock_accounts, dockAccounts.size)
         } else {
             modeName
         }
-        val dockProtocol = if (autoMode == null && dockAccounts.isEmpty()) "—" else protocolBadge(dockAccounts.map { it.displayType() })
+        val dockProtocol = if (wifiPaused) stringResource(R.string.amier_ip_wifi) else if (autoMode == null && dockAccounts.isEmpty()) "—" else protocolBadge(dockAccounts.map { it.displayType() })
         if (showIpInfo && isConnected) {
             val onWifi = remember { WifiPause.wifiState(null) == true }
             IpInfoSheet(
                 info = detectedIp,
                 detecting = ipDetecting,
                 viaWifi = onWifi,
-                account = "$dockName · $dockProtocol".takeUnless { onWifi && DataStore.amierWifiPause },
+                account = "$dockName · $dockProtocol".takeUnless { wifiPaused },
                 pingMs = dockPingMs,
                 onCopy = {
                     // Toast, bukan snackbar: snackbar tertutup lembar ini.
@@ -498,15 +504,26 @@ class MainActivity :
                 rateHistoryFlow.value = emptyList()
                 dockTest = null
                 elapsedText = null
+                wifiPaused = false
             } else {
                 // Beranda selalu menampilkan IP keluar + bendera (tidak bergantung setelan lama).
                 if (detectedIpFlow.value == null) {
                     delay(400)
                     startIpDetect()
                 }
+                var seenSince = 0L
                 lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                    wifiPaused = withContext(Dispatchers.IO) { runCatching { connection.service?.isWifiPaused }.getOrNull() } ?: false
                     // Dicatat proses VPN, jadi tidak mulai dari nol lagi saat aplikasi dibuka ulang.
                     val since = withContext(Dispatchers.IO) { runCatching { connection.service?.connectedSince }.getOrNull() } ?: 0L
+                    if (seenSince != 0L && since != seenSince) {
+                        // VPN dimulai ulang selagi aplikasi tidak tampil (mis. pindah WiFi): IP & ping lama tidak berlaku.
+                        dockTest = null
+                        ipGate.reset()
+                        detectedIpFlow.value = null
+                        startIpDetect()
+                    }
+                    seenSince = since
                     while (since > 0L) {
                         val sec = (SystemClock.elapsedRealtime() - since) / 1000
                         elapsedText = "%02d:%02d:%02d".format(sec / 3600, sec / 60 % 60, sec % 60)
@@ -608,6 +625,7 @@ class MainActivity :
                                     ipDetecting = ipDetecting,
                                     dnsLabel = dnsRev.let { dnsHomeLabel(DataStore.remoteDns) },
                                     profileLabel = groupName ?: stringResource(R.string.amier_all_profiles),
+                                    wifiPaused = wifiPaused,
                                 ),
                                 onModeClick = {
                                     proxyPickerRequest.value = ProxyPicker.MODE
@@ -631,7 +649,7 @@ class MainActivity :
 
                             MainDestination.KOKPIT -> KokpitScreen(
                                 connected = isConnected,
-                                status = if (isConnected) listOfNotNull(modeName.takeIf { autoMode != null }, elapsedText).joinToString(" · ") else null,
+                                status = if (isConnected) listOfNotNull(if (wifiPaused) dockName else modeName.takeIf { autoMode != null }, elapsedText).joinToString(" · ") else null,
                                 rates = rateHistory,
                                 pingMs = dockPingMs,
                                 pingHistory = activeHistory,
@@ -668,6 +686,7 @@ class MainActivity :
                                     val list = pings.toList()
                                     runCatching { connection.service?.recordPings(list.map { it.first }.toLongArray(), list.map { it.second }.toIntArray()) }
                                 },
+                                wifiPaused = wifiPaused,
                             )
 
                             MainDestination.AMIER_TOOLS -> AmierToolsScreen(onEntry = { entry ->
@@ -856,7 +875,7 @@ class MainActivity :
                                 // Beranda: ketuk nama server = buka Proxy untuk ganti server; tekan lama = tes koneksi.
                                 // Proxy: ketuk = tes koneksi (seperti sebelumnya, hanya saat tersambung).
                                 infoClickEnabled = destination == MainDestination.HOME ||
-                                    (serviceState == BaseService.State.Connected && !dockTesting),
+                                    (serviceState == BaseService.State.Connected && !dockTesting && !wifiPaused),
                                 onInfoClick = {
                                     if (destination == MainDestination.HOME) {
                                         openScreen(MainDestination.PROXY)
@@ -865,7 +884,7 @@ class MainActivity :
                                     }
                                 },
                                 onInfoLongClick = { runDockTest() }.takeIf {
-                                    serviceState == BaseService.State.Connected && !dockTesting
+                                    serviceState == BaseService.State.Connected && !dockTesting && !wifiPaused
                                 },
                                 infoClickLabel = stringResource(
                                     if (destination == MainDestination.HOME) R.string.amier_dock_open_proxy else R.string.connection_test,

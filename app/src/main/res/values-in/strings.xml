@@ -1539,6 +1539,9 @@
     <string name="amier_inactive">Tidak aktif</string>
     <string name="amier_speed">Kecepatan</string>
     <string name="amier_speed_idle">Sambungkan untuk melihat kecepatan</string>
+    <string name="amier_speed_paused">Tidak dihitung saat dijeda</string>
+    <string name="amier_wifi_paused">Dijeda di WiFi</string>
+    <string name="amier_wifi_paused_detail">Internet langsung</string>
     <string name="amier_exit_ip">IP keluar</string>
     <string name="amier_dns">DNS</string>
     <string name="amier_profile">Profil</string>
@@ -1603,7 +1606,7 @@
     <string name="amier_widget_left">Sisa kuota %1$s</string>
     <string name="amier_widget_desc">Status VPN dan kuota; ketuk untuk sambung atau putus</string>
     <string name="amier_wifi_pause">Jeda di WiFi</string>
-    <string name="amier_wifi_pause_desc">Di WiFi internet langsung tanpa server; otomatis lewat VPN lagi saat pakai data seluler.</string>
+    <string name="amier_wifi_pause_desc">Di WiFi internet langsung dan akun tidak dipakai sama sekali; otomatis lewat akun lagi saat pakai data seluler.</string>
     <string name="amier_history_title">Riwayat pemakaian</string>
     <string name="amier_history_days">%1$d hari</string>
     <string name="amier_history_summary">Total %1$s · rata-rata %2$s/hari</string>

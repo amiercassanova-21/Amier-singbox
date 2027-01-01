@@ -183,6 +183,9 @@ class BaseService {
 
         override fun getConnectedSince(): Long = data?.connectedSince ?: 0L
 
+        override fun isWifiPaused(): Boolean = data?.takeIf { it.state == State.Connected }
+            ?.proxy?.takeIf { it.isInitialized() }?.config?.wifiPaused == true
+
         override fun recordPings(profileIds: LongArray, pings: IntArray) {
             profileIds.forEachIndexed { i, id -> Libcore.recordPing(id.toString(), pings[i]) }
         }
@@ -567,9 +570,10 @@ class BaseService {
          */
         fun amierCheckWifiPause() {
             if (!DataStore.amierWifiPause) return
-            amierWifiJob?.cancel()
+            // Kabar jaringan datang terus-menerus; menunda ulang tiap kali bisa membuat jeda tidak pernah mulai.
+            if (amierWifiJob?.isActive == true) return
             amierWifiJob = runOnMainDispatcher {
-                delay(4_000)
+                delay(1_000)
                 val w = io.nekohasekai.sagernet.amier.settings.WifiPause
                 val now = w.wifiState(SagerNet.underlyingNetwork)
                 if (data.state == State.Connected && w.shouldRestart(DataStore.amierWifiPause, w.builtForWifi, now)) {
