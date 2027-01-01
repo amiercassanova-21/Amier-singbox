@@ -1691,6 +1691,9 @@
     <string name="amier_inactive">Inactive</string>
     <string name="amier_speed">Speed</string>
     <string name="amier_speed_idle">Connect to see live speed</string>
+    <string name="amier_speed_paused">Not counted while paused</string>
+    <string name="amier_wifi_paused">Paused on WiFi</string>
+    <string name="amier_wifi_paused_detail">Direct internet</string>
     <string name="amier_exit_ip">Exit IP</string>
     <string name="amier_dns">DNS</string>
     <string name="amier_profile">Profile</string>
@@ -1755,7 +1758,7 @@
     <string name="amier_widget_left">Quota left %1$s</string>
     <string name="amier_widget_desc">VPN status and quota; tap to connect or disconnect</string>
     <string name="amier_wifi_pause">Pause on WiFi</string>
-    <string name="amier_wifi_pause_desc">On WiFi, internet goes direct without the server; it goes through the VPN again automatically on mobile data.</string>
+    <string name="amier_wifi_pause_desc">On WiFi, internet goes direct and no account is used at all; it goes through the account again automatically on mobile data.</string>
     <string name="amier_history_title">Usage history</string>
     <string name="amier_history_days">%1$d days</string>
     <string name="amier_history_summary">Total %1$s · average %2$s/day</string>

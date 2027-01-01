@@ -3,6 +3,7 @@ package io.nekohasekai.sagernet.fmt
 import io.nekohasekai.sagernet.amier.proxy.AutoPick
 import io.nekohasekai.sagernet.amier.proxy.PluginNeed
 import io.nekohasekai.sagernet.amier.proxy.dropMissingFinal
+import io.nekohasekai.sagernet.amier.proxy.removeAccounts
 import io.nekohasekai.sagernet.amier.proxy.usableMembers
 import io.nekohasekai.sagernet.amier.settings.WifiPause
 import android.widget.Toast
@@ -95,6 +96,8 @@ class ConfigBuildResult(
     var profileTagMap: Map<Long, String>,
     val selectorGroupId: Long,
     var proxySetMembers: Map<Long, List<Long>> = emptyMap(),
+    /** Jeda di WiFi: config ini tidak berisi akun sama sekali. */
+    val wifiPaused: Boolean = false,
 ) {
     data class IndexEntity(var chain: LinkedHashMap<Int, ProxyEntity>)
 }
@@ -134,9 +137,18 @@ fun buildConfig(
     forTest: Boolean = false,
     forExport: Boolean = false,
 ): ConfigBuildResult {
+    // Amier: Jeda di WiFi — saat HP di WiFi, semua lalu lintas & DNS langsung, dan akun tidak dimuat.
+    val wifiPaused = !forTest && !forExport && DataStore.amierWifiPause &&
+        WifiPause.wifiState(SagerNet.underlyingNetwork) == true
+    if (!forTest && !forExport) WifiPause.builtForWifi = wifiPaused.takeIf { DataStore.amierWifiPause }
     if (proxy.type == TYPE_CONFIG) {
         val bean = proxy.requireBean() as ConfigBean
         if (bean.type == 0) {
+            if (wifiPaused) {
+                val configMap = gson.fromJson(bean.config, mutableMapOf<String, Any?>().javaClass)
+                removeAccounts(configMap)
+                return ConfigBuildResult(gson.toJson(configMap), listOf(), proxy.id, mapOf(), mapOf(), -1L, wifiPaused = true)
+            }
             val tagProxy = proxy.displayName()
             return ConfigBuildResult(
                 bean.config,
@@ -1304,17 +1316,10 @@ fun buildConfig(
                     action = "hijack-dns"
                 },
             )
-            // Amier: Jeda di WiFi — saat HP di WiFi, semua lalu lintas & DNS langsung (tanpa server).
-            if (!forExport && DataStore.amierWifiPause) {
-                val onWifi = WifiPause.wifiState(SagerNet.underlyingNetwork) == true
-                WifiPause.builtForWifi = onWifi
-                if (onWifi) {
-                    val (wifiRoute, wifiDns) = WifiPause.allDirectRules(TAG_DIRECT, "dns-direct")
-                    route.rules.add(2, wifiRoute)
-                    dns.rules.add(0, wifiDns)
-                }
-            } else {
-                WifiPause.builtForWifi = null
+            if (wifiPaused) {
+                val (wifiRoute, wifiDns) = WifiPause.allDirectRules(TAG_DIRECT, "dns-direct")
+                route.rules.add(2, wifiRoute)
+                dns.rules.add(0, wifiDns)
             }
             if (DataStore.bypassLanInCore) {
                 route.rules.add(
@@ -1370,7 +1375,7 @@ fun buildConfig(
                     disable_cache = true
                     query_type = listOf("A", "AAAA")
                 }
-                if (DataStore.fakeDnsForAll && WifiPause.builtForWifi != true) {
+                if (DataStore.fakeDnsForAll && !wifiPaused) {
                     dns.rules.add(0, fakeRule)
                 } else {
                     dns.rules.add(fakeRule)
@@ -1454,6 +1459,7 @@ fun buildConfig(
         val configMap = it.asMap()
         Util.mergeJSON(configMap, proxy.requireBean().customConfigJson)
         dropMissingFinal(configMap)
+        if (wifiPaused) removeAccounts(configMap)
         var tunedJson = ConnectionOptions.apply(
             gson.toJson(configMap),
             DataStore.udpTimeout,
@@ -1484,6 +1490,9 @@ fun buildConfig(
                 tunedJson,
                 AdvancedOptions.Settings(),
             )
+        }
+        if (wifiPaused) {
+            return@let ConfigBuildResult(tunedJson, listOf(), proxy.id, mapOf(), mapOf(), -1L, wifiPaused = true)
         }
         ConfigBuildResult(
             tunedJson,

@@ -14,6 +14,8 @@ interface ISagerNetService {
 
   // SystemClock.elapsedRealtime() saat tersambung, 0 bila belum.
   long getConnectedSince();
+  // Jeda di WiFi sedang berlaku: internet langsung, tanpa akun.
+  boolean isWifiPaused();
   // Hasil tes manual, supaya riwayat ping yang sedang berjalan tidak menimpanya.
   oneway void recordPings(in long[] profileIds, in int[] pings);
   int connectionCount();

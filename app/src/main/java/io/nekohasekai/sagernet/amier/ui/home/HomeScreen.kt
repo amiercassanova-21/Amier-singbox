@@ -72,6 +72,8 @@ data class HomeUiState(
     val periodLabel: String? = null,
     /** Teks kaki kartu (mis. tanggal reset berikutnya); null = catatan bawaan. */
     val quotaFooter: String? = null,
+    /** Jeda di WiFi: internet langsung, jadi kecepatan & kuota tidak dihitung. */
+    val wifiPaused: Boolean = false,
 )
 
 @Composable
@@ -292,18 +294,22 @@ private fun SpeedCard(state: HomeUiState) {
                     style = MaterialTheme.typography.labelLarge,
                     modifier = Modifier.weight(1f),
                 )
-                if (state.connected) {
+                if (state.connected && !state.wifiPaused) {
                     RateLabel("↓ " + formatRate(state.rxRate), palette.chartDown)
                     Spacer(Modifier.width(10.dp))
                     RateLabel("↑ " + formatRate(state.txRate), palette.chartUp)
                 }
             }
             Spacer(Modifier.height(10.dp))
-            if (state.connected) {
+            if (state.connected && !state.wifiPaused) {
                 SpeedChart(state.rateHistory, palette.chartDown, palette.chartUp)
             } else {
                 Box(Modifier.fillMaxWidth().height(110.dp), contentAlignment = Alignment.Center) {
-                    Text(stringResource(R.string.amier_speed_idle), color = palette.muted, style = MaterialTheme.typography.bodyMedium)
+                    Text(
+                        stringResource(if (state.connected) R.string.amier_speed_paused else R.string.amier_speed_idle),
+                        color = palette.muted,
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
                 }
             }
         }
