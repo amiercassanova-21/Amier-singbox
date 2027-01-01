@@ -1542,6 +1542,11 @@
     <string name="amier_speed_paused">Tidak dihitung saat dijeda</string>
     <string name="amier_wifi_paused">Dijeda di WiFi</string>
     <string name="amier_wifi_paused_detail">Internet langsung</string>
+    <string name="amier_notify_wifi_paused">Internet langsung, akun tidak dipakai</string>
+    <string name="amier_private_dns_title">DNS Pribadi di HP menyala</string>
+    <string name="amier_private_dns_desc">HP memakai %s, jadi DNS pilihan dan blokir iklan di aplikasi ini bisa terlewati. Ketuk untuk membuka setelan jaringan, lalu atur DNS Pribadi ke Mati atau Otomatis.</string>
+    <string name="amier_dns_blocked_title">DNS pilihan diblokir WiFi ini</string>
+    <string name="amier_dns_blocked_desc">Sementara memakai DNS dari WiFi. Iklan bisa muncul lagi, dan membuka situs bisa sedikit lebih lambat.</string>
     <string name="amier_exit_ip">IP keluar</string>
     <string name="amier_dns">DNS</string>
     <string name="amier_profile">Profil</string>
@@ -1606,7 +1611,7 @@
     <string name="amier_widget_left">Sisa kuota %1$s</string>
     <string name="amier_widget_desc">Status VPN dan kuota; ketuk untuk sambung atau putus</string>
     <string name="amier_wifi_pause">Jeda di WiFi</string>
-    <string name="amier_wifi_pause_desc">Di WiFi internet langsung dan akun tidak dipakai sama sekali; otomatis lewat akun lagi saat pakai data seluler.</string>
+    <string name="amier_wifi_pause_desc">Di WiFi internet langsung dan akun tidak dipakai sama sekali. DNS pilihan dan Aturan tetap berlaku. Otomatis lewat akun lagi saat pakai data seluler.</string>
     <string name="amier_history_title">Riwayat pemakaian</string>
     <string name="amier_history_days">%1$d hari</string>
     <string name="amier_history_summary">Total %1$s · rata-rata %2$s/hari</string>

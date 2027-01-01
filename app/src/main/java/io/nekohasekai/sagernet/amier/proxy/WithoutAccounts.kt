@@ -18,7 +18,11 @@ fun removeAccounts(config: MutableMap<String, Any?>) {
     val route = config["route"] as? MutableMap<String, Any?> ?: linkedMapOf<String, Any?>().also { config["route"] = it }
     route["final"] = "direct"
     (route["rules"] as? List<*>)?.let { rules ->
-        route["rules"] = rules.filter { rule -> (rule as? Map<*, *>)?.get("outbound")?.let { it in tags } ?: true }
+        // Menjadi langsung, bukan dihapus: urutan aturan tetap berarti (mis. situs yang dikecualikan dari blokir).
+        route["rules"] = rules.map { rule ->
+            val outbound = (rule as? Map<String, Any?>)?.get("outbound")
+            if (outbound == null || outbound in tags) rule else rule + ("outbound" to "direct")
+        }
     }
 
     // DNS, unduhan daftar aturan, dan NTP yang tadinya lewat akun ikut jalur langsung.
@@ -32,4 +36,27 @@ fun removeAccounts(config: MutableMap<String, Any?>) {
         }
     }
     config.forEach { (key, value) -> if (key != "inbounds") dropDetours(value) }
+}
+
+/**
+ * Domain yang tidak kena aturan DNS lain, atau diarahkan aturan ke [server], memakai [server]; bila ia tidak menjawab atau menolak (WiFi yang
+ * memblokir DNS luar), memakai [fallback].
+ */
+@Suppress("UNCHECKED_CAST")
+fun useDnsWithFallback(config: Map<String, Any?>, server: String, fallback: String) {
+    val dns = config["dns"] as? MutableMap<String, Any?> ?: return
+    val tags = (dns["servers"] as? List<*>).orEmpty().map { (it as? Map<*, *>)?.get("tag") }
+    if (server !in tags || fallback !in tags) return
+    val evaluate = mapOf("action" to "evaluate", "server" to server, "timeout" to "3s")
+    // NXDOMAIN juga jawaban sah: DNS pemblokir iklan memakainya.
+    val respond = listOf("NOERROR", "NXDOMAIN").map { mapOf("match_response" to true, "response_rcode" to it, "action" to "respond") }
+    dns["rules"] = (dns["rules"] as? List<*>).orEmpty().flatMap { rule ->
+        val r = rule as? Map<String, Any?>
+        if (r == null || r["server"] != server || (r["action"] ?: "route") != "route") {
+            listOf(rule)
+        } else {
+            listOf(r + evaluate) + respond + listOf(r + ("server" to fallback))
+        }
+    } + evaluate + respond
+    dns["final"] = fallback
 }

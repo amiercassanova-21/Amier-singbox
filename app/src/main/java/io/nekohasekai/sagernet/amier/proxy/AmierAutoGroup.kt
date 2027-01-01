@@ -2,6 +2,7 @@ package io.nekohasekai.sagernet.amier.proxy
 
 import io.nekohasekai.sagernet.GroupType
 import io.nekohasekai.sagernet.SagerNet
+import io.nekohasekai.sagernet.amier.settings.WifiPause
 import io.nekohasekai.sagernet.database.DataStore
 import io.nekohasekai.sagernet.database.GroupManager
 import io.nekohasekai.sagernet.database.ProfileManager
@@ -9,6 +10,10 @@ import io.nekohasekai.sagernet.database.ProxyEntity
 import io.nekohasekai.sagernet.database.ProxyGroup
 import io.nekohasekai.sagernet.database.SagerDatabase
 import io.nekohasekai.sagernet.fmt.internal.ProxySetBean
+import io.nekohasekai.sagernet.group.GroupUpdater
+import io.nekohasekai.sagernet.ktx.runOnDefaultDispatcher
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
@@ -61,6 +66,44 @@ object AmierAutoGroup {
             apply(SelectMode.STABLE_PING, filter, ids)
         }
         DataStore.amierPickMigrated = true
+    }
+
+    /** Semua akun di HP ini: anggota mode otomatis untuk pilihan "Semua profil". */
+    fun allAccounts(): List<ProxyEntity> = SagerDatabase.proxyDao.getAll().filter { it.id != DataStore.amierAutoProxy }
+
+    /**
+     * Setelah langganan diperbarui (juga di latar belakang, tanpa layar Proxy): segarkan daftar "Semua profil" dan
+     * muat ulang VPN hanya bila akun yang dipakainya berubah.
+     */
+    suspend fun onSubscriptionUpdated(groupId: Long, changedIds: Set<Long>, membersChanged: Boolean) = lock.withLock {
+        val auto = entity()
+        val bean = auto?.proxySetBean
+        val isList = bean?.type == ProxySetBean.TYPE_LIST
+        if (auto != null && bean != null && isList && membersChanged) {
+            bean.proxies = ArrayList(allAccounts().map { it.id }.sorted())
+            auto.putBean(bean)
+            ProfileManager.updateProfile(auto)
+        }
+        val affects = subscriptionAffectsVpn(
+            DataStore.selectedProxy, auto?.id, if (isList) null else bean?.groupId, groupId, changedIds, membersChanged,
+        )
+        if (affects) reloadAfterUpdates()
+    }
+
+    private var reloadJob: Job? = null
+
+    /**
+     * Sekali saja untuk beberapa langganan: ditunggu sampai semuanya selesai diambil, karena memuat ulang di tengah
+     * memutus pengambilan berikutnya. Penuh, supaya akun di grup selector ikut memakai data barunya.
+     */
+    private fun reloadAfterUpdates() {
+        reloadJob?.cancel()
+        reloadJob = runOnDefaultDispatcher {
+            do delay(2_000) while (GroupUpdater.updating.isNotEmpty())
+            // Dijeda di WiFi: tidak ada akun yang dimuat; config disusun ulang saat kembali ke data seluler.
+            val paused = DataStore.amierWifiPause && WifiPause.wifiState(SagerNet.underlyingNetwork) == true
+            if (!paused && DataStore.serviceState.canStop) SagerNet.reloadService(full = true)
+        }
     }
 
     private suspend fun applyLocked(mode: SelectMode, filterGroupId: Long, memberIds: List<Long>) {

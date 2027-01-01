@@ -31,6 +31,7 @@ import io.nekohasekai.sagernet.utils.network.NetworkInterfacesPolicy
 import io.nekohasekai.sagernet.utils.network.NetworkSharingPolicy
 import io.nekohasekai.sagernet.utils.network.NetworkSharingPreferences
 import java.net.UnknownHostException
+import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.*
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -130,10 +131,12 @@ class BaseService {
         private val callbacks = object : RemoteCallbackList<ISagerNetServiceCallback>() {
             override fun onCallbackDied(callback: ISagerNetServiceCallback?, cookie: Any?) {
                 super.onCallbackDied(callback, cookie)
+                callback?.let { callbackIdMap.remove(it.asBinder()) }
             }
         }
 
-        val callbackIdMap = mutableMapOf<ISagerNetServiceCallback, Int>()
+        /** Layar yang tersambung → jenisnya. Kuncinya binder: objek callback selalu baru tiap panggilan. */
+        val callbackIdMap = ConcurrentHashMap<IBinder, Int>()
 
         override val coroutineContext = Dispatchers.Main.immediate + Job()
 
@@ -145,10 +148,10 @@ class BaseService {
                 Runtime.getRuntime().exit(0)
                 return
             }
-            if (!callbackIdMap.contains(cb)) {
+            if (!callbackIdMap.containsKey(cb.asBinder())) {
                 callbacks.register(cb)
             }
-            callbackIdMap[cb] = id
+            callbackIdMap[cb.asBinder()] = id
         }
 
         private val broadcastMutex = Mutex()
@@ -171,7 +174,7 @@ class BaseService {
         }
 
         override fun unregisterCallback(cb: ISagerNetServiceCallback) {
-            callbackIdMap.remove(cb)
+            callbackIdMap.remove(cb.asBinder())
             callbacks.unregister(cb)
         }
 
@@ -231,6 +234,12 @@ class BaseService {
             return runCatching {
                 Libcore.detectIP(box, DataStore.ipTestServers, DataStore.connectionTestTimeout) ?: ""
             }.getOrDefault("")
+        }
+
+        override fun isChosenDnsBlocked(): Boolean {
+            if (!isWifiPaused()) return false
+            val box = data?.proxy?.box ?: return false
+            return runCatching { !box.dnsAnswers("dns-remote") && box.dnsAnswers("dns-direct") }.getOrDefault(false)
         }
 
         private val logCallbacks = RemoteCallbackList<ILogCallback>()
@@ -487,7 +496,8 @@ class BaseService {
             if ((data.proxy?.config?.selectorGroupId ?: -1L) < 0) return false
             val ent = SagerDatabase.proxyDao.getById(DataStore.selectedProxy) ?: return false
             val tmpBox = ProxyInstance(ent)
-            tmpBox.buildConfigTmp()
+            // Config yang tidak bisa disusun dilaporkan oleh mulai ulang biasa.
+            runCatching { tmpBox.buildConfigTmp() }.onFailure { return false }
             if (tmpBox.lastSelectorGroupId == data.proxy?.lastSelectorGroupId) {
                 return true
             }
@@ -690,6 +700,7 @@ class BaseService {
                     amierCheckWifiPause()
 
                     lateInit()
+                    if (proxy.config.wifiPaused) data.notification?.postWifiPaused()
                 } catch (_: CancellationException) { // if the job was cancelled, it is canceller's responsibility to call stopRunner
                 } catch (_: UnknownHostException) {
                     stopRunner(false, getString(R.string.invalid_server))

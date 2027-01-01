@@ -16,6 +16,8 @@ interface ISagerNetService {
   long getConnectedSince();
   // Jeda di WiFi sedang berlaku: internet langsung, tanpa akun.
   boolean isWifiPaused();
+  // WiFi ini memblokir DNS pilihan, jadi DNS WiFi yang dipakai. Menunggu jawaban DNS, paling lama 6 detik.
+  boolean isChosenDnsBlocked();
   // Hasil tes manual, supaya riwayat ping yang sedang berjalan tidak menimpanya.
   oneway void recordPings(in long[] profileIds, in int[] pings);
   int connectionCount();

@@ -162,7 +162,7 @@ class TrafficLooper(
                 TrafficDataBatch(ArrayList(it))
             }
             data.binder.broadcast { callback ->
-                if (data.binder.callbackIdMap[callback] ==
+                if (data.binder.callbackIdMap[callback.asBinder()] ==
                     SagerConnection.CONNECTION_ID_MAIN_ACTIVITY_FOREGROUND
                 ) {
                     batches.forEach { callback.cbTrafficUpdate(it) }
@@ -251,7 +251,8 @@ class TrafficLooper(
                     mainRx += it.rx - it.rxBase
                 }
 
-                UsageRecorder.onTotals(mainTx + itemBypass.tx, mainRx + itemBypass.rx, System.currentTimeMillis())
+                // Dijeda di WiFi: situs yang dikecualikan pun lewat WiFi, jadi tidak masuk kuota.
+                if (!proxy.config.wifiPaused) UsageRecorder.onTotals(mainTx + itemBypass.tx, mainRx + itemBypass.rx, System.currentTimeMillis())
 
                 val trafficUpdates = arrayListOf<TrafficData>()
                 if (profileTrafficStatistics) {
@@ -290,7 +291,7 @@ class TrafficLooper(
                     )
                 ) {
                     data.binder.broadcast { callback ->
-                        if (data.binder.callbackIdMap[callback] ==
+                        if (data.binder.callbackIdMap[callback.asBinder()] ==
                             SagerConnection.CONNECTION_ID_MAIN_ACTIVITY_FOREGROUND
                         ) {
                             callback.cbSpeedUpdate(snapshot.speed)
@@ -308,7 +309,7 @@ class TrafficLooper(
 
             // ServiceNotification
             data.notification?.apply {
-                if (uiEnabled && listenPostSpeed) postNotificationSpeedUpdate(snapshot.speed)
+                if (uiEnabled && listenPostSpeed && !proxy.config.wifiPaused) postNotificationSpeedUpdate(snapshot.speed)
             }
 
             delay(delayMs)
