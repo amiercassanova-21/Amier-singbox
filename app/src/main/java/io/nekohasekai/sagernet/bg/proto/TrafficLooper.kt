@@ -251,7 +251,8 @@ class TrafficLooper(
                     mainRx += it.rx - it.rxBase
                 }
 
-                UsageRecorder.onTotals(mainTx + itemBypass.tx, mainRx + itemBypass.rx, System.currentTimeMillis())
+                // Dijeda di WiFi: situs yang dikecualikan pun lewat WiFi, jadi tidak masuk kuota.
+                if (!proxy.config.wifiPaused) UsageRecorder.onTotals(mainTx + itemBypass.tx, mainRx + itemBypass.rx, System.currentTimeMillis())
 
                 val trafficUpdates = arrayListOf<TrafficData>()
                 if (profileTrafficStatistics) {
