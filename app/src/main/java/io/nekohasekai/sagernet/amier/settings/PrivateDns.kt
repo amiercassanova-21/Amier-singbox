@@ -10,7 +10,9 @@ object PrivateDns {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) return null
         return runCatching {
             val connectivity = SagerNet.connectivity
-            connectivity.getLinkProperties(connectivity.activeNetwork)?.privateDnsServerName
+            // Saat VPN menyala jaringan aktifnya VPN itu sendiri, yang tidak memuat nama ini; baca dari WiFi/seluler di bawahnya.
+            listOf(SagerNet.underlyingNetwork, connectivity.activeNetwork)
+                .firstNotNullOfOrNull { connectivity.getLinkProperties(it)?.privateDnsServerName }
         }.getOrNull()
     }
 }
