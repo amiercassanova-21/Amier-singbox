@@ -39,7 +39,7 @@ fun removeAccounts(config: MutableMap<String, Any?>) {
 }
 
 /**
- * Domain yang tidak kena aturan DNS lain memakai [server]; bila ia tidak menjawab atau menolak (WiFi yang
+ * Domain yang tidak kena aturan DNS lain, atau diarahkan aturan ke [server], memakai [server]; bila ia tidak menjawab atau menolak (WiFi yang
  * memblokir DNS luar), memakai [fallback].
  */
 @Suppress("UNCHECKED_CAST")
@@ -47,9 +47,16 @@ fun useDnsWithFallback(config: Map<String, Any?>, server: String, fallback: Stri
     val dns = config["dns"] as? MutableMap<String, Any?> ?: return
     val tags = (dns["servers"] as? List<*>).orEmpty().map { (it as? Map<*, *>)?.get("tag") }
     if (server !in tags || fallback !in tags) return
-    dns["rules"] = (dns["rules"] as? List<*>).orEmpty() +
-        mapOf("action" to "evaluate", "server" to server, "timeout" to "3s") +
-        // NXDOMAIN juga jawaban sah: DNS pemblokir iklan memakainya.
-        listOf("NOERROR", "NXDOMAIN").map { mapOf("match_response" to true, "response_rcode" to it, "action" to "respond") }
+    val evaluate = mapOf("action" to "evaluate", "server" to server, "timeout" to "3s")
+    // NXDOMAIN juga jawaban sah: DNS pemblokir iklan memakainya.
+    val respond = listOf("NOERROR", "NXDOMAIN").map { mapOf("match_response" to true, "response_rcode" to it, "action" to "respond") }
+    dns["rules"] = (dns["rules"] as? List<*>).orEmpty().flatMap { rule ->
+        val r = rule as? Map<String, Any?>
+        if (r == null || r["server"] != server || (r["action"] ?: "route") != "route") {
+            listOf(rule)
+        } else {
+            listOf(r + evaluate) + respond + listOf(r + ("server" to fallback))
+        }
+    } + evaluate + respond
     dns["final"] = fallback
 }
