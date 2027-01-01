@@ -7,9 +7,12 @@ import io.nekohasekai.sagernet.amier.proxy.autoSetSpec
 import io.nekohasekai.sagernet.amier.proxy.firstMode
 import io.nekohasekai.sagernet.amier.proxy.importTarget
 import io.nekohasekai.sagernet.amier.proxy.reconcileMode
+import io.nekohasekai.sagernet.amier.proxy.subscriptionAffectsVpn
 import io.nekohasekai.sagernet.fmt.internal.ProxySetBean
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class SelectModeTest {
@@ -76,5 +79,24 @@ class SelectModeTest {
     @Test fun imporTidakPernahMasukGrupOtomatis() {
         assertEquals(2L, importTarget(-1L, 7L, listOf(7L, 2L), 7L))
         assertNull(importTarget(7L, 7L, listOf(7L), 7L))
+    }
+
+    // Audit 0.9.18: langganan diperbarui saat VPN berjalan
+    @Test fun modeOtomatisSemuaProfilIkutLanggananManaPun() {
+        assertTrue(subscriptionAffectsVpn(9L, 9L, autoGroupId = null, updatedGroupId = 3L, changedIds = emptySet(), membersChanged = true))
+        assertTrue(subscriptionAffectsVpn(9L, 9L, autoGroupId = null, updatedGroupId = 3L, changedIds = setOf(1L), membersChanged = false))
+    }
+
+    @Test fun modeOtomatisSatuGrupTidakTergangguGrupLain() {
+        assertTrue(subscriptionAffectsVpn(9L, 9L, autoGroupId = 3L, updatedGroupId = 3L, changedIds = setOf(1L), membersChanged = false))
+        assertFalse(subscriptionAffectsVpn(9L, 9L, autoGroupId = 4L, updatedGroupId = 3L, changedIds = setOf(1L), membersChanged = true))
+    }
+
+    @Test fun langgananTanpaPerubahanTidakMemutusVpn() =
+        assertFalse(subscriptionAffectsVpn(9L, 9L, autoGroupId = null, updatedGroupId = 3L, changedIds = emptySet(), membersChanged = false))
+
+    @Test fun manualHanyaBilaAkunItuBerubah() {
+        assertTrue(subscriptionAffectsVpn(5L, 9L, autoGroupId = null, updatedGroupId = 3L, changedIds = setOf(5L), membersChanged = true))
+        assertFalse(subscriptionAffectsVpn(5L, 9L, autoGroupId = null, updatedGroupId = 3L, changedIds = setOf(1L), membersChanged = true))
     }
 }

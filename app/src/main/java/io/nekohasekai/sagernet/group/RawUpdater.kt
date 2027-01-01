@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import androidx.core.net.toUri
 import io.nekohasekai.sagernet.R
 import io.nekohasekai.sagernet.SubscriptionFilterMode
+import io.nekohasekai.sagernet.amier.proxy.AmierAutoGroup
 import io.nekohasekai.sagernet.amier.sub.SubLinks
 import io.nekohasekai.sagernet.database.*
 import io.nekohasekai.sagernet.fmt.AbstractBean
@@ -190,6 +191,8 @@ object RawUpdater : GroupUpdater() {
 
         var userOrder = 1L
         var changed = toDelete.size
+        // Akun yang isinya berubah, bukan hanya berganti nama.
+        val changedIds = HashSet<Long>()
         for ((name, bean) in nameMap.entries) {
             if (toReplace.contains(name)) {
                 val entity = toReplace[name]!!
@@ -201,6 +204,7 @@ object RawUpdater : GroupUpdater() {
                     existsBean != bean || existsBean.displayName() != bean.displayName() -> {
                         changed++
                         val oldName = existsBean.displayName()
+                        if (existsBean != bean) changedIds.add(entity.id)
                         entity.putBean(bean)
                         toUpdate.add(entity)
                         updated[oldName] = bean.displayName()
@@ -256,6 +260,7 @@ object RawUpdater : GroupUpdater() {
         }
         SagerDatabase.groupDao.updateGroup(proxyGroup)
         pruneLastContent()
+        AmierAutoGroup.onSubscriptionUpdated(proxyGroup.id, changedIds, added.isNotEmpty() || toDelete.isNotEmpty())
         io.nekohasekai.sagernet.amier.usage.ExpiryReminder.check()
         finishUpdate(proxyGroup)
 

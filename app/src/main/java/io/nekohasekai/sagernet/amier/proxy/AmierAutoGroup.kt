@@ -63,6 +63,28 @@ object AmierAutoGroup {
         DataStore.amierPickMigrated = true
     }
 
+    /** Semua akun di HP ini: anggota mode otomatis untuk pilihan "Semua profil". */
+    fun allAccounts(): List<ProxyEntity> = SagerDatabase.proxyDao.getAll().filter { it.id != DataStore.amierAutoProxy }
+
+    /**
+     * Setelah langganan diperbarui (juga di latar belakang, tanpa layar Proxy): segarkan daftar "Semua profil" dan
+     * muat ulang VPN hanya bila akun yang dipakainya berubah.
+     */
+    suspend fun onSubscriptionUpdated(groupId: Long, changedIds: Set<Long>, membersChanged: Boolean) = lock.withLock {
+        val auto = entity()
+        val bean = auto?.proxySetBean
+        val isList = bean?.type == ProxySetBean.TYPE_LIST
+        if (auto != null && bean != null && isList && membersChanged) {
+            bean.proxies = ArrayList(allAccounts().map { it.id }.sorted())
+            auto.putBean(bean)
+            ProfileManager.updateProfile(auto)
+        }
+        val affects = subscriptionAffectsVpn(
+            DataStore.selectedProxy, auto?.id, if (isList) null else bean?.groupId, groupId, changedIds, membersChanged,
+        )
+        if (affects && DataStore.serviceState.canStop) SagerNet.reloadService()
+    }
+
     private suspend fun applyLocked(mode: SelectMode, filterGroupId: Long, memberIds: List<Long>) {
         val before = DataStore.selectedProxy
         val spec = autoSetSpec(mode, filterGroupId, memberIds)

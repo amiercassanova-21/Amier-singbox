@@ -36,6 +36,23 @@ fun reconcileMode(mode: SelectMode, selectedId: Long, autoId: Long?): SelectMode
     return if (mode != SelectMode.MANUAL && autoId != null && selectedId != 0L && selectedId != autoId) SelectMode.MANUAL else mode
 }
 
+/**
+ * VPN perlu dimuat ulang setelah langganan grup [updatedGroupId] diperbarui? [autoGroupId] = grup sumber mode otomatis,
+ * `null` = semua profil. [changedIds] = akun yang isinya berubah (bukan hanya nama); [membersChanged] = ada akun baru atau dihapus.
+ */
+fun subscriptionAffectsVpn(
+    selectedId: Long,
+    autoId: Long?,
+    autoGroupId: Long?,
+    updatedGroupId: Long,
+    changedIds: Set<Long>,
+    membersChanged: Boolean,
+): Boolean = if (selectedId != autoId) {
+    selectedId in changedIds
+} else {
+    (autoGroupId == null || autoGroupId == updatedGroupId) && (membersChanged || changedIds.isNotEmpty())
+}
+
 /** Mode yang harus disimpan bila belum pernah ada: Ping Stabil untuk pemasangan baru, Manual bila sudah punya akun. */
 fun firstMode(stored: Int?, hasAccounts: Boolean): SelectMode? = when {
     stored != null -> null
