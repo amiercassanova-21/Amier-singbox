@@ -4,6 +4,7 @@ import io.nekohasekai.sagernet.amier.proxy.AutoPick
 import io.nekohasekai.sagernet.amier.proxy.PluginNeed
 import io.nekohasekai.sagernet.amier.proxy.dropMissingFinal
 import io.nekohasekai.sagernet.amier.proxy.removeAccounts
+import io.nekohasekai.sagernet.amier.proxy.useDnsWithFallback
 import io.nekohasekai.sagernet.amier.proxy.usableMembers
 import io.nekohasekai.sagernet.amier.settings.WifiPause
 import android.widget.Toast
@@ -137,7 +138,7 @@ fun buildConfig(
     forTest: Boolean = false,
     forExport: Boolean = false,
 ): ConfigBuildResult {
-    // Amier: Jeda di WiFi — saat HP di WiFi, semua lalu lintas & DNS langsung, dan akun tidak dimuat.
+    // Amier: Jeda di WiFi — saat HP di WiFi internet langsung dan akun tidak dimuat; DNS pilihan & aturan tetap berlaku.
     val wifiPaused = !forTest && !forExport && DataStore.amierWifiPause &&
         WifiPause.wifiState(SagerNet.underlyingNetwork) == true
     if (!forTest && !forExport) WifiPause.builtForWifi = wifiPaused.takeIf { DataStore.amierWifiPause }
@@ -239,6 +240,8 @@ fun buildConfig(
     val dnsHosts by lazy { parseDnsHosts(DataStore.dnsHosts) }
     val enableDnsRouting = DataStore.enableDnsRouting
     val useFakeDns = DataStore.enableFakeDns && !forTest
+    // Di WiFi tidak ada alamat palsu baru, tetapi yang terlanjur disimpan aplikasi lain tetap dikenali.
+    val giveFakeDns = useFakeDns && !wifiPaused
     val needSniff = DataStore.trafficSniffing > 0
     val externalIndexMap = ArrayList<IndexEntity>()
     val ipv6Mode = if (forTest) IPv6Mode.ENABLE else DataStore.ipv6Mode
@@ -975,7 +978,7 @@ fun buildConfig(
 
                         0L -> {
                             if (shouldAddDnsRule) {
-                                if (useFakeDns) {
+                                if (giveFakeDns) {
                                     userDNSRuleList += makeDnsRuleObj().apply {
                                         server = "dns-fake"
                                         inbound = listOf(deviceInboundTag)
@@ -992,7 +995,7 @@ fun buildConfig(
                                 for (tag in rule_set) {
                                     val tagInfo = rulesetTags.find { it.first == tag }
                                     if (tag.startsWith("ruleset-") && tagInfo != null && !tagInfo.second) {
-                                        if (useFakeDns) {
+                                        if (giveFakeDns) {
                                             userDNSRuleList += DNSRule_DefaultOptions().apply {
                                                 rule_set = mutableListOf(tag)
                                                 server = "dns-fake"
@@ -1235,10 +1238,11 @@ fun buildConfig(
         directDNS.firstOrNull().let {
             dns.servers.add(
                 DNSServerOptions().apply {
-                    address = it ?: throw Exception("No direct DNS, check your settings!")
+                    // Jeda di WiFi: DNS milik WiFi, karena banyak WiFi kantor & hotel memblokir DNS luar.
+                    address = if (wifiPaused) "local" else it ?: throw Exception("No direct DNS, check your settings!")
                     tag = "dns-direct"
                     detour = TAG_DIRECT
-                    address_resolver = "dns-local"
+                    if (!wifiPaused) address_resolver = "dns-local"
                     strategy = autoDnsDomainStrategy(SingBoxOptionsUtil.domainStrategy(tag))
                 },
             )
@@ -1316,11 +1320,6 @@ fun buildConfig(
                     action = "hijack-dns"
                 },
             )
-            if (wifiPaused) {
-                val (wifiRoute, wifiDns) = WifiPause.allDirectRules(TAG_DIRECT, "dns-direct")
-                route.rules.add(2, wifiRoute)
-                dns.rules.add(0, wifiDns)
-            }
             if (DataStore.bypassLanInCore) {
                 route.rules.add(
                     Rule_DefaultOptions().apply {
@@ -1375,10 +1374,12 @@ fun buildConfig(
                     disable_cache = true
                     query_type = listOf("A", "AAAA")
                 }
-                if (DataStore.fakeDnsForAll && !wifiPaused) {
-                    dns.rules.add(0, fakeRule)
-                } else {
-                    dns.rules.add(fakeRule)
+                if (giveFakeDns) {
+                    if (DataStore.fakeDnsForAll) {
+                        dns.rules.add(0, fakeRule)
+                    } else {
+                        dns.rules.add(fakeRule)
+                    }
                 }
             }
             if (DataStore.enableMdns || DataStore.mdnsInterfaces.isNotBlank()) {
@@ -1459,7 +1460,10 @@ fun buildConfig(
         val configMap = it.asMap()
         Util.mergeJSON(configMap, proxy.requireBean().customConfigJson)
         dropMissingFinal(configMap)
-        if (wifiPaused) removeAccounts(configMap)
+        if (wifiPaused) {
+            removeAccounts(configMap)
+            useDnsWithFallback(configMap, "dns-remote", "dns-direct")
+        }
         var tunedJson = ConnectionOptions.apply(
             gson.toJson(configMap),
             DataStore.udpTimeout,

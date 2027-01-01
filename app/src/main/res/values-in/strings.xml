@@ -1606,7 +1606,7 @@
     <string name="amier_widget_left">Sisa kuota %1$s</string>
     <string name="amier_widget_desc">Status VPN dan kuota; ketuk untuk sambung atau putus</string>
     <string name="amier_wifi_pause">Jeda di WiFi</string>
-    <string name="amier_wifi_pause_desc">Di WiFi internet langsung dan akun tidak dipakai sama sekali; otomatis lewat akun lagi saat pakai data seluler.</string>
+    <string name="amier_wifi_pause_desc">Di WiFi internet langsung dan akun tidak dipakai sama sekali. DNS pilihan dan Aturan tetap berlaku. Otomatis lewat akun lagi saat pakai data seluler.</string>
     <string name="amier_history_title">Riwayat pemakaian</string>
     <string name="amier_history_days">%1$d hari</string>
     <string name="amier_history_summary">Total %1$s · rata-rata %2$s/hari</string>
