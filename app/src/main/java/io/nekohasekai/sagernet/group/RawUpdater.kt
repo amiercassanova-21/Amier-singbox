@@ -206,6 +206,7 @@ object RawUpdater : GroupUpdater() {
                         val oldName = existsBean.displayName()
                         if (existsBean != bean) changedIds.add(entity.id)
                         entity.putBean(bean)
+                        entity.userOrder = userOrder
                         toUpdate.add(entity)
                         updated[oldName] = bean.displayName()
 
