@@ -1,5 +1,8 @@
 package io.nekohasekai.sagernet.ui.screens
 
+import io.nekohasekai.sagernet.amier.ui.theme.HeaderButton
+import io.nekohasekai.sagernet.amier.ui.theme.LocalAmierPalette
+import io.nekohasekai.sagernet.amier.ui.theme.ScreenTopBar
 import io.nekohasekai.sagernet.amier.lock.AmierLock
 import android.content.Intent
 import android.text.format.Formatter
@@ -85,7 +88,6 @@ import io.nekohasekai.sagernet.ui.components.moveItem
 import io.nekohasekai.sagernet.ui.components.navigation.BlurContentBox
 import io.nekohasekai.sagernet.ui.components.navigation.FloatingGlassMenu
 import io.nekohasekai.sagernet.ui.components.navigation.FloatingGlassMenuItem
-import io.nekohasekai.sagernet.ui.components.navigation.FloatingTopBar
 import io.nekohasekai.sagernet.ui.components.navigation.LocalBottomInset
 import io.nekohasekai.sagernet.ui.components.navigation.LocalTopInset
 import io.nekohasekai.sagernet.ui.components.navigation.blurBackdropSource
@@ -102,6 +104,7 @@ import io.nekohasekai.sagernet.ui.components.navigation.RollingNumberText
 
 @Composable
 fun GroupScreen(
+    onBack: () -> Unit,
     onShowMessage: (String) -> Unit,
 ) {
     val context = LocalContext.current
@@ -166,23 +169,15 @@ fun GroupScreen(
     Scaffold(
         containerColor = Color.Transparent,
         topBar = {
-            FloatingTopBar(
-                backdrop = topBackdrop,
-                title = null,
-                actions = {
-                    IconButton(onClick = hapticClick { showUpdateAllDialog = true }, shapes = IconButtonDefaults.shapes()) {
-                        Icon(Icons.Rounded.Sync, contentDescription = stringResource(R.string.update_all_subscription))
-                    }
-                    IconButton(
-                        onClick = hapticClick {
-                            context.startActivity(Intent(context, GroupSettingsActivity::class.java))
-                        },
-                        shapes = IconButtonDefaults.shapes(),
-                    ) {
-                        Icon(Icons.Rounded.Add, contentDescription = stringResource(R.string.group_create))
-                    }
-                },
-            )
+            val accent = LocalAmierPalette.current.accent
+            ScreenTopBar(stringResource(R.string.menu_group), onBack) {
+                HeaderButton(onClick = { showUpdateAllDialog = true }) {
+                    Icon(Icons.Rounded.Sync, stringResource(R.string.update_all_subscription), tint = accent)
+                }
+                HeaderButton(onClick = { context.startActivity(Intent(context, GroupSettingsActivity::class.java)) }) {
+                    Icon(Icons.Rounded.Add, stringResource(R.string.group_create), tint = accent)
+                }
+            }
         },
     ) { pad ->
         BlurContentBox(

@@ -23,6 +23,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.SignalCellularAlt
+import androidx.compose.material.icons.rounded.WarningAmber
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -74,6 +75,10 @@ data class HomeUiState(
     val quotaFooter: String? = null,
     /** Jeda di WiFi: internet langsung, jadi kecepatan & kuota tidak dihitung. */
     val wifiPaused: Boolean = false,
+    /** WiFi ini memblokir DNS pilihan; DNS WiFi yang dipakai. */
+    val dnsBlocked: Boolean = false,
+    /** Server "DNS Pribadi" Android yang melewati DNS pilihan; null = tidak ada. */
+    val privateDns: String? = null,
 )
 
 @Composable
@@ -86,6 +91,7 @@ fun HomeScreen(
     onIpClick: () -> Unit = {},
     onDnsClick: () -> Unit = {},
     onProfileClick: () -> Unit = {},
+    onPrivateDnsClick: () -> Unit = {},
 ) {
     val palette = LocalAmierPalette.current
     Column(
@@ -98,6 +104,12 @@ fun HomeScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Header()
+        if (state.connected && state.privateDns != null) {
+            Notice(stringResource(R.string.amier_private_dns_title), stringResource(R.string.amier_private_dns_desc, state.privateDns), onPrivateDnsClick)
+        }
+        if (state.connected && state.dnsBlocked) {
+            Notice(stringResource(R.string.amier_dns_blocked_title), stringResource(R.string.amier_dns_blocked_desc))
+        }
         UsageCard(state, onOpenQuota)
         SpeedCard(state)
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -160,6 +172,21 @@ private fun Card(onClick: (() -> Unit)? = null, content: @Composable () -> Unit)
             .then(if (onClick != null) Modifier.raisedClick(onClick = onClick) else Modifier.raised())
             .padding(16.dp),
     ) { content() }
+}
+
+@Composable
+private fun Notice(title: String, text: String, onClick: (() -> Unit)? = null) {
+    val palette = LocalAmierPalette.current
+    Card(onClick) {
+        Row {
+            Icon(Icons.Rounded.WarningAmber, null, tint = palette.warning, modifier = Modifier.size(20.dp))
+            Spacer(Modifier.width(10.dp))
+            Column {
+                Text(title, color = palette.text, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                Text(text, color = palette.muted, style = MaterialTheme.typography.bodySmall)
+            }
+        }
+    }
 }
 
 @Composable

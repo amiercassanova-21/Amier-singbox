@@ -308,7 +308,7 @@ class TrafficLooper(
 
             // ServiceNotification
             data.notification?.apply {
-                if (uiEnabled && listenPostSpeed) postNotificationSpeedUpdate(snapshot.speed)
+                if (uiEnabled && listenPostSpeed && !proxy.config.wifiPaused) postNotificationSpeedUpdate(snapshot.speed)
             }
 
             delay(delayMs)

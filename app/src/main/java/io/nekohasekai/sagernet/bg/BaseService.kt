@@ -233,6 +233,12 @@ class BaseService {
             }.getOrDefault("")
         }
 
+        override fun isChosenDnsBlocked(): Boolean {
+            if (!isWifiPaused()) return false
+            val box = data?.proxy?.box ?: return false
+            return runCatching { !box.dnsAnswers("dns-remote") && box.dnsAnswers("dns-direct") }.getOrDefault(false)
+        }
+
         private val logCallbacks = RemoteCallbackList<ILogCallback>()
         private val logLock = Any()
         private var logSubscription: LogStreamSubscription? = null
@@ -690,6 +696,7 @@ class BaseService {
                     amierCheckWifiPause()
 
                     lateInit()
+                    if (proxy.config.wifiPaused) data.notification?.postWifiPaused()
                 } catch (_: CancellationException) { // if the job was cancelled, it is canceller's responsibility to call stopRunner
                 } catch (_: UnknownHostException) {
                     stopRunner(false, getString(R.string.invalid_server))

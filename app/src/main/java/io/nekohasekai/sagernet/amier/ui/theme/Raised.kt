@@ -30,6 +30,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -228,6 +229,33 @@ fun ScreenHeader(title: String, onBack: () -> Unit, trailing: @Composable RowSco
             modifier = Modifier.weight(1f),
         )
         trailing()
+    }
+}
+
+/** Kepala layar tetap di atas daftar yang digulir; [actions] berisi [HeaderButton]. */
+@Composable
+fun ScreenTopBar(title: String, onBack: () -> Unit, actions: @Composable RowScope.() -> Unit) {
+    val palette = LocalAmierPalette.current
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(palette.background)
+            .statusBarsPadding()
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        HeaderButton(onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.amier_back), tint = palette.text) }
+        Text(
+            title,
+            color = palette.text,
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.Bold,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f).padding(start = 4.dp),
+        )
+        actions()
     }
 }
 

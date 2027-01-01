@@ -79,8 +79,10 @@ import androidx.compose.material.icons.rounded.VerifiedUser
 import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material.icons.rounded.WifiTethering
+import io.nekohasekai.sagernet.amier.ui.theme.HeaderButton
+import io.nekohasekai.sagernet.amier.ui.theme.LocalAmierPalette
+import io.nekohasekai.sagernet.amier.ui.theme.ScreenTopBar
 import io.nekohasekai.sagernet.ui.theme.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -115,9 +117,7 @@ import io.nekohasekai.sagernet.ui.components.dialogs.AppDialog
 import io.nekohasekai.sagernet.ui.components.dialogs.DialogCancelButton
 import io.nekohasekai.sagernet.ui.components.dialogs.DialogConfirmButton
 import io.nekohasekai.sagernet.ui.components.dialogs.DialogDestructiveButton
-import io.nekohasekai.sagernet.ui.components.hapticClick
 import io.nekohasekai.sagernet.ui.components.navigation.BlurContentBox
-import io.nekohasekai.sagernet.ui.components.navigation.FloatingTopBar
 import io.nekohasekai.sagernet.ui.components.navigation.LocalBottomInset
 import io.nekohasekai.sagernet.ui.components.navigation.LocalTopInset
 import io.nekohasekai.sagernet.ui.components.navigation.blurBackdropSource
@@ -135,13 +135,13 @@ import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material.icons.rounded.NewReleases
 import io.nekohasekai.sagernet.utils.AppUpdateManager
 import androidx.compose.material.icons.rounded.Notifications
 
 @Composable
 fun SettingsScreen(
+    onBack: () -> Unit,
     onOpenTools: () -> Unit,
     onOpenLogcat: () -> Unit,
     onOpenAbout: () -> Unit,
@@ -207,21 +207,18 @@ fun SettingsScreen(
     Scaffold(
         containerColor = Color.Transparent,
         topBar = {
-            FloatingTopBar(
-                backdrop = topBackdrop,
-                title = null,
-                actions = {
-                    IconButton(onClick = hapticClick(block = onOpenTools), shapes = IconButtonDefaults.shapes()) {
-                        Icon(Icons.Rounded.Build, contentDescription = stringResource(R.string.menu_tools))
-                    }
-                    IconButton(onClick = hapticClick(block = onOpenLogcat), shapes = IconButtonDefaults.shapes()) {
-                        Icon(Icons.Rounded.Terminal, contentDescription = stringResource(R.string.menu_log))
-                    }
-                    IconButton(onClick = hapticClick(block = onOpenAbout), shapes = IconButtonDefaults.shapes()) {
-                        Icon(Icons.Rounded.Info, contentDescription = stringResource(R.string.menu_about))
-                    }
-                },
-            )
+            val accent = LocalAmierPalette.current.accent
+            ScreenTopBar(stringResource(R.string.amier_advanced_expert), onBack) {
+                HeaderButton(onClick = onOpenTools) {
+                    Icon(Icons.Rounded.Build, stringResource(R.string.menu_tools), tint = accent)
+                }
+                HeaderButton(onClick = onOpenLogcat) {
+                    Icon(Icons.Rounded.Terminal, stringResource(R.string.menu_log), tint = accent)
+                }
+                HeaderButton(onClick = onOpenAbout) {
+                    Icon(Icons.Rounded.Info, stringResource(R.string.menu_about), tint = accent)
+                }
+            }
         },
     ) { pad ->
         BlurContentBox(

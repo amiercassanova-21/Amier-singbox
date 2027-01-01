@@ -21,6 +21,9 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.FolderZip
 import androidx.compose.material.icons.rounded.RestartAlt
+import io.nekohasekai.sagernet.amier.ui.theme.HeaderButton
+import io.nekohasekai.sagernet.amier.ui.theme.LocalAmierPalette
+import io.nekohasekai.sagernet.amier.ui.theme.ScreenTopBar
 import io.nekohasekai.sagernet.ui.theme.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -65,7 +68,6 @@ import io.nekohasekai.sagernet.ui.components.hapticBooleanChange
 import io.nekohasekai.sagernet.ui.components.hapticClick
 import io.nekohasekai.sagernet.ui.components.moveItem
 import io.nekohasekai.sagernet.ui.components.navigation.BlurContentBox
-import io.nekohasekai.sagernet.ui.components.navigation.FloatingTopBar
 import io.nekohasekai.sagernet.ui.components.navigation.LocalBottomInset
 import io.nekohasekai.sagernet.ui.components.navigation.LocalTopInset
 import io.nekohasekai.sagernet.ui.components.navigation.blurBackdropSource
@@ -80,6 +82,7 @@ import androidx.compose.material3.IconButtonDefaults
 
 @Composable
 fun RouteScreen(
+    onBack: () -> Unit,
     onShowMessage: (String) -> Unit,
 ) {
     val context = LocalContext.current
@@ -113,31 +116,18 @@ fun RouteScreen(
     Scaffold(
         containerColor = Color.Transparent,
         topBar = {
-            FloatingTopBar(
-                backdrop = topBackdrop,
-                title = null,
-                actions = {
-                    IconButton(
-                        onClick = hapticClick {
-                            context.startActivity(Intent(context, AssetsActivity::class.java))
-                        },
-                        shapes = IconButtonDefaults.shapes(),
-                    ) {
-                        Icon(Icons.Rounded.FolderZip, contentDescription = stringResource(R.string.route_manage_assets))
-                    }
-                    IconButton(onClick = hapticClick { showResetDialog = true }, shapes = IconButtonDefaults.shapes()) {
-                        Icon(Icons.Rounded.RestartAlt, contentDescription = stringResource(R.string.route_reset))
-                    }
-                    IconButton(
-                        onClick = hapticClick {
-                            context.startActivity(Intent(context, RouteSettingsActivity::class.java))
-                        },
-                        shapes = IconButtonDefaults.shapes(),
-                    ) {
-                        Icon(Icons.Rounded.Add, contentDescription = stringResource(R.string.route_add))
-                    }
-                },
-            )
+            val accent = LocalAmierPalette.current.accent
+            ScreenTopBar(stringResource(R.string.menu_route), onBack) {
+                HeaderButton(onClick = { context.startActivity(Intent(context, AssetsActivity::class.java)) }) {
+                    Icon(Icons.Rounded.FolderZip, stringResource(R.string.route_manage_assets), tint = accent)
+                }
+                HeaderButton(onClick = { showResetDialog = true }) {
+                    Icon(Icons.Rounded.RestartAlt, stringResource(R.string.route_reset), tint = accent)
+                }
+                HeaderButton(onClick = { context.startActivity(Intent(context, RouteSettingsActivity::class.java)) }) {
+                    Icon(Icons.Rounded.Add, stringResource(R.string.route_add), tint = accent)
+                }
+            }
         },
     ) { pad ->
         BlurContentBox(

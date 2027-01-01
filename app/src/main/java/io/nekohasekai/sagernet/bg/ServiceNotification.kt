@@ -105,6 +105,16 @@ class ServiceNotification(
         update()
     }
 
+    /** Jeda di WiFi: tidak ada akun yang dipakai, jadi tidak ada kecepatan & pemakaian untuk ditampilkan. */
+    suspend fun postWifiPaused() {
+        val context = service as Context
+        useBuilder {
+            it.setContentTitle(context.getString(R.string.amier_wifi_paused))
+            it.setContentText(context.getString(R.string.amier_notify_wifi_paused))
+        }
+        update()
+    }
+
     suspend fun postNotificationTitle(newTitle: String) {
         useBuilder {
             it.setContentTitle(newTitle)

@@ -12,6 +12,7 @@ import io.nekohasekai.sagernet.amier.ui.rules.RulesScreen
 import io.nekohasekai.sagernet.amier.ui.home.IpDetectGate
 import io.nekohasekai.sagernet.amier.ui.settings.DnsPickerDialog
 import io.nekohasekai.sagernet.amier.ui.proxy.ProxyPicker
+import io.nekohasekai.sagernet.amier.settings.PrivateDns
 import io.nekohasekai.sagernet.amier.settings.WifiPause
 import io.nekohasekai.sagernet.amier.settings.dnsHomeLabel
 import android.Manifest.permission.POST_NOTIFICATIONS
@@ -391,6 +392,19 @@ class MainActivity :
         var dockTest by remember { mutableStateOf<Pair<Int, String?>?>(null) }
         // Jeda di WiFi sedang berlaku: internet langsung, tidak ada akun yang dipakai.
         var wifiPaused by remember { mutableStateOf(false) }
+        var dnsBlocked by remember { mutableStateOf(false) }
+        var privateDns by remember { mutableStateOf<String?>(null) }
+        LaunchedEffect(isConnected, wifiPaused) {
+            dnsBlocked = false
+            if (!isConnected) return@LaunchedEffect
+            lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                while (true) {
+                    privateDns = withContext(Dispatchers.IO) { PrivateDns.host() }
+                    dnsBlocked = wifiPaused && withContext(Dispatchers.IO) { runCatching { connection.service?.isChosenDnsBlocked }.getOrNull() } == true
+                    delay(60_000)
+                }
+            }
+        }
         val dockPingMs = dockPing(dockTest?.first, dockTest?.second, activeHistory).takeUnless { wifiPaused }
         var elapsedText by remember { mutableStateOf<String?>(null) }
 
@@ -626,7 +640,11 @@ class MainActivity :
                                     dnsLabel = dnsRev.let { dnsHomeLabel(DataStore.remoteDns) },
                                     profileLabel = groupName ?: stringResource(R.string.amier_all_profiles),
                                     wifiPaused = wifiPaused,
+                                    dnsBlocked = dnsBlocked,
+                                    privateDns = privateDns,
                                 ),
+                                // Android tidak menyediakan pintasan langsung ke DNS Pribadi.
+                                onPrivateDnsClick = { runCatching { startActivity(Intent(android.provider.Settings.ACTION_WIRELESS_SETTINGS)) } },
                                 onModeClick = {
                                     proxyPickerRequest.value = ProxyPicker.MODE
                                     openScreen(MainDestination.PROXY)
@@ -734,14 +752,17 @@ class MainActivity :
                             )
 
                             MainDestination.GROUP -> GroupScreen(
+                                onBack = backToOpener,
                                 onShowMessage = { showComposeSnackbar(it) },
                             )
 
                             MainDestination.ROUTE -> RouteScreen(
+                                onBack = backToOpener,
                                 onShowMessage = { showComposeSnackbar(it) },
                             )
 
                             MainDestination.SETTINGS -> SettingsScreen(
+                                onBack = backToOpener,
                                 onOpenTools = {
                                     toolsTabFlow.value = 0
                                     openScreen(MainDestination.TOOLS)

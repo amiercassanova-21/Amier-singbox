@@ -1694,6 +1694,11 @@
     <string name="amier_speed_paused">Not counted while paused</string>
     <string name="amier_wifi_paused">Paused on WiFi</string>
     <string name="amier_wifi_paused_detail">Direct internet</string>
+    <string name="amier_notify_wifi_paused">Direct internet, no account in use</string>
+    <string name="amier_private_dns_title">Private DNS is on</string>
+    <string name="amier_private_dns_desc">Your phone uses %s, so the DNS and ad blocking chosen here may be bypassed. Tap to open network settings, then set Private DNS to Off or Automatic.</string>
+    <string name="amier_dns_blocked_title">This WiFi blocks your chosen DNS</string>
+    <string name="amier_dns_blocked_desc">Using the WiFi’s own DNS for now. Ads may show up again, and sites may open a little slower.</string>
     <string name="amier_exit_ip">Exit IP</string>
     <string name="amier_dns">DNS</string>
     <string name="amier_profile">Profile</string>
