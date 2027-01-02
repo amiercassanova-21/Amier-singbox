@@ -24,6 +24,9 @@ func TestPingNow() { autopick.TestNow() }
 // RecordPing gives a manual result (ms, or negative when it failed) to the running automatic mode.
 func RecordPing(id string, ms int32) { autopick.RecordPing(id, int64(ms)) }
 
+// TakePingUsage returns the estimated bytes used by automatic tests since the last call.
+func TakePingUsage() int64 { return autopick.TakeProbeUsage() }
+
 // PingRecord is a stored ping history with its Ping Stabil summary.
 type PingRecord struct {
 	History string

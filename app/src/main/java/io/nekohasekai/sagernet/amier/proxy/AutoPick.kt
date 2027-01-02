@@ -37,6 +37,7 @@ object AutoPick {
                     testCount = StablePing.clampMaxMembers(DataStore.amierStableMax),
                     balanceMax = DataStore.amierBalanceMax,
                     balanceByScore = DataStore.amierBalanceByScore,
+                    saver = DataStore.amierPingSaver,
                 ),
             )
         }
@@ -65,6 +66,7 @@ object AutoPick {
         testCount: Int,
         balanceMax: Int,
         balanceByScore: Boolean,
+        saver: Int,
     ): Map<String, Any> {
         // Satu outbound satu akun: dua akun yang menghasilkan tag sama hanya dihitung sekali.
         val list = members.distinctBy { it.second }
@@ -74,6 +76,7 @@ object AutoPick {
             "histories" to list.map { histories[it.first].orEmpty() },
             "mode" to mode,
             "url" to url,
+            "saver" to saver.coerceIn(0, 2),
         )
         return common + if (mode == "balance") {
             mapOf(

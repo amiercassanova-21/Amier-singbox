@@ -89,6 +89,11 @@ object DataStore : OnPreferenceDataStoreChangeListener {
 
     // Nomor aturan "situs tanpa VPN" yang diatur layar Aturan.
     var amierSitesRule by configurationStore.long("amierSitesRule")
+    /** Tes ping otomatis: 0 = Normal, 1 = Hemat, 2 = Sangat hemat. */
+    var amierPingSaver by configurationStore.int("amierPingSaver") { 1 }
+
+    /** Kuota hanya menghitung data seluler. */
+    var amierQuotaCellularOnly by configurationStore.boolean("amierQuotaCellularOnly") { false }
     var amierWifiPause by configurationStore.boolean("amierWifiPause") { false }
     var amierAutoBackupDays by configurationStore.int("amierAutoBackupDays") { 0 }
     var amierAutoBackupLast by configurationStore.string("amierAutoBackupLast") { "" }

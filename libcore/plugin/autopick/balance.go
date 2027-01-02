@@ -97,6 +97,10 @@ func (b *Balance) healthLoop() {
 		if b.host.ScreenOn() {
 			interval = healthScreenOn
 		}
+		// A server that looks unwell is tested at the normal pace, so it returns quickly.
+		if b.options.Saver != SaverOff && b.balancer.AllHealthy() {
+			interval = saverHealth(b.options.Saver, b.host.ScreenOn())
+		}
 		if !b.sleep(healthShortestGap) || !b.wait(interval-healthShortestGap) {
 			return
 		}

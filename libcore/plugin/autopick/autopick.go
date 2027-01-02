@@ -44,6 +44,7 @@ type Options struct {
 	SwitchPercent  int                `json:"switch_percent,omitempty"`
 	MaxMembers     int                `json:"max_members,omitempty"`
 	Strategy       string             `json:"strategy,omitempty"`
+	Saver          int                `json:"saver,omitempty"`
 }
 
 // Host is the app side.
@@ -91,7 +92,7 @@ func RegisterOutbound(registry *outbound.Registry) {
 	outbound.Register[Options](registry, Type, NewOutbound)
 }
 
-func NewOutbound(ctx context.Context, _ adapter.Router, logger log.ContextLogger, tag string, options Options) (adapter.Outbound, error) {
+func NewOutbound(ctx context.Context, router adapter.Router, logger log.ContextLogger, tag string, options Options) (adapter.Outbound, error) {
 	if len(options.Outbounds) == 0 {
 		return nil, E.New("missing outbounds")
 	}
@@ -107,7 +108,7 @@ func NewOutbound(ctx context.Context, _ adapter.Router, logger log.ContextLogger
 		cancel()
 		return nil, E.New("unknown mode: ", options.Mode)
 	}
-	return newPicker(tag, group), nil
+	return newPicker(tag, router, group), nil
 }
 
 type member struct {
@@ -125,6 +126,7 @@ type group struct {
 	pause   pause.Manager
 	members []member
 	kick    chan struct{}
+	kicked  bool // the last wait ended by wake; used by the measuring loop only
 
 	saveMu sync.Mutex
 	saved  map[string]savedPing
@@ -192,6 +194,7 @@ func (g *group) probe(index int) int64 {
 			result <- -1
 			return
 		}
+		probeUsage.Add(probeCost)
 		result <- int64(delay)
 	}()
 	select {
@@ -266,10 +269,12 @@ func (g *group) networkChanged() {
 func (g *group) wait(d time.Duration) bool {
 	timer := time.NewTimer(d)
 	defer timer.Stop()
+	g.kicked = false
 	select {
 	case <-g.ctx.Done():
 		return false
 	case <-g.kick:
+		g.kicked = true
 	case <-timer.C:
 	}
 	return true
