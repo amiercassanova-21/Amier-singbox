@@ -307,7 +307,7 @@ class MainActivity :
         DataStore.configurationStore.registerChangeListener(this)
         GroupManager.userInterface = GroupInterfaceAdapter(this)
 
-        if (intent?.action == Intent.ACTION_VIEW) {
+        if (intent?.action == Intent.ACTION_VIEW || (savedInstanceState == null && intent?.action == QuotaGuard.ACTION_ASK)) {
             onNewIntent(intent)
         }
 
