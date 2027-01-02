@@ -1,0 +1,110 @@
+name: Uji tampilan
+on: {push: {branches: [uji-tampilan]}}
+permissions: {contents: read, actions: read}
+jobs:
+  libcore:
+    name: Native Build (LibCore)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          submodules: recursive
+      - name: Setup Java
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+      - name: Build LibCore
+        uses: ./.github/actions/libcore
+  uji:
+    runs-on: ubuntu-latest
+    needs: [libcore]
+    timeout-minutes: 80
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          submodules: recursive
+      - name: Setup Java
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+      - name: Download LibCore Artifact
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: libcore-aar
+          path: app/libs
+      - name: HevTun Status
+        run: |
+          git submodule status hev-socks5-tunnel > hev_status
+          cat buildScript/compile-hevtun.sh | sha1sum >> hev_status
+      - name: HevTun Cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            app/src/main/jniLibs/arm64-v8a/libhev-socks5-tunnel.so
+            app/src/main/jniLibs/arm64-v8a/libroottun.so
+            app/src/main/jniLibs/armeabi-v7a/libhev-socks5-tunnel.so
+            app/src/main/jniLibs/armeabi-v7a/libroottun.so
+          key: hevtun-${{ hashFiles('hev_status') }}
+      - name: Gradle Dependencies Cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.gradle/caches
+            !~/.gradle/caches/build-cache-1
+            ~/.gradle/wrapper
+          key: gradle-home-${{ hashFiles('**/*.gradle.kts', 'buildSrc/src/**', 'gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: gradle-home-
+      # Hasil build sebelumnya: Gradle hanya mengerjakan ulang yang masukannya berubah.
+      # Hanya untuk CI; APK rilis selalu dibangun dari keadaan bersih.
+      - name: Gradle Build State
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            .gradle
+            app/build
+            buildSrc/.gradle
+            buildSrc/build
+            plugin/*/build
+            !app/build/outputs
+          key: gradle-state-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: gradle-state-
+      - name: Gradle Build
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ github.token }}
+          BUILD_PLUGIN: none
+          LOCAL_PROPERTIES: ${{ secrets.LOCAL_PROPERTIES }}
+        run: |
+          echo "sdk.dir=${ANDROID_HOME}" > local.properties
+          bash run init action gradle
+          chmod +x gradlew
+          ./gradlew app:assembleOssDebug
+          ./gradlew --stop
+      - name: Emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules; sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm; sleep 1; sudo chmod 666 /dev/kvm; ls -l /dev/kvm
+          export ANDROID_AVD_HOME=$HOME/.android/avd; mkdir -p $ANDROID_AVD_HOME; B=$ANDROID_HOME/cmdline-tools/latest/bin; yes | $B/sdkmanager --licenses >/dev/null || true
+          $B/sdkmanager --install emulator platform-tools "system-images;android-34;google_apis;x86_64" >/dev/null; ls $ANDROID_HOME/system-images/android-34/google_apis
+          echo no | $B/avdmanager create avd -n u -k "system-images;android-34;google_apis;x86_64" -d pixel_6 --force
+          sudo apt-get install -y -q microsocks >/dev/null
+          for i in 1 2 3 4 5 6 7; do nohup microsocks -i 127.0.0.1 -p $((2080+i)) >/dev/null 2>&1 & done
+          nohup python3 -u uji/server.py > server.log 2>&1 &
+          export PATH=$ANDROID_HOME/platform-tools:$PATH; echo "$ANDROID_HOME/platform-tools" >> $GITHUB_PATH
+          nohup $ANDROID_HOME/emulator/emulator -avd u -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -memory 4096 -cores 3 > emu.log 2>&1 &
+          sleep 45; adb devices; timeout 200 adb wait-for-device || { cat emu.log; exit 1; }; timeout 400 bash -c 'until [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 3; done'
+          adb root; sleep 4; adb wait-for-device; adb shell setprop persist.sys.locale id-ID
+          for s in window_animation_scale transition_animation_scale animator_duration_scale; do adb shell settings put global $s 0; done
+          adb install -g $(find app/build/outputs -name '*x86_64*.apk' | head -1)
+          adb shell cmd locale set-app-locales com.amier.singbox.debug --locales id-ID || true
+          adb shell dumpsys deviceidle whitelist +com.amier.singbox.debug
+      - run: timeout 2700 python3 -u uji/jalan.py || true
+      - if: always()
+        run: |
+          sudo apt-get install -y -q imagemagick >/dev/null
+          for f in out/*.png; do convert $f -resize 400x -quality 60 ${f%.png}.jpg || true; done; cd out; tar cf l.tar *.jpg; echo MULAI64; base64 -w 200 l.tar; echo SELESAI64
+          cat ../server.log; echo JEJAK; cat ../jejak.txt | cut -d" " -f2- | sort | uniq -c | sort -rn | head -60
+          grep -E "FATAL|AndroidRuntime|Fatal signal|amier.*Exception|GoLog" log.txt | head -60
