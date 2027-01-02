@@ -297,7 +297,7 @@ fun AmierSettingsScreen(
                 Icons.Rounded.Speed,
                 stringResource(R.string.amier_ping_saver),
                 stringResource(R.string.amier_ping_saver_desc),
-                value = pingSaverLabels[pingSaver].first,
+                value = pingSaverLabels[pingSaver].first.substringBefore(" ("),
             ) { showPingSaver = true }
             Divider()
             NavRow(
