@@ -117,6 +117,7 @@ import io.nekohasekai.sagernet.amier.usage.currentQuotaPeriod
 import io.nekohasekai.sagernet.amier.usage.effectivePeriod
 import io.nekohasekai.sagernet.amier.usage.effectiveToday
 import io.nekohasekai.sagernet.amier.usage.isCalendarMonth
+import io.nekohasekai.sagernet.amier.usage.rememberUsageTick
 import androidx.compose.material.icons.rounded.BarChart
 import androidx.compose.material.icons.rounded.WifiTethering
 import java.time.LocalDate
@@ -380,11 +381,12 @@ class MainActivity :
         val rateHistory by rateHistoryFlow.collectAsState()
         val prefTick by amierPrefTick.collectAsState()
         // Periode kuota dihitung ulang tiap komposisi (pengaturan kuota memicu prefTick).
+        val usageTick = rememberUsageTick()
         val quotaPeriod = remember(prefTick, LocalDate.now()) { currentQuotaPeriod() }
         val todayKey = quotaPeriod.todayKey
-        val todayUsage by remember(todayKey) { SagerDatabase.dailyUsageDao.observeDay(todayKey) }
+        val todayUsage by remember(todayKey, usageTick) { SagerDatabase.dailyUsageDao.observeDay(todayKey) }
             .collectAsState(initial = null)
-        val periodUsage by remember(quotaPeriod.effectiveStartKey) {
+        val periodUsage by remember(quotaPeriod.effectiveStartKey, usageTick) {
             SagerDatabase.dailyUsageDao.observeSince(quotaPeriod.effectiveStartKey)
         }.collectAsState(initial = 0L)
         var dockTesting by remember { mutableStateOf(false) }
