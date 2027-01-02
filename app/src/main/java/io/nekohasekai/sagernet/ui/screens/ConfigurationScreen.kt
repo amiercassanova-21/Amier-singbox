@@ -307,6 +307,17 @@ fun ConfigurationScreen(
     }
 
     // mode: 0 = ICMPing, 1 = TCPing, 2 = URL Test
+    fun resetUsage(entity: ProxyEntity) {
+        val ids = longArrayOf(entity.id)
+        liveTrafficById.remove(entity.id)
+        profiles = profiles.map { if (it.id == entity.id) it.copy(tx = 0L, rx = 0L) else it }
+        runOnDefaultDispatcher {
+            ProfileManager.resetTraffic(ids)
+            onResetTraffic(ids)
+        }
+        onShowMessage(context.getString(R.string.amier_reset_usage_done, entity.displayName()))
+    }
+
     fun runConnectionTest(mode: Int) {
         if (isTestingAll || profiles.isEmpty()) return
         isTestingAll = true
@@ -1120,6 +1131,7 @@ fun ConfigurationScreen(
                                             ProfileManager.createProfile(entity.groupId, entity.requireBean())
                                         }
                                     },
+                                        onResetUsage = { resetUsage(entity) },
                                         onDelete = {
                                             deleteConfirmEntity = entity
                                         },
@@ -1196,6 +1208,7 @@ fun ConfigurationScreen(
                                                 ProfileManager.createProfile(entity.groupId, entity.requireBean())
                                             }
                                         },
+                                        onResetUsage = { resetUsage(entity) },
                                         onDelete = {
                                             deleteConfirmEntity = entity
                                         },
@@ -1265,6 +1278,7 @@ private fun ProfileExpressiveCard(
     onShareQr: () -> Unit,
     onCopyLink: () -> Unit,
     onDuplicate: () -> Unit,
+    onResetUsage: () -> Unit,
     onDelete: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -1420,6 +1434,14 @@ private fun ProfileExpressiveCard(
                             },
                         )
                     }
+                    FloatingGlassMenuItem(
+                        text = { Text(stringResource(R.string.amier_reset_usage)) },
+                        leadingIcon = { Icon(Icons.Rounded.CleaningServices, null) },
+                        onClick = hapticClick {
+                            menuExpanded = false
+                            onResetUsage()
+                        },
+                    )
                     FloatingGlassMenuItem(
                         text = { Text(stringResource(R.string.delete)) },
                         leadingIcon = { Icon(Icons.Rounded.Delete, null) },

@@ -639,6 +639,15 @@ fun ProxyScreen(
                         onShowMessage(context.getString(R.string.copy_success))
                     }
                 },
+                onResetUsage = {
+                    val ids = longArrayOf(entity.id)
+                    profiles = profiles.map { if (it.id == entity.id) it.copy(tx = 0L, rx = 0L) else it }
+                    runOnDefaultDispatcher {
+                        ProfileManager.resetTraffic(ids)
+                        onResetTraffic(ids)
+                    }
+                    onShowMessage(context.getString(R.string.amier_reset_usage_done, entity.displayName()))
+                },
                 onDelete = { deleteTarget = entity },
             )
         }
@@ -898,6 +907,7 @@ private fun AccountCard(
     onCopyLink: () -> Unit,
     onDuplicate: () -> Unit,
     onCopyLocked: () -> Unit,
+    onResetUsage: () -> Unit,
     onDelete: () -> Unit,
 ) {
     val palette = LocalAmierPalette.current
@@ -924,6 +934,7 @@ private fun AccountCard(
                     MenuItem(stringResource(R.string.amier_locked_copy)) { menu = false; onCopyLocked() }
                 }
             }
+            MenuItem(stringResource(R.string.amier_reset_usage)) { menu = false; onResetUsage() }
             MenuItem(stringResource(R.string.delete)) { menu = false; onDelete() }
         }
     }
