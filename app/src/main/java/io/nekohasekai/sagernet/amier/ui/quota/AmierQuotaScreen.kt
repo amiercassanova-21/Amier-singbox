@@ -75,6 +75,7 @@ fun AmierQuotaScreen(onShowMessage: (String) -> Unit, onBack: () -> Unit) {
     var resetDay by remember { mutableIntStateOf(DataStore.amierQuotaResetDay) }
     var notify by remember { mutableStateOf(DataStore.amierQuotaNotify) }
     var autoStop by remember { mutableStateOf(DataStore.amierQuotaAutoStop) }
+    var cellularOnly by remember { mutableStateOf(DataStore.amierQuotaCellularOnly) }
     var editLimit by remember { mutableStateOf<Boolean?>(null) } // true = bulanan, false = harian
     var editDay by remember { mutableStateOf(false) }
     var confirmReset by remember { mutableStateOf(false) }
@@ -103,6 +104,14 @@ fun AmierQuotaScreen(onShowMessage: (String) -> Unit, onBack: () -> Unit) {
             HorizontalDivider(color = palette.border)
             ValueRow(stringResource(R.string.amier_quota_monthly_limit), stringResource(R.string.amier_quota_monthly_limit_desc), limitLabel(monthlyLimit)) {
                 editLimit = true
+            }
+        }
+
+        SectionLabel(stringResource(R.string.amier_quota_counted))
+        RaisedGroup {
+            SwitchRow(stringResource(R.string.amier_quota_cellular), stringResource(R.string.amier_quota_cellular_desc), cellularOnly) {
+                cellularOnly = it
+                DataStore.amierQuotaCellularOnly = it
             }
         }
 

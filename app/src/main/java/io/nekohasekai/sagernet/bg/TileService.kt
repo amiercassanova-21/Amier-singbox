@@ -1,12 +1,16 @@
 package io.nekohasekai.sagernet.bg
 
+import android.annotation.SuppressLint
+import android.app.PendingIntent
 import android.graphics.drawable.Icon
+import android.os.Build
 import android.service.quicksettings.Tile
 import android.service.quicksettings.TileService as BaseTileService
 import androidx.annotation.RequiresApi
 import io.nekohasekai.sagernet.R
 import io.nekohasekai.sagernet.SagerNet
 import io.nekohasekai.sagernet.aidl.ISagerNetService
+import io.nekohasekai.sagernet.amier.usage.QuotaGuard
 import io.nekohasekai.sagernet.database.SagerDatabase
 
 @RequiresApi(24)
@@ -91,9 +95,20 @@ class TileService :
             BaseService.State.values()[service.state].let { state ->
                 when {
                     state.canStop -> SagerNet.stopService()
-                    state == BaseService.State.Stopped -> SagerNet.startService()
+                    state == BaseService.State.Stopped -> if (QuotaGuard.overBeforeConnect() == null) SagerNet.startService() else askQuota()
                 }
             }
+        }
+    }
+
+    @SuppressLint("StartActivityAndCollapseDeprecated")
+    private fun askQuota() {
+        val intent = QuotaGuard.askIntent(this)
+        if (Build.VERSION.SDK_INT >= 34) {
+            startActivityAndCollapse(PendingIntent.getActivity(this, 1, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))
+        } else {
+            @Suppress("DEPRECATION")
+            startActivityAndCollapse(intent)
         }
     }
 }

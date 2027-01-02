@@ -4,6 +4,7 @@ import android.Manifest
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
@@ -12,6 +13,7 @@ import androidx.core.content.ContextCompat
 import io.nekohasekai.sagernet.R
 import io.nekohasekai.sagernet.SagerNet
 import io.nekohasekai.sagernet.amier.format.formatAmount
+import io.nekohasekai.sagernet.amier.settings.WifiPause
 import io.nekohasekai.sagernet.database.DataStore
 import io.nekohasekai.sagernet.database.SagerDatabase
 import io.nekohasekai.sagernet.ktx.Logs
@@ -40,6 +42,8 @@ fun currentQuotaPeriod(now: LocalDate = LocalDate.now(ZoneId.systemDefault())): 
  * sekali di 100% per hari/periode, dan putus otomatis sekali saat 100% bila diaktifkan.
  */
 object QuotaGuard {
+    /** Membuka MainActivity dengan pertanyaan "tetap sambung?". */
+    const val ACTION_ASK = "io.nekohasekai.sagernet.ASK_QUOTA"
     private const val CHANNEL = "amier-quota"
     private const val ID_DAILY = 7301
     private const val ID_MONTHLY = 7302
@@ -64,6 +68,45 @@ object QuotaGuard {
         } catch (e: Exception) {
             Logs.w(e)
         }
+    }
+
+    /**
+     * Batas yang habis dan perlu ditanyakan sebelum menyambung: hanya bila "Putus otomatis" menyala dan
+     * sambungan ini memang akan memakai kuota.
+     */
+    fun overBeforeConnect(): QuotaOver? {
+        if (!DataStore.amierQuotaAutoStop) return null
+        val dailyLimit = DataStore.amierQuotaDailyLimit
+        val monthlyLimit = DataStore.amierQuotaMonthlyLimit
+        if (dailyLimit <= 0L && monthlyLimit <= 0L) return null
+        return try {
+            val freeOnWifi = DataStore.amierWifiPause || DataStore.amierQuotaCellularOnly
+            if (freeOnWifi && WifiPause.wifiState(SagerNet.underlyingNetwork) == true) return null
+            val p = currentQuotaPeriod()
+            val dao = SagerDatabase.dailyUsageDao
+            quotaOver(
+                effectiveToday(p.todayKey, dao.getDay(p.todayKey)?.let { it.rx + it.tx } ?: 0L, p.base),
+                dailyLimit,
+                effectivePeriod(dao.sumSince(p.effectiveStartKey), p.effectiveStartKey, p.base),
+                monthlyLimit,
+            )
+        } catch (e: Exception) {
+            Logs.w(e)
+            null
+        }
+    }
+
+    fun askIntent(context: Context): Intent =
+        Intent(context, MainActivity::class.java).setAction(ACTION_ASK).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+
+    /** User memilih tetap menyambung: batas yang sudah habis tidak memutus lagi pada hari/periode ini. */
+    fun allowOver() {
+        val p = currentQuotaPeriod()
+        val dao = SagerDatabase.dailyUsageDao
+        val today = effectiveToday(p.todayKey, dao.getDay(p.todayKey)?.let { it.rx + it.tx } ?: 0L, p.base)
+        val period = effectivePeriod(dao.sumSince(p.effectiveStartKey), p.effectiveStartKey, p.base)
+        if (quotaLevel(today, DataStore.amierQuotaDailyLimit) == QuotaLevel.FULL) DataStore.amierQuotaNotifiedDaily = "${p.todayKey}:100"
+        if (quotaLevel(period, DataStore.amierQuotaMonthlyLimit) == QuotaLevel.FULL) DataStore.amierQuotaNotifiedMonthly = "${p.effectiveStartKey}:100"
     }
 
     /** @return true bila VPN perlu diputus. */
