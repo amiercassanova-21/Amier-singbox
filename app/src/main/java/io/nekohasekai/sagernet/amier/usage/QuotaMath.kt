@@ -67,3 +67,6 @@ fun quotaOver(today: Long, dailyLimit: Long, period: Long, monthlyLimit: Long): 
     quotaLevel(period, monthlyLimit) == QuotaLevel.FULL -> QuotaOver(true, period, monthlyLimit)
     else -> null
 }
+
+/** Izin "Tetap sambung" berlaku untuk satu hari/periode, satu batas, dan sampai kuota direset manual. */
+fun quotaAllowKey(periodKey: String, limit: Long, base: ResetBase?): String = "$periodKey:$limit:${base?.day}:${base?.bytes}"

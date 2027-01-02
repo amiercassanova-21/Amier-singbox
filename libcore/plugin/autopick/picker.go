@@ -147,7 +147,7 @@ func (p *Picker) activeLoop() {
 // canSkip reports whether a test would tell nothing new: no app waits for an answer, nobody asked
 // for a test, and the last one is still fresh enough.
 func (p *Picker) canSkip(tested time.Time, waiting bool) bool {
-	if p.options.Saver == SaverOff || p.kicked || waiting || tested.IsZero() {
+	if p.options.Saver == SaverOff || p.kicked.Load() || waiting || tested.IsZero() {
 		return false
 	}
 	if amiercore.NeedsSamples(p.members[p.active.Load()].id) {

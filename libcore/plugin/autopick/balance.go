@@ -78,9 +78,11 @@ func (b *Balance) healthLoop() {
 	for i := range indexes {
 		indexes[i] = i
 	}
+	var tested time.Time
 	for {
 		// Also with the screen off: a running call opens no new connection.
-		if !b.asleep() {
+		if !b.asleep() && !b.canSkip(tested) {
+			tested = time.Now()
 			results, ok := b.probeAll(indexes)
 			if b.ctx.Err() != nil {
 				return
@@ -97,14 +99,17 @@ func (b *Balance) healthLoop() {
 		if b.host.ScreenOn() {
 			interval = healthScreenOn
 		}
-		// A server that looks unwell is tested at the normal pace, so it returns quickly.
-		if b.options.Saver != SaverOff && b.balancer.AllHealthy() {
-			interval = saverHealth(b.options.Saver, b.host.ScreenOn())
-		}
 		if !b.sleep(healthShortestGap) || !b.wait(interval-healthShortestGap) {
 			return
 		}
 	}
+}
+
+// canSkip reports whether a round would tell nothing new. As soon as a server looks unwell, rounds
+// run at the normal pace, so it returns quickly.
+func (b *Balance) canSkip(tested time.Time) bool {
+	return b.options.Saver != SaverOff && !b.kicked.Load() && !tested.IsZero() && b.balancer.AllHealthy() &&
+		time.Since(tested) < saverHealth(b.options.Saver, b.host.ScreenOn())
 }
 
 func (b *Balance) reportAlive() {

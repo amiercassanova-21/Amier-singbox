@@ -63,14 +63,19 @@ type traffic struct {
 	opened atomic.Int64
 	up     atomic.Int64
 	down   atomic.Int64
+
+	flowing bool // data arrived before the last call of waiting
 }
 
 var _ adapter.ConnectionTracker = (*traffic)(nil)
 
-// waiting reports whether apps sent or opened something since the last call and nothing came back.
+// waiting reports whether nothing arrived since the last call although apps sent or opened
+// something, or although data was arriving until then: a download that stalls sends nothing.
 func (t *traffic) waiting() bool {
 	opened, up, down := t.opened.Swap(0), t.up.Swap(0), t.down.Swap(0)
-	return (opened > 0 || up > 0) && down == 0
+	stopped := t.flowing && down == 0
+	t.flowing = down > 0
+	return stopped || ((opened > 0 || up > 0) && down == 0)
 }
 
 func (t *traffic) watches(outbound adapter.Outbound) bool {

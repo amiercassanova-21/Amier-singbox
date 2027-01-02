@@ -126,7 +126,7 @@ type group struct {
 	pause   pause.Manager
 	members []member
 	kick    chan struct{}
-	kicked  bool // the last wait ended by wake; used by the measuring loop only
+	kicked  atomic.Bool // the last wait ended by wake
 
 	saveMu sync.Mutex
 	saved  map[string]savedPing
@@ -269,12 +269,12 @@ func (g *group) networkChanged() {
 func (g *group) wait(d time.Duration) bool {
 	timer := time.NewTimer(d)
 	defer timer.Stop()
-	g.kicked = false
+	g.kicked.Store(false)
 	select {
 	case <-g.ctx.Done():
 		return false
 	case <-g.kick:
-		g.kicked = true
+		g.kicked.Store(true)
 	case <-timer.C:
 	}
 	return true

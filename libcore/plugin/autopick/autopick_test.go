@@ -355,6 +355,38 @@ func TestSaverStillReplacesDeadServer(t *testing.T) {
 	eventually(t, activeScreenOn+8*time.Second, "switch to b", func() bool { return host.last() == "2" })
 }
 
+func TestSaverNoticesStalledDownload(t *testing.T) {
+	var tr traffic
+	tr.down.Add(1000)
+	if tr.waiting() {
+		t.Fatal("waiting while data arrives")
+	}
+	if !tr.waiting() {
+		t.Fatal("a download that stopped was not noticed")
+	}
+	if tr.waiting() {
+		t.Fatal("still waiting while idle")
+	}
+}
+
+func TestSaverBalanceSkipsOnlyWhileAllHealthy(t *testing.T) {
+	out, servers, _, _ := startSaver(t, "balance", SaverOn, "10,10,10", "10,10,10")
+	b := out.(*Balance)
+	eventually(t, 5*time.Second, "first round", func() bool { return servers[0].dials.Load() > 0 && b.balancer.AllHealthy() })
+	if !b.canSkip(time.Now()) {
+		t.Fatal("round not skipped while every server is healthy")
+	}
+	if b.canSkip(time.Now().Add(-time.Hour)) {
+		t.Fatal("round skipped although the last one is old")
+	}
+	b.balancer.ApplyProbe(0, -1)
+	b.balancer.ApplyProbe(0, -1)
+	b.balancer.ApplyProbe(0, -1)
+	if b.canSkip(time.Now()) {
+		t.Fatal("round skipped although a server failed")
+	}
+}
+
 func TestSaverGaps(t *testing.T) {
 	for _, screenOn := range []bool{true, false} {
 		if saverGap(SaverOn, screenOn) >= saverGap(SaverExtra, screenOn) || saverHealth(SaverOn, screenOn) >= saverHealth(SaverExtra, screenOn) {
