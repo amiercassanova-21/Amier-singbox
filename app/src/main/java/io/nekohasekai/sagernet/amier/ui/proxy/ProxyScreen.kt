@@ -166,6 +166,7 @@ fun ProxyScreen(
     onPickerHandled: () -> Unit = {},
     onTested: (Map<Long, Int>) -> Unit = {},
     wifiPaused: Boolean = false,
+    onResetTraffic: (LongArray) -> Unit = {},
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -497,7 +498,11 @@ fun ProxyScreen(
                                 showMore = false
                                 val ids = profiles.map { it.id }.toLongArray()
                                 profiles = profiles.map { it.copy(tx = 0L, rx = 0L) }
-                                runOnDefaultDispatcher { ProfileManager.resetTraffic(ids) }
+                                runOnDefaultDispatcher {
+                                    ProfileManager.resetTraffic(ids)
+                                    // Proses VPN menyimpan angkanya sendiri dan menulisnya lagi bila tidak ikut dinolkan.
+                                    onResetTraffic(ids)
+                                }
                             }
                             HorizontalDivider()
                             MenuItem(stringResource(R.string.group_order), enabled = currentGroup != null) {
@@ -633,6 +638,15 @@ fun ProxyScreen(
                         SagerNet.trySetPrimaryClip(link)
                         onShowMessage(context.getString(R.string.copy_success))
                     }
+                },
+                onResetUsage = {
+                    val ids = longArrayOf(entity.id)
+                    profiles = profiles.map { if (it.id == entity.id) it.copy(tx = 0L, rx = 0L) else it }
+                    runOnDefaultDispatcher {
+                        ProfileManager.resetTraffic(ids)
+                        onResetTraffic(ids)
+                    }
+                    onShowMessage(context.getString(R.string.amier_reset_usage_done, entity.displayName()))
                 },
                 onDelete = { deleteTarget = entity },
             )
@@ -893,6 +907,7 @@ private fun AccountCard(
     onCopyLink: () -> Unit,
     onDuplicate: () -> Unit,
     onCopyLocked: () -> Unit,
+    onResetUsage: () -> Unit,
     onDelete: () -> Unit,
 ) {
     val palette = LocalAmierPalette.current
@@ -919,6 +934,7 @@ private fun AccountCard(
                     MenuItem(stringResource(R.string.amier_locked_copy)) { menu = false; onCopyLocked() }
                 }
             }
+            MenuItem(stringResource(R.string.amier_reset_usage)) { menu = false; onResetUsage() }
             MenuItem(stringResource(R.string.delete)) { menu = false; onDelete() }
         }
     }

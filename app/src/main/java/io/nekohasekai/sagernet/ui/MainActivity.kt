@@ -86,6 +86,7 @@ import io.nekohasekai.sagernet.aidl.ISagerNetService
 import io.nekohasekai.sagernet.aidl.SpeedDisplayData
 import io.nekohasekai.sagernet.aidl.TrafficData
 import io.nekohasekai.sagernet.aidl.TrafficDataBatch
+import io.nekohasekai.sagernet.amier.format.formatAmount
 import io.nekohasekai.sagernet.bg.BaseService
 import io.nekohasekai.sagernet.bg.SagerConnection
 import io.nekohasekai.sagernet.database.DataStore
@@ -117,6 +118,7 @@ import io.nekohasekai.sagernet.amier.usage.currentQuotaPeriod
 import io.nekohasekai.sagernet.amier.usage.effectivePeriod
 import io.nekohasekai.sagernet.amier.usage.effectiveToday
 import io.nekohasekai.sagernet.amier.usage.isCalendarMonth
+import io.nekohasekai.sagernet.amier.usage.rememberUsageTick
 import androidx.compose.material.icons.rounded.BarChart
 import androidx.compose.material.icons.rounded.WifiTethering
 import java.time.LocalDate
@@ -134,6 +136,8 @@ import io.nekohasekai.sagernet.ui.apps.AppManagerActivity
 import io.nekohasekai.sagernet.amier.ui.shell.AmierDock
 import io.nekohasekai.sagernet.amier.ui.shell.pushBack
 import io.nekohasekai.sagernet.amier.ui.tools.AmierToolsScreen
+import io.nekohasekai.sagernet.amier.usage.QuotaGuard
+import io.nekohasekai.sagernet.amier.usage.QuotaOver
 import io.nekohasekai.sagernet.ui.WebDAVSettingsActivity
 import io.nekohasekai.sagernet.ui.tools.CellularNetworkActivity
 import io.nekohasekai.sagernet.ui.tools.NetworkInterfacesActivity
@@ -257,6 +261,7 @@ class MainActivity :
     private val pendingProfileImport = MutableStateFlow<AbstractBean?>(null)
     private val missingPluginDialog = MutableStateFlow<Pair<String, PluginEntry>?>(null)
     private val showPreviewDialog = MutableStateFlow(false)
+    private val quotaOver = MutableStateFlow<QuotaOver?>(null)
 
     private val connect = registerForActivityResult(VpnRequestActivity.StartService()) {
         if (it) showComposeSnackbar(getString(R.string.vpn_permission_denied))
@@ -302,7 +307,7 @@ class MainActivity :
         DataStore.configurationStore.registerChangeListener(this)
         GroupManager.userInterface = GroupInterfaceAdapter(this)
 
-        if (intent?.action == Intent.ACTION_VIEW) {
+        if (intent?.action == Intent.ACTION_VIEW || (savedInstanceState == null && intent?.action == QuotaGuard.ACTION_ASK)) {
             onNewIntent(intent)
         }
 
@@ -380,11 +385,12 @@ class MainActivity :
         val rateHistory by rateHistoryFlow.collectAsState()
         val prefTick by amierPrefTick.collectAsState()
         // Periode kuota dihitung ulang tiap komposisi (pengaturan kuota memicu prefTick).
+        val usageTick = rememberUsageTick()
         val quotaPeriod = remember(prefTick, LocalDate.now()) { currentQuotaPeriod() }
         val todayKey = quotaPeriod.todayKey
-        val todayUsage by remember(todayKey) { SagerDatabase.dailyUsageDao.observeDay(todayKey) }
+        val todayUsage by remember(todayKey, usageTick) { SagerDatabase.dailyUsageDao.observeDay(todayKey) }
             .collectAsState(initial = null)
-        val periodUsage by remember(quotaPeriod.effectiveStartKey) {
+        val periodUsage by remember(quotaPeriod.effectiveStartKey, usageTick) {
             SagerDatabase.dailyUsageDao.observeSince(quotaPeriod.effectiveStartKey)
         }.collectAsState(initial = 0L)
         var dockTesting by remember { mutableStateOf(false) }
@@ -705,6 +711,7 @@ class MainActivity :
                                     runCatching { connection.service?.recordPings(list.map { it.first }.toLongArray(), list.map { it.second }.toIntArray()) }
                                 },
                                 wifiPaused = wifiPaused,
+                                onResetTraffic = { ids -> runCatching { connection.service?.resetTraffic(ids) } },
                             )
 
                             MainDestination.AMIER_TOOLS -> AmierToolsScreen(onEntry = { entry ->
@@ -749,6 +756,7 @@ class MainActivity :
                                 refreshSignal = refreshTick,
                                 onShowMessage = { showComposeSnackbar(it) },
                                 onSearchActiveChanged = {},
+                                onResetTraffic = { ids -> runCatching { connection.service?.resetTraffic(ids) } },
                             )
 
                             MainDestination.GROUP -> GroupScreen(
@@ -890,7 +898,7 @@ class MainActivity :
                                     if (DataStore.serviceState.canStop) {
                                         SagerNet.stopService()
                                     } else {
-                                        connect.launch(null)
+                                        connectOrAsk()
                                     }
                                 },
                                 // Beranda: ketuk nama server = buka Proxy untuk ganti server; tekan lama = tes koneksi.
@@ -1018,6 +1026,37 @@ class MainActivity :
             )
         }
 
+        val over by quotaOver.collectAsState()
+        over?.let { q ->
+            val (used, usedUnit) = formatAmount(q.used)
+            val (limit, limitUnit) = formatAmount(q.limit)
+            AppDialog(
+                icon = Icons.Rounded.BarChart,
+                title = stringResource(
+                    R.string.amier_quota_over_title,
+                    stringResource(if (q.monthly) R.string.amier_quota_kind_monthly else R.string.amier_quota_kind_daily),
+                ),
+                onDismiss = { quotaOver.value = null },
+                text = { Text(stringResource(R.string.amier_quota_over_text, "$used $usedUnit", "$limit $limitUnit")) },
+                confirmButton = {
+                    DialogConfirmButton(
+                        label = stringResource(R.string.amier_quota_over_connect),
+                        onClick = {
+                            quotaOver.value = null
+                            QuotaGuard.allowOver()
+                            connect.launch(null)
+                        },
+                    )
+                },
+                dismissButton = {
+                    DialogCancelButton(
+                        label = stringResource(android.R.string.cancel),
+                        onClick = { quotaOver.value = null },
+                    )
+                },
+            )
+        }
+
         if (previewHint) {
             AppDialog(
                 icon = Icons.Rounded.Info,
@@ -1056,6 +1095,11 @@ class MainActivity :
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        // Dari tile, widget, atau pintasan: batas kuota sudah habis, tanyakan dulu.
+        if (intent.action == QuotaGuard.ACTION_ASK) {
+            if (!DataStore.serviceState.canStop) quotaOver.value = QuotaGuard.overBeforeConnect()
+            return
+        }
         val uri = intent.data ?: return
         runOnDefaultDispatcher {
             if (uri.scheme == "sn" && uri.host == "subscription" || uri.scheme == "clash") {
@@ -1064,6 +1108,12 @@ class MainActivity :
                 importProfile(uri)
             }
         }
+    }
+
+    /** Sambungkan; bila batas kuota sudah habis, tanyakan dulu. */
+    private fun connectOrAsk() {
+        val over = QuotaGuard.overBeforeConnect()
+        if (over == null) connect.launch(null) else quotaOver.value = over
     }
 
     fun urlTest(): Int {

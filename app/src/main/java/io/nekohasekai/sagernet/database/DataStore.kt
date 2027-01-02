@@ -60,6 +60,10 @@ object DataStore : OnPreferenceDataStoreChangeListener {
     var amierQuotaNotifiedDaily by configurationStore.string(Key.AMIER_QUOTA_NOTIFIED_DAILY)
     var amierQuotaNotifiedMonthly by configurationStore.string(Key.AMIER_QUOTA_NOTIFIED_MONTHLY)
 
+    /** Batas yang sudah habis tetapi user memilih "Tetap sambung", lihat [io.nekohasekai.sagernet.amier.usage.quotaAllowKey]. */
+    var amierQuotaAllowedDaily by configurationStore.string("amierQuotaAllowedDaily")
+    var amierQuotaAllowedMonthly by configurationStore.string("amierQuotaAllowedMonthly")
+
     // Amier Host to IP: sumber DNS terakhir (nama enum) dan riwayat (satu host per baris).
     var amierHostSource by configurationStore.string(Key.AMIER_HOST_SOURCE) { "SYSTEM" }
     var amierHostHistory by configurationStore.string(Key.AMIER_HOST_HISTORY)
@@ -89,6 +93,11 @@ object DataStore : OnPreferenceDataStoreChangeListener {
 
     // Nomor aturan "situs tanpa VPN" yang diatur layar Aturan.
     var amierSitesRule by configurationStore.long("amierSitesRule")
+    /** Tes ping otomatis: 0 = Normal, 1 = Hemat, 2 = Sangat hemat. */
+    var amierPingSaver by configurationStore.int("amierPingSaver") { 1 }
+
+    /** Kuota hanya menghitung data seluler. */
+    var amierQuotaCellularOnly by configurationStore.boolean("amierQuotaCellularOnly") { false }
     var amierWifiPause by configurationStore.boolean("amierWifiPause") { false }
     var amierAutoBackupDays by configurationStore.int("amierAutoBackupDays") { 0 }
     var amierAutoBackupLast by configurationStore.string("amierAutoBackupLast") { "" }

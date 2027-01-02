@@ -47,6 +47,7 @@ import io.nekohasekai.sagernet.amier.ui.theme.raised
 import io.nekohasekai.sagernet.amier.usage.DayUsage
 import io.nekohasekai.sagernet.amier.usage.activeDays
 import io.nekohasekai.sagernet.amier.usage.barAt
+import io.nekohasekai.sagernet.amier.usage.rememberUsageTick
 import io.nekohasekai.sagernet.amier.usage.usageSeries
 import io.nekohasekai.sagernet.database.SagerDatabase
 import java.time.Duration
@@ -86,7 +87,8 @@ fun UsageHistoryCard() {
     // null = hari ini (ikut berganti lewat tengah malam).
     var picked by remember { mutableStateOf<LocalDate?>(null) }
     val start = today.minusDays(29).toString()
-    val rows by remember(start) { SagerDatabase.dailyUsageDao.observeRange(start) }.collectAsState(initial = emptyList())
+    val usageTick = rememberUsageTick()
+    val rows by remember(start, usageTick) { SagerDatabase.dailyUsageDao.observeRange(start) }.collectAsState(initial = emptyList())
     val series = usageSeries(rows, today, days)
     val total = series.sumOf { it.total }
     val max = series.maxOf { it.total }.coerceAtLeast(1L)

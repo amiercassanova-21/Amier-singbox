@@ -6,6 +6,7 @@ import io.nekohasekai.sagernet.aidl.TrafficDataBatch
 import io.nekohasekai.sagernet.SagerNet
 import io.nekohasekai.sagernet.amier.hotspot.AmierHotspot
 import io.nekohasekai.sagernet.amier.proxy.AutoPick
+import io.nekohasekai.sagernet.amier.settings.WifiPause
 import io.nekohasekai.sagernet.amier.usage.UsageRecorder
 import io.nekohasekai.sagernet.amier.usage.recordIntervalMs
 import io.nekohasekai.sagernet.bg.BaseService
@@ -17,6 +18,7 @@ import io.nekohasekai.sagernet.fmt.TAG_PROXY
 import io.nekohasekai.sagernet.ktx.Logs
 import kotlinx.coroutines.*
 import kotlinx.coroutines.sync.Mutex
+import libcore.Libcore
 
 class TrafficLooper(
     val data: BaseService.Data,
@@ -146,15 +148,7 @@ class TrafficLooper(
                 }
             }
             targetIds.forEach { id ->
-                idMap[id]?.apply {
-                    tx = 0L
-                    rx = 0L
-                    txBase = 0L
-                    rxBase = 0L
-                    txRate = 0L
-                    rxRate = 0L
-                    hasTrafficDelta = false
-                }
+                idMap[id]?.reset()
                 changed[id] = TrafficData(id = id, rx = 0L, tx = 0L)
             }
             ProfileManager.resetTraffic(targetIds.toLongArray())
@@ -252,7 +246,11 @@ class TrafficLooper(
                 }
 
                 // Dijeda di WiFi: situs yang dikecualikan pun lewat WiFi, jadi tidak masuk kuota.
-                if (!proxy.config.wifiPaused) UsageRecorder.onTotals(mainTx + itemBypass.tx, mainRx + itemBypass.rx, System.currentTimeMillis())
+                val pingBytes = Libcore.takePingUsage()
+                if (!proxy.config.wifiPaused) {
+                    val count = !(DataStore.amierQuotaCellularOnly && WifiPause.wifiState(SagerNet.underlyingNetwork) == true)
+                    UsageRecorder.onTotals(mainTx + itemBypass.tx, mainRx + itemBypass.rx, System.currentTimeMillis(), count, pingBytes)
+                }
 
                 val trafficUpdates = arrayListOf<TrafficData>()
                 if (profileTrafficStatistics) {

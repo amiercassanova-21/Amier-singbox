@@ -1,6 +1,7 @@
 package io.nekohasekai.sagernet.amier
 
 import io.nekohasekai.sagernet.amier.usage.QuotaLevel
+import io.nekohasekai.sagernet.amier.usage.QuotaOver
 import io.nekohasekai.sagernet.amier.usage.ResetBase
 import io.nekohasekai.sagernet.amier.usage.effectivePeriod
 import io.nekohasekai.sagernet.amier.usage.effectivePeriodStart
@@ -10,6 +11,8 @@ import io.nekohasekai.sagernet.amier.usage.isCalendarMonth
 import io.nekohasekai.sagernet.amier.usage.nextReset
 import io.nekohasekai.sagernet.amier.usage.periodStart
 import io.nekohasekai.sagernet.amier.usage.quotaLevel
+import io.nekohasekai.sagernet.amier.usage.quotaAllowKey
+import io.nekohasekai.sagernet.amier.usage.quotaOver
 import io.nekohasekai.sagernet.amier.usage.quotaPercent
 import io.nekohasekai.sagernet.amier.usage.thresholdToNotify
 import org.junit.Assert.assertEquals
@@ -59,4 +62,17 @@ class QuotaMathTest {
     @Test fun gbBulat() = assertEquals("2", gbInputText(2L * 1024 * 1024 * 1024 - 1))
     @Test fun gbDesimal() = assertEquals("0.5", gbInputText(512L * 1024 * 1024))
     @Test fun gbKosong() = assertEquals("", gbInputText(0L))
+
+    @Test fun izinTetapSambungHanyaUntukPeriodeBatasDanResetItu() {
+        val k = quotaAllowKey("2027-01-02", 10, null)
+        assertEquals(k, quotaAllowKey("2027-01-02", 10, null))
+        assertEquals(4, setOf(k, quotaAllowKey("2027-01-03", 10, null), quotaAllowKey("2027-01-02", 20, null), quotaAllowKey("2027-01-02", 10, ResetBase("2027-01-02", 5))).size)
+    }
+
+    @Test fun batasHabisSebelumMenyambung() {
+        assertNull(quotaOver(today = 10, dailyLimit = 0, period = 10, monthlyLimit = 0))
+        assertNull(quotaOver(today = 9, dailyLimit = 10, period = 9, monthlyLimit = 100))
+        assertEquals(QuotaOver(false, 10, 10), quotaOver(today = 10, dailyLimit = 10, period = 200, monthlyLimit = 100))
+        assertEquals(QuotaOver(true, 200, 100), quotaOver(today = 1, dailyLimit = 10, period = 200, monthlyLimit = 100))
+    }
 }

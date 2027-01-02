@@ -228,6 +228,13 @@ fun AmierSettingsScreen(
     var showMtu by remember { mutableStateOf(false) }
     var expert by remember { mutableStateOf(DataStore.amierExpert) }
     var wifiPause by remember { mutableStateOf(DataStore.amierWifiPause) }
+    var pingSaver by remember { mutableStateOf(DataStore.amierPingSaver.coerceIn(0, 2)) }
+    var showPingSaver by remember { mutableStateOf(false) }
+    val pingSaverLabels = listOf(
+        stringResource(R.string.amier_ping_saver_normal) to stringResource(R.string.amier_ping_saver_normal_desc),
+        stringResource(R.string.amier_ping_saver_on) to stringResource(R.string.amier_ping_saver_on_desc),
+        stringResource(R.string.amier_ping_saver_extra) to stringResource(R.string.amier_ping_saver_extra_desc),
+    )
     var stableInterval by remember { mutableStateOf(StablePing.clampIntervalMinutes(DataStore.amierStableInterval)) }
     var stableSwitch by remember { mutableStateOf(StablePing.clampSwitchPercent(DataStore.amierStableSwitch)) }
     var stableMax by remember { mutableStateOf(StablePing.clampMaxMembers(DataStore.amierStableMax)) }
@@ -285,6 +292,13 @@ fun AmierSettingsScreen(
             NavRow(Icons.Rounded.Apps, stringResource(R.string.amier_apps_vpn), stringResource(R.string.amier_apps_vpn_settings_desc), onClick = onOpenApps)
             Divider()
             NavRow(Icons.Rounded.BarChart, stringResource(R.string.amier_quota_reset), stringResource(R.string.amier_quota_reset_desc), onClick = onOpenQuota)
+            Divider()
+            NavRow(
+                Icons.Rounded.Speed,
+                stringResource(R.string.amier_ping_saver),
+                stringResource(R.string.amier_ping_saver_desc),
+                value = pingSaverLabels[pingSaver].first.substringBefore(" ("),
+            ) { showPingSaver = true }
             Divider()
             NavRow(
                 Icons.Rounded.Speed,
@@ -419,6 +433,24 @@ fun AmierSettingsScreen(
                 }
             },
             dismissButton = { DialogCancelButton(label = stringResource(android.R.string.cancel)) { showStable = false } },
+        )
+    }
+
+    if (showPingSaver) {
+        OptionDialog(
+            icon = Icons.Rounded.Speed,
+            title = stringResource(R.string.amier_ping_saver),
+            options = listOf(0, 1, 2),
+            selected = pingSaver,
+            label = { pingSaverLabels[it].let { (name, desc) -> "$name\n$desc" } },
+            onSelect = { pingSaver = it },
+            onDismiss = {
+                showPingSaver = false
+                if (pingSaver != DataStore.amierPingSaver) {
+                    DataStore.amierPingSaver = pingSaver
+                    if (DataStore.amierSelectMode != SelectMode.MANUAL.ordinal) reloadIfRunning()
+                }
+            },
         )
     }
 

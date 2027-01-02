@@ -46,15 +46,19 @@ type Picker struct {
 	*group
 	active     atomic.Int64
 	connection *interrupt.Group
+	router     adapter.Router
+	traffic    *traffic
 	cursor     int // next backup server; used by backupLoop only
 	rescued    int // where the next rescue starts; used by activeLoop only
 }
 
-func newPicker(tag string, group *group) *Picker {
+func newPicker(tag string, router adapter.Router, group *group) *Picker {
 	return &Picker{
 		Adapter:    outbound.NewAdapter(Type, tag, nil, group.options.Outbounds),
 		group:      group,
 		connection: interrupt.NewGroup(),
+		router:     router,
+		traffic:    &traffic{tags: append([]string{tag}, group.options.Outbounds...)},
 	}
 }
 
@@ -66,6 +70,9 @@ func (p *Picker) Start(stage adapter.StartStage, scope *adapter.Scope) error {
 		}
 		if p.options.SwitchPercent > 0 {
 			amiercore.SetSwitchPercent(p.options.SwitchPercent)
+		}
+		if p.router != nil && p.options.Saver != SaverOff {
+			p.router.AppendTracker(p.traffic)
 		}
 		amiercore.ResetPicker()
 		ids := p.ids()
@@ -90,9 +97,12 @@ func (p *Picker) activeLoop() {
 		return
 	}
 	failures := 0 // results held back until it is known whether the server or the phone's signal failed
+	var tested time.Time
 	for {
 		started := time.Now()
-		if !p.asleep() {
+		waiting := p.traffic.waiting()
+		if !p.asleep() && (failures > 0 || !p.canSkip(tested, waiting)) {
+			tested = started
 			index := int(p.active.Load())
 			ms := p.probe(index)
 			if p.ctx.Err() != nil {
@@ -132,6 +142,18 @@ func (p *Picker) activeLoop() {
 			return
 		}
 	}
+}
+
+// canSkip reports whether a test would tell nothing new: no app waits for an answer, nobody asked
+// for a test, and the last one is still fresh enough.
+func (p *Picker) canSkip(tested time.Time, waiting bool) bool {
+	if p.options.Saver == SaverOff || p.kicked.Load() || waiting || tested.IsZero() {
+		return false
+	}
+	if amiercore.NeedsSamples(p.members[p.active.Load()].id) {
+		return false
+	}
+	return time.Since(tested) < saverGap(p.options.Saver, p.host.ScreenOn())
 }
 
 func (p *Picker) candidates(active int) []string {
@@ -211,6 +233,9 @@ func (p *Picker) backupLoop() {
 	interval := p.options.BackupInterval.Build()
 	if interval <= 0 {
 		interval = defaultBackupGap
+	}
+	if p.options.Saver == SaverExtra {
+		interval *= 3
 	}
 	for warmUp := 1; ; warmUp++ {
 		gap := interval

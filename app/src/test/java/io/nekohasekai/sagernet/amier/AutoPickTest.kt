@@ -24,6 +24,7 @@ class AutoPickTest {
         testCount = 10,
         balanceMax = max,
         balanceByScore = byScore,
+        saver = 1,
     )
 
     @Test fun modeSesuaiJenisGrup() {

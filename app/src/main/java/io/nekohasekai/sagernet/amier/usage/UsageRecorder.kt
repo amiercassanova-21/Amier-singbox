@@ -24,10 +24,17 @@ object UsageRecorder {
         lastRx = 0L
     }
 
+    /**
+     * [count] = false: penghitung tetap maju, tetapi pemakaiannya tidak dicatat (WiFi saat hanya data seluler dihitung).
+     * [pingBytes] = perkiraan data tes ping otomatis sejak panggilan terakhir.
+     */
     @Synchronized
-    fun onTotals(tx: Long, rx: Long, nowMs: Long) {
-        pendingTx += usageDelta(lastTx, tx)
-        pendingRx += usageDelta(lastRx, rx)
+    fun onTotals(tx: Long, rx: Long, nowMs: Long, count: Boolean = true, pingBytes: Long = 0L) {
+        if (count) {
+            val pingTx = pingBytes / 4
+            pendingTx += usageDelta(lastTx, tx) + pingTx
+            pendingRx += usageDelta(lastRx, rx) + pingBytes - pingTx
+        }
         lastTx = tx
         lastRx = rx
         if (nowMs - lastPersist >= PERSIST_INTERVAL_MS) flush(nowMs)

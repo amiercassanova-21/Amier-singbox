@@ -90,11 +90,16 @@ func (h *fakeHost) last() string {
 // start runs an instance with servers "a", "b", ... that answer every HTTP request.
 func start(t *testing.T, mode string, histories ...string) (adapter.Outbound, []*fakeServer, *fakeHost, func()) {
 	t.Helper()
+	return startSaver(t, mode, SaverOff, histories...)
+}
+
+func startSaver(t *testing.T, mode string, saver int, histories ...string) (adapter.Outbound, []*fakeServer, *fakeHost, func()) {
+	t.Helper()
 	amiercore.Reset()
 	web := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusNoContent) }))
 	t.Cleanup(web.Close)
 	manager := fakeManager{servers: map[string]*fakeServer{}}
-	options := Options{Mode: mode, URL: "http://ping.test/", Histories: histories}
+	options := Options{Mode: mode, Saver: saver, URL: "http://ping.test/", Histories: histories}
 	var servers []*fakeServer
 	for i := range histories {
 		tag := string(rune('a' + i))
@@ -320,6 +325,77 @@ func TestBalanceKeepsTestingWithScreenOff(t *testing.T) {
 	before := servers[0].dials.Load()
 	TestNow()
 	eventually(t, 3*time.Second, "another round", func() bool { return servers[0].dials.Load() > before })
+}
+
+func TestSaverSkipsTestsWhileNothingLooksWrong(t *testing.T) {
+	out, servers, _, _ := startSaver(t, amiercore.ModeStable, SaverOn, "10,10,10")
+	picker := out.(*Picker)
+	TakeProbeUsage()
+	eventually(t, 5*time.Second, "first test", func() bool { return servers[0].dials.Load() == 1 })
+	eventually(t, time.Second, "usage counted", func() bool { return TakeProbeUsage() == probeCost })
+	// Data flows: no test at the next interval.
+	picker.traffic.up.Add(100)
+	picker.traffic.down.Add(100)
+	time.Sleep(activeScreenOn + 2*time.Second)
+	if n := servers[0].dials.Load(); n != 1 {
+		t.Fatalf("tested %d times while data flows", n)
+	}
+	// An app sent something and nothing came back: test at the next interval.
+	picker.traffic.up.Add(100)
+	eventually(t, activeScreenOn+2*time.Second, "test while an app waits", func() bool { return servers[0].dials.Load() == 2 })
+	TestNow()
+	eventually(t, 4*time.Second, "test on request", func() bool { return servers[0].dials.Load() == 3 })
+}
+
+func TestSaverStillReplacesDeadServer(t *testing.T) {
+	out, servers, host, _ := startSaver(t, amiercore.ModeLowest, SaverOn, "10,10,10", "900,900,900")
+	eventually(t, 5*time.Second, "first test", func() bool { return servers[0].dials.Load() > 0 })
+	servers[0].down.Store(true)
+	out.(*Picker).traffic.opened.Add(1)
+	eventually(t, activeScreenOn+8*time.Second, "switch to b", func() bool { return host.last() == "2" })
+}
+
+func TestSaverNoticesStalledDownload(t *testing.T) {
+	var tr traffic
+	tr.down.Add(1000)
+	if tr.waiting() {
+		t.Fatal("waiting while data arrives")
+	}
+	if !tr.waiting() {
+		t.Fatal("a download that stopped was not noticed")
+	}
+	if tr.waiting() {
+		t.Fatal("still waiting while idle")
+	}
+}
+
+func TestSaverBalanceSkipsOnlyWhileAllHealthy(t *testing.T) {
+	out, servers, _, _ := startSaver(t, "balance", SaverOn, "10,10,10", "10,10,10")
+	b := out.(*Balance)
+	eventually(t, 5*time.Second, "first round", func() bool { return servers[0].dials.Load() > 0 && b.balancer.AllHealthy() })
+	if !b.canSkip(time.Now()) {
+		t.Fatal("round not skipped while every server is healthy")
+	}
+	if b.canSkip(time.Now().Add(-time.Hour)) {
+		t.Fatal("round skipped although the last one is old")
+	}
+	b.balancer.ApplyProbe(0, -1)
+	b.balancer.ApplyProbe(0, -1)
+	b.balancer.ApplyProbe(0, -1)
+	if b.canSkip(time.Now()) {
+		t.Fatal("round skipped although a server failed")
+	}
+}
+
+func TestSaverGaps(t *testing.T) {
+	for _, screenOn := range []bool{true, false} {
+		if saverGap(SaverOn, screenOn) >= saverGap(SaverExtra, screenOn) || saverHealth(SaverOn, screenOn) >= saverHealth(SaverExtra, screenOn) {
+			t.Fatal("extra must test less often")
+		}
+	}
+	if saverGap(SaverOn, true) <= activeScreenOn || saverGap(SaverOn, false) <= activeScreenOff || saverHealth(SaverOn, true) <= healthScreenOn || saverHealth(SaverOn, false) <= healthScreenOff {
+		t.Fatal("saving must test less often than normal")
+	}
 }
 
 type closerFunc func() error
