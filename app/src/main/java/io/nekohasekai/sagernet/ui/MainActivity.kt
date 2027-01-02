@@ -707,6 +707,7 @@ class MainActivity :
                                     runCatching { connection.service?.recordPings(list.map { it.first }.toLongArray(), list.map { it.second }.toIntArray()) }
                                 },
                                 wifiPaused = wifiPaused,
+                                onResetTraffic = { ids -> runCatching { connection.service?.resetTraffic(ids) } },
                             )
 
                             MainDestination.AMIER_TOOLS -> AmierToolsScreen(onEntry = { entry ->
@@ -751,6 +752,7 @@ class MainActivity :
                                 refreshSignal = refreshTick,
                                 onShowMessage = { showComposeSnackbar(it) },
                                 onSearchActiveChanged = {},
+                                onResetTraffic = { ids -> runCatching { connection.service?.resetTraffic(ids) } },
                             )
 
                             MainDestination.GROUP -> GroupScreen(

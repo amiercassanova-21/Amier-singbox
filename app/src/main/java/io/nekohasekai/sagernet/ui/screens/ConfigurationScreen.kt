@@ -201,6 +201,7 @@ fun ConfigurationScreen(
     onBack: (() -> Unit)? = null,
     onProfileSelected: ((ProxyEntity) -> Unit)? = null,
     onSearchActiveChanged: (Boolean) -> Unit = {},
+    onResetTraffic: (LongArray) -> Unit = {},
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -849,6 +850,7 @@ fun ConfigurationScreen(
                                         profiles = profiles.map { it.copy(tx = 0L, rx = 0L) }
                                         runOnDefaultDispatcher {
                                             ProfileManager.resetTraffic(ids)
+                                            onResetTraffic(ids)
                                         }
                                     },
                                 )

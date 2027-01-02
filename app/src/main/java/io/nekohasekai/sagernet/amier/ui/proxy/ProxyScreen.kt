@@ -166,6 +166,7 @@ fun ProxyScreen(
     onPickerHandled: () -> Unit = {},
     onTested: (Map<Long, Int>) -> Unit = {},
     wifiPaused: Boolean = false,
+    onResetTraffic: (LongArray) -> Unit = {},
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -497,7 +498,11 @@ fun ProxyScreen(
                                 showMore = false
                                 val ids = profiles.map { it.id }.toLongArray()
                                 profiles = profiles.map { it.copy(tx = 0L, rx = 0L) }
-                                runOnDefaultDispatcher { ProfileManager.resetTraffic(ids) }
+                                runOnDefaultDispatcher {
+                                    ProfileManager.resetTraffic(ids)
+                                    // Proses VPN menyimpan angkanya sendiri dan menulisnya lagi bila tidak ikut dinolkan.
+                                    onResetTraffic(ids)
+                                }
                             }
                             HorizontalDivider()
                             MenuItem(stringResource(R.string.group_order), enabled = currentGroup != null) {

@@ -28,6 +28,17 @@ class TrafficUpdater(
             txBase += tx
             hasTrafficDelta = true
         }
+
+        /** Nolkan angka akun tanpa mengubah total sesi (rx - rxBase), supaya kuota tidak terhitung dua kali. */
+        fun reset() {
+            rxBase -= rx
+            txBase -= tx
+            rx = 0L
+            tx = 0L
+            rxRate = 0L
+            txRate = 0L
+            hasTrafficDelta = false
+        }
     }
 
     private fun updateOne(item: TrafficLooperData): TrafficLooperData {
